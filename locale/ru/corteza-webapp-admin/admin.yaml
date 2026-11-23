@@ -1,75 +1,75 @@
 automation:
   add: Добавить скрипт
   edit:
-    asyncHelp: Do not wait for results and ignore errors. Incompatible with critical flag.
-    asyncLabel: Run this script asynchronously
-    codeTabLabel: Code
-    criticalHelp: Wait until this script is executed. In case of errors, abort execution of other scripts and before* trigger
-    criticalLabel: Critical script
-    delete: Delete script
-    enabledHelp: Disabled scripts will be ignored
+    asyncHelp: Не ждать результатов и игнорировать ошибки. Несовместимо с флагом «критичный».
+    asyncLabel: Запускать этот скрипт асинхронно
+    codeTabLabel: Код
+    criticalHelp: "Дождаться выполнения скрипта. При ошибках прервать выполнение других скриптов и before*-триггеров"
+    criticalLabel: Критичный скрипт
+    delete: Удалить скрипт
+    enabledHelp: Отключённые скрипты игнорируются
     enabledLabel: Включено
     mailAutomationTriggers:
-      addMatcher: Add condition
-      addTrigger: Add trigger
-      delete: Delete trigger
-      deleteTrigger: Delete
-      enable: Enable trigger
-      matchAll: Must match all conditions
+      addMatcher: Добавить условие
+      addTrigger: Добавить триггер
+      delete: Удалить триггер
+      deleteTrigger: Удалить
+      enable: Включить триггер
+      matchAll: Должны совпасть все условия
       matcher:
         fields:
           bcc: BCC
           cc: CC
           from: Отправитель
-          placeholder: Mail header field
-          replyTo: Reply To
-          subject: Subject
-          to: To
+          placeholder: Поле заголовка письма
+          replyTo: Обратный адрес
+          subject: Тема
+          to: Кому
         match: Значение to match
         operators:
-          equal-ci: Match full
-          placeholder: Operator
-          prefix-ci: Match prefix
+          equal-ci: Полное совпадение
+          placeholder: Оператор
+          prefix-ci: Совпадение префикса
           regex: Регулярное выражение
-          suffix-ci: Match suffix
-          user: Existing user
-      tabLabel: Mail triggers
+          suffix-ci: Совпадение суффикса
+          user: Существующий пользователь
+      tabLabel: Почтовые триггеры
     nameLabel: Имя
     namePlaceholder: Автоматизация script name
-    runAsCurrentUser: Run as "{{ user }}"
-    runAsHelp: Script runner
+    runAsCurrentUser: "Запускать от имени «{{ user }}»"
+    runAsHelp: Исполнитель скрипта
     scheduledTriggers:
-      tabLabel: Scheduled
-    securityLabel: Security
+      tabLabel: По расписанию
+    securityLabel: Безопасность
     settingsTabLabel: Настройки
     timeoutHelp: How much time do we wait before aborting the script? Значение in milliseconds (1000ms = 1s). It defaults (when 0) to 2s with 30s as maximum. Consult with your administrator for exact numbers and limitations.
-    timeoutLabel: Script execution timeout
+    timeoutLabel: Таймаут выполнения скрипта
     timeoutPlaceholder: "1500"
     title: Автоматизация script
-    userPickerPlaceholder: Select user
+    userPickerPlaceholder: Выберите пользователя
   import: Импорт automation script(s)
   list:
     column:
       label:
-        async: Async
-        critical: Critical
+        async: Асинхр.
+        critical: Критичный
         enabled: Включено
-        runAs: Run As
-        runInUA: In browser
-    unnamed: (Unnamed script)
-  manage: Manage automation scripts ({{count}})
-  manage-id-permissions: Manage permissions for this script
-  manage-wc-permissions: Manage permissions for all scripts
-  newLabel: Create a new script
-  newPlaceholder: Script name
+        runAs: Запуск от имени
+        runInUA: В браузере
+    unnamed: (Безымянный скрипт)
+  manage: "Управление скриптами автоматизации ({{count}})"
+  manage-id-permissions: Управлять правами этого скрипта
+  manage-wc-permissions: Управлять правами всех скриптов
+  newLabel: Создать новый скрипт
+  newPlaceholder: Имя скрипта
   testing:
-    load: Load
-    parametersHeadline: 'Parameters & payload:'
-    resultsHeadline: 'Results:'
-    testInBrowser: Test in Browser
-    testInCorredor: Test in Corredor
+    load: Загрузить
+    parametersHeadline: 'Параметры и данные:'
+    resultsHeadline: 'Результаты:'
+    testInBrowser: Тест в браузере
+    testInCorredor: Тест в Corredor
     warning: ""
-  title: List of automation script
+  title: Список скриптов автоматизации
 general:
   resource-list:
     no-items: Нет совпадений
@@ -81,7 +81,7 @@ general:
     "no": "Нет"
     submit: Подтвердить
     "yes": "Да"
-    selectOption: "Please select an option"
+    selectOption: "Выберите вариант"
   logout: Выйти
   noAccess: You do not have permissions to access Административная панель
   pagination:
@@ -101,7 +101,7 @@ navigation:
     userDocs: Документация пользователя
     apiDocs: Документация API
     architecture: Архитектура
-    feedback: Send feedback
+    feedback: Отправить отзыв
     forum: Справка
     version: 'Версия:'
   module: Модули
@@ -117,8 +117,8 @@ navigation:
     profile: Профиль
     theme: Тема
 picker:
-  unnamed: Unnamed
+  unnamed: Без названия
   role:
-    placeholder: Start typing to search for roles
+    placeholder: Начните вводить название для поиска ролей
   member:
-    placeholder: Start typing to search for users
+    placeholder: Начните вводить имя или email для поиска пользователей

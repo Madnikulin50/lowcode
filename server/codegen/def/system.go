@@ -1,5 +1,9 @@
 package def
 
+import (
+	systemtypes "github.com/madnikulin50/lowcode/server/system/types"
+)
+
 // Shared attribute shortcuts mirroring codegen/schema/model.cue's
 // IdField/HandleField/SortableTimestamp*Field (see federation.go's
 // userRefDal for the AttributeUserRef equivalent, reused here as-is).
@@ -1031,6 +1035,102 @@ var System = Component{
 			},
 			Store: &StoreConfig{
 				Lookups: []StoreLookup{{Fields: []string{"id"}, Description: "searches for resource translation by ID\nIt also returns deleted resource translations."}},
+			},
+		}},
+
+		{Handle: "vault-item", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_vault_items",
+				Attributes:       AttributesFromStruct(systemtypes.VaultItem{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"owner":   {Attribute: "owner_id"},
+					"kind":    {Attribute: "kind"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"item_id":  {GoType: "[]uint64", Ident: "itemID", StoreIdent: "id"},
+					"owner_id": {GoType: "uint64", Ident: "ownerID"},
+					"kind":     {},
+					"query":    {},
+					"tags":     {},
+					"deleted":  {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				Query:      []string{"name"},
+				ByValue:    []string{"item_id", "owner_id", "kind", "tags"},
+				ByNilState: []string{"deleted"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":        {Description: "Read vault item"},
+				"reveal":      {Description: "Reveal vault item secret"},
+				"update":      {Description: "Update vault item"},
+				"delete":      {Description: "Delete vault item"},
+				"share":       {Description: "Manage vault item shares"},
+				"keys.rotate": {Description: "Rotate vault encryption keys"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for a vault item by ID"},
+				},
+			},
+		}},
+
+		{Handle: "vault-share", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_vault_shares",
+				Attributes:       AttributesFromStruct(systemtypes.VaultShare{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"item":    {Attribute: "item_id"},
+					"user":    {Attribute: "user_id"},
+					"role":    {Attribute: "role_id"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"share_id": {GoType: "[]uint64", Ident: "shareID", StoreIdent: "id"},
+					"item_id":  {GoType: "uint64", Ident: "itemID"},
+					"user_id":  {GoType: "uint64", Ident: "userID"},
+					"role_id":  {GoType: "uint64", Ident: "roleID"},
+					"level":    {},
+				},
+				ByValue: []string{"share_id", "item_id", "user_id", "role_id", "level"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for a vault share by ID"},
+				},
+			},
+		}},
+
+		{Handle: "vault-item-version", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_vault_item_versions",
+				Attributes:       AttributesFromStruct(systemtypes.VaultItemVersion{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"item":    {Attribute: "item_id"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"version_id": {GoType: "[]uint64", Ident: "versionID", StoreIdent: "id"},
+					"item_id":    {GoType: "uint64", Ident: "itemID"},
+					"created_by": {GoType: "uint64", Ident: "createdBy"},
+				},
+				ByValue: []string{"version_id", "item_id", "created_by"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for a vault item version by ID"},
+				},
 			},
 		}},
 	},

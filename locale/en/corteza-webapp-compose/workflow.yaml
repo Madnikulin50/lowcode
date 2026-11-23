@@ -1,6 +1,8 @@
 label:
   single: Workflow
   plural: Workflows
+  label: Label
+subworkflow: Subworkflow
 searchPlaceholder: Search workflows
 add: Add workflow
 noItems: No workflows found
@@ -15,6 +17,7 @@ edit:
   title: Workflow
   createTitle: New workflow
   generalSettings: General settings
+  classicMode: Classic editor
   name:
     label: Name
     placeholder: Workflow name (e.g. "Approval process")
@@ -42,6 +45,25 @@ notification:
   cloneFailed: Workflow could not be copied
   loadFailed: Workflow could not be loaded
   listFailed: Workflows could not be loaded
+  trigger-paths-changed: Trigger paths changed
+  save-workflow: Save the workflow first to test it
+  failed-test: Test failed
+  resolve-issues: Resolve the issues to test the workflow
+  initial-scope-load-failed: Failed to load the initial scope
+  event-type-not-found: Event type not found
+  started-test: Workflow test started
+  test-in-progress: Test in progress
+  workflow-test-completed: Workflow test completed
+  test-completed: Test completed
+  trace-unavailable: Trace not available
+  error: Error
+  imported-workflow: Workflow imported
+  import-failed: Import failed
+  failed-fetch-functions: Failed to fetch functions
+  event-type-fetch-failed: Failed to fetch event types
+  failed-fetch-triggers: Failed to fetch triggers
+  failed-fetch-workflows: Failed to fetch workflows
+  failed-load-file: Failed to load file
 editor:
   auto-initialize-empty-variable: Variables that can't be loaded will be auto initialized as empty
   back: Back
@@ -77,3 +99,20 @@ editor:
   editor: Editor
 enabled: Enabled
 disabled: Disabled
+filter:
+  namespace:
+    label: Namespace
+    placeholder: Select namespace
+  module:
+    placeholder: Select module
+    template: 'Module: {{handle}}'
+import:
+  label: Import
+  json: Import JSON
+  reassign-run-as: "NOTE: the Run as workflow property won't be imported and should be reassigned"
+bpmn:
+  compile: Compile to workflow
+  hint: Edit the BPMN diagram; steps and gateway flows map to workflow steps.
+  steps: Steps
+  paths: Paths
+  previewOnly: BPMN preview mode

@@ -3,9 +3,9 @@ list:
   columns:
     module: Модуль
     namespace: Пространство
-    connection: Connection
-    location: Location
-    ownership:  Ownership
+    connection: Подключение
+    location: Расположение
+    ownership: Владение
   module:
-    enable: Enable modules
-    disable: Disable modules
+    enable: Включить модули
+    disable: Отключить модули

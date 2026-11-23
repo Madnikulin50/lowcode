@@ -1252,7 +1252,10 @@ function prepRecordList() {
     options.value.linkToParent = false
     if (!options.value.refField) options.value.refField = (recordListModule.value.fields.find(f => f.kind === 'Record' && f.options.moduleID === props.page.moduleID) || {}).name
   }
-  if (!props.record) {
+  // The record may still be loading when this runs (the watcher is immediate);
+  // evalPrefilterOrSkip skips the query until it arrives. Only throw when the
+  // page never has a record — there the variable can not work.
+  if (!props.record && !isOnRecordPage.value) {
     if ((pf || '').includes('${record')) throw new Error($t('record.invalidRecordVar'))
     if ((pf || '').includes('${ownerID}')) throw new Error($t('record.invalidOwnerVar'))
   }
@@ -1271,9 +1274,13 @@ function prepRecordList() {
     filterArr.push(`(${skip ? 'false' : filter})`)
   }
   if (refField) {
-    if (!props.record) throw new Error($t('record.invalidRecordVar'))
-    const refFieldObj = recordListModule.value.fields.find(f => f.name === refField)
-    filterArr.push(getFieldFilter(refField, 'Record', props.record.recordID, refFieldObj?.isMulti ? 'IN' : '='))
+    if (!props.record) {
+      if (!isOnRecordPage.value) throw new Error($t('record.invalidRecordVar'))
+      filterArr.push('false')
+    } else {
+      const refFieldObj = recordListModule.value.fields.find(f => f.name === refField)
+      filterArr.push(getFieldFilter(refField, 'Record', props.record.recordID, refFieldObj?.isMulti ? 'IN' : '='))
+    }
   }
   prefilter.value = filterArr.join(' AND ')
   filter.limit = recordsPerPage.value

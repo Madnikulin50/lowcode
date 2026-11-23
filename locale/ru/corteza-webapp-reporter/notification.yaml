@@ -1,5 +1,5 @@
 datasource:
-  describe-failed: Failed to describe datasource
+  describe-failed: Не удалось описать источник данных
 general:
   error: Ошибка
   success: Успех
@@ -9,22 +9,22 @@ list:
   load:
     error: Ошибка загрузки списка ресурсов
 module:
-  fetch-failed: Failed to fetch modules
+  fetch-failed: Не удалось загрузить модули
 namespace:
-  fetch-failed: Failed to fetch namespaces
+  fetch-failed: Не удалось загрузить пространства
 report:
-  createFailed: Failed to create report
-  loadFailed: Loading the report failed
+  createFailed: Не удалось создать отчёт
+  loadFailed: Не удалось загрузить отчёт
   created: Отчет created
   delete: Отчет deleted
-  deleteFailed: Failed to delete report
-  fetchFailed: Failed to fetch report
-  listFetchFailed: Failed to fetch reports
-  runFailed: Failed to run report
-  updateFailed: Failed to update report
+  deleteFailed: Не удалось удалить отчёт
+  fetchFailed: Не удалось получить отчёт
+  listFetchFailed: Не удалось загрузить отчёты
+  runFailed: Не удалось выполнить отчёт
+  updateFailed: Не удалось обновить отчёт
   updated: Отчет updated
   notAllowed:
-    read: Not allowed to read report
+    read: Нет прав на чтение отчёта
   datasources:
-    updated: Datasources updated
-    updateFailed: Failed to update datasources
+    updated: Источники данных обновлены
+    updateFailed: Не удалось обновить источники данных

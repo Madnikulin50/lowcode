@@ -130,6 +130,17 @@ aiChat:
     invoked: Использованы инструменты
     enabled: Инструменты включены
     disabled: Инструменты отключены
+  temperature:
+    title: Температура модели
+    label: Креативность ответов
+    precise: Точные
+    creative: Креативные
+  confidence:
+    on: Показывать уверенность
+    off: Скрыть уверенность
+    badgeTitle: Уверенность ответа
+    enabled: Инструменты включены
+    disabled: Инструменты отключены
   status:
     thinking: Думаю…
     warming: Прогреваюсь…
@@ -165,26 +176,26 @@ aiChat:
       page: Опиши эту страницу
 automation:
   addPlaceholderLabel: Добавить placeholder (dummy button)
-  availableScriptsAndWorkflow: Available scripts and workflows ({{count}})
+  availableScriptsAndWorkflow: "Доступные скрипты и процессы ({{count}})"
   badge:
-    script: script
-    workflow: workflow
+    script: скрипт
+    workflow: процесс
   buttonLabel: Метка
-  buttonVariant: Variant
-  configuredButtons: Configured buttons
+  buttonVariant: Вариант
+  configuredButtons: Настроенные кнопки
   dummyButtonLabel: Пример Процесс
   editButton: Изменить
   editTitle:
     script: Изменить automation script button
     workflow: Изменить workflow button
   label: Автоматизация
-  noDescription: No description
-  noLabel: Unlabeled
-  noScript: There is no script or workflow configured for this button
-  noScripts: There are no manual scripts compatible with this page block
-  removeAll: Remove all
+  noDescription: Без описания
+  noLabel: Без метки
+  noScript: Для этой кнопки не настроен скрипт или процесс
+  noScripts: "Нет ручных скриптов, совместимых с этим блоком страницы"
+  removeAll: Удалить все
   searchPlaceholder: Фильтр available scripts by label, script name and description
-  stepID: "Starting step ID: {{stepID}}"
+  stepID: "ID начального шага: {{stepID}}"
   variants:
     primary: Главный
     secondary: Вторичное
@@ -195,70 +206,70 @@ automation:
     warning: Предупреждение
 calendar:
   source:
-    label: Source
+    label: Источник
   addEventsSource: Добавить events source
-  calendarHeader: Calendar header
-  feedLabel: Configure events source
-  feedPlaceholder: Select an event source
-  eventSource: Event source
-  hideHeader: Hide calendar header
-  hideNavigation: Hide prev/next button
-  hideTitle: Hide title text
-  hideToday: Hide today button
-  label: Calendar
+  calendarHeader: Заголовок календаря
+  feedLabel: Настройка источника событий
+  feedPlaceholder: Выберите источник событий
+  eventSource: Источник событий
+  hideHeader: Скрыть заголовок календаря
+  hideNavigation: Скрыть кнопки назад/вперёд
+  hideTitle: Скрыть текст заголовка
+  hideToday: Скрыть кнопку «Сегодня»
+  label: Календарь
   colorPicker: Выберите цвет
-  colorLabel: Event color
+  colorLabel: Цвет события
   recordFeed:
     eventAllDay: Показывать as all-day-events
-    eventEndFieldLabel: Event end
-    eventEndFieldPlaceholder: Event will last 1 hour
-    eventStartFieldLabel: Event start
+    eventEndFieldLabel: Конец события
+    eventEndFieldPlaceholder: Событие продлится 1 час
+    eventStartFieldLabel: Начало события
     eventStartFieldPlaceholder: Поле with event start date
     moduleLabel: Модуль
     modulePlaceholder: Выберите модуль
     optionLabel: Записи
     prefilterLabel: Предварительный фильтр events
     prefilterPlaceholder: field1 = 1 AND field2 = 232
-    titleLabel: Event title
+    titleLabel: Название события
     titlePlaceholder: Поле used as event title
   reminderFeed:
-    optionLabel: Reminders
+    optionLabel: Напоминания
   today: Сегодня
   view:
     dayGridMonth: Месяц
-    default: Default view
+    default: Вид по умолчанию
     enabled: Включено views
-    footnote: Make sure default is one of the available views
-    listMonth: Agenda
-    timeGridDay: Day
+    footnote: "Убедитесь, что вид по умолчанию входит в список доступных"
+    listMonth: Повестка
+    timeGridDay: День
     timeGridWeek: Неделя
-    onEventClick: On event click
+    onEventClick: По клику на событие
     openInSameTab: Открыть на текущей закладке
     openInNewTab: Открыть запись в новой закладке
     openInModal: Открыть запись в сплывающем окне
-  viewLabel: Calendar
+  viewLabel: Календарь
 chart:
   add: New Диаграмма
-  addFunnel: Funnel chart
-  addGauge: Gauge chart
-  addRadar: Radar chart
-  addGeneric: Generic chart
-  createFailed: Could not create a chart
+  addFunnel: Диаграмма-воронка
+  addGauge: Диаграмма-спидометр
+  addRadar: Лепестковая диаграмма
+  addGeneric: Универсальная диаграмма
+  createFailed: Не удалось создать диаграмму
   enableLiveFilter: Разрешено изменение фильтра на странице
   columns:
     name: Имя
     handle: Дескриптор
     changedAt: Время изменения
   configure:
-    label: Configure chart
+    label: Настроить диаграмму
     reportLabel: Отчет {{l}}
     reportsLabel: Отчеты
   display: Диаграмма отображаемая в блоке
   drillDown:
     label: Проваливание
-    description: If a record list is selected, it will be used to display the drill down data. If no record list is selected, the drill down data will be shown in a modal.
+    description: "Если выбран список записей, он будет использован для отображения данных детализации. Если список не выбран, данные детализации показываются в модальном окне."
     openInModal: Открыть в модальном окне
-    configureColumns: Choose the default fields
+    configureColumns: Выберите поля по умолчанию
   edit:
     label: Изменить chart
     dimension:
@@ -266,8 +277,8 @@ chart:
         date: DATE
         label: Функция
         month: MONTH
-        none: (no grouping / buckets)
-        placeholder: Select dimension modifier (bucket size)
+        none: (без группировки / корзин)
+        placeholder: Выберите модификатор измерения (размер корзины)
         quarter: QUARTER
         week: WEEK
         year: YEAR
@@ -277,8 +288,8 @@ chart:
   preview:
     chartId: Диаграмма preview (ID {{0}})
   searchPlaceholder: Тип here to search all charts in this namespace
-  openInBuilder: Open in chart builder
-  openChartList: Open chart list
+  openInBuilder: Открыть в конструкторе диаграмм
+  openChartList: Открыть список диаграмм
   dataTable:
     title: Показать данные таблицей
     empty: Нет данных для отображения
@@ -290,32 +301,32 @@ chart:
     modal:
       title: Диаграмма Фильтр
       originalFilter:
-        label: Original filter
+        label: Исходный фильтр
       liveFilter:
-        label: Live filter
+        label: Текущий фильтр
         placeholder: Выберите фильтр
       filterPreview:
         label: Фильтр Предпросмотр
       options:
         label: Фильтр options
-        and: Join filters with AND
+        and: Объединить фильтры через И
         or: Join filters with ИЛИ
-        overwrite: Overwrite original filter
+        overwrite: Перезаписать исходный фильтр
 document:
   label: Документ
   pick: Документ
   empty: Выберите документ
   noFile: PDF ещё не загружен
 content:
-  ok: Ok
-  label: Content
+  ok: Ок
+  label: Контент
   urlPlaceholder: https://example.tld
   emojiPicker:
     search: Поиск
     searchResults: Результаты поиска
-    frequentlyUsed: Frequently Used
-    noResults: No emojis found
-    quickReactions: Quick Reactions
+    frequentlyUsed: Часто используемые
+    noResults: Эмодзи не найдены
+    quickReactions: Быстрые реакции
 file:
   label: Файл
   preview:
@@ -329,29 +340,29 @@ general:
   headerStyle: Цвет заголовка
   magnifyLabel: Кнопка увеличения
   customID:
-    label: Custom ID
+    label: Пользовательский ID
     placeholder: customID
     description: Used to reference the block in Пользовательский CSS (#customID). Must be unique on the page.
-    invalid-state: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dashes. Must end with letter or number
+    invalid-state: "Не менее 2 символов. Только буквы, цифры, подчёркивания и дефисы. Должен заканчиваться буквой или цифрой"
   customCSSClass:
     label: Пользовательский CSS Class
     placeholder: custom-class-1   custom-class-2
     description: Used to reference the block in Пользовательский CSS (.custom-class)
-    invalid-state: Can contain only letters, numbers, underscores and dashes. Must end with letter or number. Use spaces to separate multiple classes
+    invalid-state: "Только буквы, цифры, подчёркивания и дефисы. Должен заканчиваться буквой или цифрой. Несколько классов разделяйте пробелами"
   visibility:
     label: Видимость
     roles:
       label: Роли
-      placeholder: Pick roles that the block will be shown to
+      placeholder: "Выберите роли, которым блок будет показан"
     condition:
       label: Условие
-      placeholder: When will the block be shown
+      placeholder: Когда блок будет показан
       description:
         record-page: "Вы можете использовать {{0}}, {{1}}, {{2}}, {{3}} inside  the expression, for example: {{4}} or {{5}}"
         non-record-page: "Вы можете использовать {{0}}, {{1}} inside  the expression, for example: {{2}} or {{3}}"
     tooltip:
       performance:
-        condition: Using visibility conditions will impact performance
+        condition: Условия видимости влияют на производительность
   magnifyOptions:
     disabled: Отключено
     modal: Всплывающее окно
@@ -360,7 +371,7 @@ general:
   hidden:
     label: Скрытий
   refresh:
-    label: Refresh
+    label: Обновить
     auto: Автоматическое обновление
     show: Показывать кнопку обновить
     description: Setting value to 5 секунд or more enables auto-refresh
@@ -375,15 +386,15 @@ general:
     import: Импорт
     next: Следующая
     none: Отсутствует
-    ok: Ok
+    ok: Ок
     permissions: Права доступа
-    remove: Remove
+    remove: Удалить
     save: Сохранить
     cancel: Отменить
     search: Поиск
     refresh: Обновить блок
     magnify: Увеличение блока
-    and: And
+    and: И
     configurator: Настройки
   module: Модуль
   style:
@@ -402,11 +413,12 @@ general:
     translations: Поле translations
 iframe:
   label: IFrame
-  pickURLField: Pick an URL field
-  srcDesc: Used as a fallback when set in combination with record field.
-  srcFieldDesc: Only available on record pages and on modules with existing "url" field kind
+  pickURLField: Выберите поле URL
+  srcDesc: Используется как запасной вариант при заданном поле записи.
+  srcFieldDesc: Доступно только на страницах записей и в модулях с полем типа «url»
   srcFieldLabel: Поле (URL) from record to use for the iframe
-  srcLabel: URL to show in the iframe
+  srcLabel: URL для показа в iframe
+  displayAsImageLabel: Отображать как изображение
 metric:
   metricDrillDown: Проваливание при нажатии на метрику
   defaultMetricLabel: Безымянная метрика
@@ -451,12 +463,12 @@ metric:
       auto: Автоперенос
   drillDown:
     label: Проваливание
-    description: If a record list is selected, it will be used to display the drill down data. If no record list is selected, the drill down data will be shown in a modal.
+    description: "Если выбран список записей, он будет использован для отображения данных детализации. Если список не выбран, данные детализации показываются в модальном окне."
     openInModal: Открыть в модальном окне
   edit:
     basicsLabel: Основное
-    bucketLabel: Bucket size
-    bucketPlaceholder: Select a bucket size
+    bucketLabel: Размер корзины
+    bucketPlaceholder: Выберите размер корзины
     dateFormat: Дата format
     dimensionFieldLabel: Поле
     dimensionFieldPlaceholder: Поле измерения
@@ -553,18 +565,18 @@ metric:
     notFitHorizontal: Не растягивать по горизонтали
   label: Метрика
 record:
-  referenceRecordField: Reference record
-  referenceRecordFieldPlaceholder: Select reference record field
-  referenceRecordFieldDescription: Used to show record details of reference record. Multi value record selector fields are not available
-  confirmDelete: Are you sure you want to delete this record?
-  deleteFailed: Could not delete record
+  referenceRecordField: Ссылка на запись
+  referenceRecordFieldPlaceholder: Выберите поле-ссылку на запись
+  referenceRecordFieldDescription: Используется для показа деталей связанной записи. Множественные селекторы записей недоступны
+  confirmDelete: "Вы уверены, что хотите удалить эту запись?"
+  deleteFailed: Не удалось удалить запись
   deleteRecord: Удалить record
-  invalidOwnerVar: Can not use ${ownerID} variable in non-record pages
-  invalidRecordVar: Can not use ${record...} variable in non-record pages
+  invalidOwnerVar: Переменная ownerID не может использоваться на страницах без записи
+  invalidRecordVar: Переменные записи не могут использоваться на страницах без записи
   label: Запись
   listLoadFailed: Не удалось загрузить список записей
-  moduleOrPageNotSet: "RecordList block error: module or page option not set"
-  moduleMismatch: Module incompatible, module mismatch
+  moduleOrPageNotSet: "Ошибка блока RecordList: не заданы модуль или страница"
+  moduleMismatch: "Несовместимый модуль, модуль не совпадает"
   horizontalFormLayout: Горизонтальное раскладка формы
   inlineEdit:
     enabled: Разрешить редактирование значений по месту
@@ -575,9 +587,9 @@ record:
       title: Обновить значения полей
   fieldsLayoutMode:
     label: Поля layout mode
-    default: Default
-    noWrap: No wrap
-    wrap: Wrap
+    default: По умолчанию
+    noWrap: Без переноса
+    wrap: С переносом
   emptyPlaceholder: "—"
   readOnly:
     label: Поля только для чтения
@@ -611,29 +623,29 @@ record:
     sectionFields: Поля
     sectionFieldsPlaceholder: Выберите поля
   preview:
-    blockNoRecord: Cannot render this block without a record
-    fieldsFromModule: Single record block, displaying fields ({{0}}) from module {{1}}
-    untitled: Untitled
+    blockNoRecord: Невозможно отрисовать этот блок без записи
+    fieldsFromModule: "Блок одиночной записи, показывает поля ({{0}}) модуля {{1}}"
+    untitled: Без названия
   recordDeleted: Эта запись удалена
-  recordSelectorDisplayOptions: When clicking on record field value
+  recordSelectorDisplayOptions: При клике на значение поля записи
   openInSameTab: Открыть на текущей закладке
   openInNewTab: Открыть запись в новой закладке
   openInModal: Открыть запись в сплывающем окне
   fieldConditions:
-    label: Conditional fields
+    label: Условные поля
     action: + Добавить
-    placeholder: When should this field be displayed?
+    placeholder: "Когда это поле должно отображаться?"
     selectPlaceholder: Выберите поле
     field: Поле
     condition: Условие
-    clearOnHide: Clear On Hide
-    clearOnHideTooltip: Automatically clear this field's value when it becomes hidden
-    clearAllOnHide: Clear all conditional fields when hidden
-    clearAllOnHideDescription: When enabled, all conditional fields will be cleared when they become hidden, overriding individual field settings
+    clearOnHide: Очищать при скрытии
+    clearOnHideTooltip: "Автоматически очищать значение поля, когда оно скрыто"
+    clearAllOnHide: Очищать все условные поля при скрытии
+    clearAllOnHideDescription: "Когда включено, все условные поля очищаются при скрытии, переопределяя настройки отдельных полей"
     tooltip:
-      performance: Using conditional fields will impact performance
-  recordSelectorCanAddRecord: Can add records via record selector
-  recordSelectorAddRecordDisplayOption: When adding a record via record selector
+      performance: Условные поля влияют на производительность
+  recordSelectorCanAddRecord: Можно добавлять записи через селектор записей
+  recordSelectorAddRecordDisplayOption: При добавлении записи через селектор записей
 recordList:
   noModule: Модуль не выбран
   addRecord: Добавить
@@ -656,7 +668,7 @@ recordList:
     allowAddField: Разрешить добавление полей для  редактирования значений по месту
     fields:
       configure:
-        tooltip: Configure the fields for inline editing
+        tooltip: Настроить поля для инлайн-редактирования
     button:
       title: Изменить значение
     modal:
@@ -676,11 +688,11 @@ recordList:
     discardChanges: Отменить изменения
     deleteSelected: Удалить выбранные записи
     performance:
-      impact: Using this feature will impact performance
-      moduleFields: Selecting a large number of fields or displaying record/user fields will impact performance
-      perPage: Displaying a large amount of records per page will impact performance, especially if you are displaying record/user fields
-    restoreSelected: Restore selected records
-  editFields: Editable module fields
+      impact: Использование этой функции влияет на производительность
+      moduleFields: Выбор большого числа полей или показ полей записи/пользователя влияет на производительность
+      perPage: "Показ большого числа записей на страницу влияет на производительность, особенно с полями записи/пользователя"
+    restoreSelected: Восстановить выбранные записи
+  editFields: Редактируемые поля модуля
   export:
     all: Экспорт всех записей
     allow: Пользователям разрешено экспортировать записи
@@ -690,17 +702,17 @@ recordList:
       label: Разделитель значений
 
       semicolon:
-        label: value 1;value 2;...;value n
+        label: значение 1;значение 2;...;значение n
       comma:
-        label: value 1,value 2,...,value n
+        label: "значение 1,значение 2,...,значение n"
       pipe:
-        label: value 1|value 2|...|value n
+        label: "значение 1|значение 2|...|значение n"
       semicolonArray:
-        label: "[value 1;value 2;...;value n]"
+        label: "[значение 1;значение 2;...;значение n]"
       commaArray:
-        label: "[value 1,value 2,...,value n]"
+        label: "[значение 1,значение 2,...,значение n]"
       pipeArray:
-        label: "[value 1|value 2|...|value n]"
+        label: "[значение 1|значение 2|...|значение n]"
     query:
       label: Фильтр поиска
       placeholder: Поиск...
@@ -715,13 +727,13 @@ recordList:
       thisMonth: Этот месяц
       thisWeek: Эта неделя
       today: Сегодня
-      from: From
-      to: To
+      from: От
+      to: До
       updatedAt: Запись обновлена
     inRange: Диапазон
     includeQuery: Фильтр для поискового запроса
     json: JSON Экспорт
-    limitations: "CSV export limitation: only the first value in the multi value fields will be exported"
+    limitations: "Ограничение CSV-экспорта: экспортируется только первое значение множественных полей"
     pdf: PDF Экспорт
     rangeBy: Диапазон по
     recordCount: "{{count}} строк готово к экспорту"
@@ -729,11 +741,11 @@ recordList:
     selection: Выбранные записи
     xlsx: XLSX Экспорт
     specifyTimezone: Экспорт to timezone
-    timezonePlaceholder: Select timezone
-    resolveRefs: Include record selector values
-    resolveRefsNote: When include record selector values is checked, all record fields include the record label next to the identifier.
-    datePresetUndefined: Unknown date preset
-  federated: Federated
+    timezonePlaceholder: Выберите часовой пояс
+    resolveRefs: Включить значения селекторов записей
+    resolveRefsNote: "Когда включено, все поля записи содержат метку записи рядом с идентификатором."
+    datePresetUndefined: Неизвестный пресет дат
+  federated: Федеративные
   fields: Поля модуля
   filter:
     addField: Добавить новый фильтр для поля
@@ -744,17 +756,17 @@ recordList:
       and: И
       or: ИЛИ
     operatorLabels:
-      is: is
-      equal: is equal
-      notEqual: is not equal
-      in: contains
-      notIn: does not contain
-      greaterThan: is greater than
-      lessThan: is less than
-      like: is like
-      notLike: not like
-      between: is between
-      notBetween: is not between
+      is: равно
+      equal: равно
+      notEqual: не равно
+      in: содержит
+      notIn: не содержит
+      greaterThan: больше
+      lessThan: меньше
+      like: похоже
+      notLike: не похоже
+      between: между
+      notBetween: не между
     deletedRecords: Удаленные записи
     field: Фильтруемое поле
     fieldPlaceholder: Выберите поле
@@ -763,10 +775,10 @@ recordList:
     including: Включая
     label: Фильтр
     note: "Note: If Поле value is undefined, the filter will look for records where that field value is undefined."
-    only: Only
+    only: Только
     operators:
-      like: Like
-      notLike: Not Like
+      like: Содержит
+      notLike: Не содержит
       contains: Содержит
       notContains: Не содержит
       equal: Равно
@@ -777,8 +789,8 @@ recordList:
       notBetween: Вне диапазона
     title: Фильтр списка записей
     update: Обновить фильтр
-    where: Where
-    without: Without
+    where: Где
+    without: Без
     presets: Предустановленный фильтр
     reset: Сбросить фильтр
     filters:
@@ -796,18 +808,18 @@ recordList:
   hideRecordReminderButton: Скрывать кнопку напоминаний для записи
   hideRecordViewButton: Скрывать кнопку просмотра записи
   hideRecordDeleteButton: Скрывать кнопку удаления записи
-  hideConfigureFieldsButton: Users will be able to configure which fields to display
+  hideConfigureFieldsButton: Пользователи смогут настраивать отображаемые поля
   enableRecordPageNavigation: Пользователям разрешена навигация предудущая/следующая запись
   import:
     dropzoneFileAdded: "{{name}} загружено и готово к импорту ({{count}} строк)"
     dropzoneFileAdded_plural: "{{name}} загружено и готово к импорту ({{count}} строк)"
     dropzoneLabel: Кликните кнопку или перенесите файл (.csv or JSON)
-    failed: "Something went wrong during the import. Please try again: {{failReason}}"
+    failed: "Что-то пошло не так при импорте. Попробуйте снова: {{failReason}}"
     fileColumns: Колонки файлов
-    hasRequiredFileFields: "This module has required file upload fields"
-    matchFields: "Match imported columns with existing ones"
+    hasRequiredFileFields: "В модуле есть обязательные поля загрузки файлов"
+    matchFields: "Сопоставьте импортируемые колонки с существующими"
     moduleFields: Поля модуля
-    onError: If any record fails to import
+    onError: Если запись не удалось импортировать
     onErrorFail: Отменить импорт
     onErrorSkip: Пропустить запись
     pickModuleField: Выберите поле модуля
@@ -815,34 +827,34 @@ recordList:
     success: Импорт прошел успешно
     to: Импорт в {{modulename}}
     uploadFile: Загрузите файл для импорта (.csv или .json файл)
-    idFieldDescription: Records with matching ID's will be updated.
+    idFieldDescription: Записи с совпадающими ID будут обновлены.
     multiValueDelimiter:
       label: Разделитель в списках значений
 
       semicolon:
-        label: value 1;value 2;...;value n
+        label: значение 1;значение 2;...;значение n
       comma:
-        label: value 1,value 2,...,value n
+        label: "значение 1,значение 2,...,значение n"
       pipe:
-        label: value 1|value 2|...|value n
+        label: "значение 1|значение 2|...|значение n"
       semicolonArray:
-        label: "[value 1;value 2;...;value n]"
+        label: "[значение 1;значение 2;...;значение n]"
       commaArray:
-        label: "[value 1,value 2,...,value n]"
+        label: "[значение 1,значение 2,...,значение n]"
       pipeArray:
-        label: "[value 1|value 2|...|value n]"
+        label: "[значение 1|значение 2|...|значение n]"
     report:
       count: Количество строк
       detectedErrors: Обнаруженные ошибки
       error: Ошибка
-      failedEntries: Failed source entries
-      failedEntriesLine: Entry
-      failedEntriesLines: Entries from to (inclusive)
+      failedEntries: Неудачные исходные записи
+      failedEntriesLine: Запись
+      failedEntriesLines: Записи с по (включительно)
       failedRecords: Строк с ошибками
-      finishedAt: Finished At
+      finishedAt: Завершено
       importedRecords: Импортировано строк
-      startedAt: Started At
-      title: Record import error report
+      startedAt: Начато
+      title: Отчёт об ошибках импорта записей
       totalRecords: Всего строк
   label: Список записей
   modulePlaceholder: Выберите модуль
@@ -873,51 +885,51 @@ recordList:
     isHidden: "{{0}} скрыто."
     isShown: "{{0}} показано"
     moduleNotSelected: Блок with table of records, module not selected.
-    recordFromModule: "Showing records from {{0}} module with columns: {{1}}"
+    recordFromModule: "Показаны записи модуля {{0}} с колонками: {{1}}"
     recordsPerPage: "{{0}} строк are shown per page."
-    resultsCan: Results can
-    resultsCant: Results can not
+    resultsCan: Результаты могут
+    resultsCant: Результаты не могут
     resultsPrefiltered: "Результаты отфильтрованы:"
-    searchInput: Search inputbox
+    searchInput: Поле поиска
     sorting: Сортировка
     tableHeader: Заголовок таблицы
-    usersSearchThrough: Users search through the records
-    usersSee: Users see {{0}}
-    withPresortedRecords: with presorted ({{0}}) record
+    usersSearchThrough: Пользователи ищут по записям
+    usersSee: "Пользователи видят {{0}}"
+    withPresortedRecords: "с предварительно отсортированными ({{0}}) записями"
   record:
     draggable: Можете перемещать поля для определения их порядка
     editMode: Открывать  записи в режиме редактирования
     fullPageNavigation: Управление страницами вперед-назад
     hideAddButton: Пользователям разрешено добавлять записи
     hideImportButton: Пользователям разрешено импортировать записи
-    pagingLabel: Paging
-    pagingOptions: Paging Options
-    moreOptions: More Options
-    hidePaging: User will be able to navigate through pages
-    inlineEditor: Inline Options
+    pagingLabel: Постраничная навигация
+    pagingOptions: Параметры постраничной навигации
+    moreOptions: Дополнительные параметры
+    hidePaging: Пользователь сможет переходить по страницам
+    inlineEditor: Параметры инлайн-редактирования
     inlineEditorAllow: Редактирование записи по месту
     recordsLabel: Записи
-    noPermission: No permission to read record
+    noPermission: Нет прав на чтение записи
     perPage: Строк на странице
     prefilterFootnote: Упрощенное SQL-условие (WHERE ...) синтаксис не поддерживается. Переменные типа {{0}}, {{1}}, {{2}} and {{3}} вычисляются если возможно
-    prefilterHideSearch: Users will be able to search the record list
-    filterHide: Users will be able to filter the list
+    prefilterHideSearch: Пользователи смогут искать по списку записей
+    filterHide: Пользователи смогут фильтровать список
     prefilterLabel: Идет фильтрация
     generalLabel: Основные настройки
     prefilterCommand: Предварительный фильтр
     prefilterPlaceholder: field1 = 1 AND field2 = 232
     presortFootnote: Упрощенное SQL-условие (ORDER BY ...) syntax is supported
     presortToggleInput: Переключить тип ввода
-    presortHideSort: Users will be able to sort the list
+    presortHideSort: Пользователи смогут сортировать список
     presortLabel: Сортировка
-    presortInputLabel: Presort
+    presortInputLabel: Предварительная сортировка
     presortPlaceholder: field1 DESC, field2 ASC
     showTotalCount: Показывать общее количество записей
-    showRecordPerPageOption: User will be able to select records per page
+    showRecordPerPageOption: Пользователь сможет выбирать число записей на страницу
     showDeletedRecordsOption: Показывать кнопку просмотра удаленных записей
-    setCustomFilterPresets: User will be able to set custom filter presets
+    setCustomFilterPresets: Пользователь сможет задавать свои пресеты фильтров
     searchableFields: Поля для поиска
-    searchableFieldsFootnote: If no fields are selected, the search will be performed on all available visible fields
+    searchableFieldsFootnote: "Если поля не выбраны, поиск выполняется по всем доступным видимым полям"
     configureSearchableFields: Выберите поля используемые для поиска
     openInSameTab: Открыть на текущей закладке
     openInSameTabSelectedModule: Открыть на текущей закладке другой модуль
@@ -937,7 +949,7 @@ recordList:
       edit: Изменить
       delete: Удалить
       restore: Восстановить
-      reminder: Reminder
+      reminder: Напоминание
       view: Просмотр
       permissions: Права доступа
     recordDisplayOptions: При клике на запись
@@ -978,10 +990,10 @@ recordList:
     deleted: Показать удаленные записи
     existing: Показать текущие записи
   summaries:
-    label: Summaries
+    label: Сводки
     customSummaries:
-      label: Custom Summaries
-      description: Users will be able to set custom summaries
+      label: Пользовательские сводки
+      description: Пользователи смогут задавать свои сводки
       add:
         label: Добавить
         tooltip: Добавить a custom summary
@@ -997,7 +1009,7 @@ recordList:
         placeholder: Метрика сводки
       role:
         label: Роль
-        placeholder: Roles that will be able to see the summary
+        placeholder: "Роли, которым будет видна сводка"
     metrics:
       sum:
         label: Сумма
@@ -1129,7 +1141,7 @@ recordOrganizer:
   labelField:
     footnote: Значение поля используется как метка записи
     label: Метка полей
-  noRecords: No records in module linked with record organizer. Drag and drop records here.
+  noRecords: "Нет записей в модуле, связанном с органайзером записей. Перетащите записи сюда."
   notConfigured: Организация записей is not configured correctly
   positionField:
     footnote: Записи сортируются на основе этого поля. That field value will be updated based on the position of the record.
@@ -1137,7 +1149,7 @@ recordOrganizer:
     label: Сортировка по полю
   preview:
     label: "Record Organizer block for module {{0}}. Метка полей {{1}}, Описание поля {{2}}. Значение setting field: {{3}}, Sorted by position field: {{4}}."
-    moduleNotSelected: Record Organizer module not selected
+    moduleNotSelected: Модуль органайзера записей не выбран
   addNewRecord: + Добавить
 
 recordRevisions:
@@ -1145,7 +1157,7 @@ recordRevisions:
 
   viewer:
     errors:
-      no-record: No record found to display revisions for
+      no-record: Не найдена запись для показа ревизий
       no-revisions: Ревизии записи не найдено
       disabled-on-module: Ревизии записи отключены для этого модуля
       restore-failed: Не удалось восстановить запись
@@ -1185,7 +1197,7 @@ recordRevisions:
     preload: Загружать ревизии записей
     sortDirection:
       label: Направление сортировки
-      footnote: Sort revisions by when they were created
+      footnote: Сортировать ревизии по времени создания
       desc: Сначала новые
       asc: Сначала старые
     errors:
@@ -1194,15 +1206,15 @@ recordRevisions:
       label: Поля для просмотра измененных ревизий записей changes
 
 socialFeed:
-  label: Twitter feed
-  noInput: No input for displaying social feed...
+  label: Лента Twitter
+  noInput: Нет ввода для отображения ленты...
   preview:
     socialFeed: Twitter feed
   twitterProfileField: Поле that contains Twitter Профиль URL for a record
   twitterProfileLabel: Twitter Профиль URL for list pages i.e (https://twitter.com/bloomberg)
 selectBlockFootnote: Блоки с меткой «Страница записи» доступны только если страница привязана к модулю
 field:
-  noPermission: No permission to read field value
+  noPermission: Нет прав на чтение значения поля
   selector:
     available: Доступные поля
     systemField: (системное поле)
@@ -1217,68 +1229,68 @@ comment:
     label: Содержание поля *
     footnote: Поле value will be used as record content
   replyField:
-    label: Reply field
+    label: Поле ответа
     footnote: Поле value will be used as record reply
   title:
     placeholder: Заголовок
   content:
-    placeholder: Write your message here...
+    placeholder: Напишите сообщение здесь…
   submit: Подтвердить
-  noComments: No comments yet
+  noComments: Комментариев пока нет
   load:
     older: Загрузить старые комментарии
     newer: Загрузить последние комментарии
   sortDirection:
     label: Направление сортировки
-    footnote: Sort comments by when they were created
+    footnote: Сортировать комментарии по времени создания
     asc: Сначала новые
     desc: Сначала старые
   referenceField:
-    label: Reference field
+    label: Поле ссылки
     footnote: Поле that links comments with the parent record
   attachmentField:
-    label: Attachment field
+    label: Поле вложения
     footnote: Поле used to store comment attachments
   reactionsField:
-    label: Reactions field
+    label: Поле реакций
     footnote: Поле used to store comment reactions
   today: Сегодня
   yesterday: Вчера
   tooltip:
-    reply: Reply
+    reply: Ответить
     edit: Изменить
-    attach: Attach file
+    attach: Прикрепить файл
   emojiPicker:
     search: Поиск
     searchResults: Результаты поиска
-    frequentlyUsed: Frequently Used
-    noResults: No emojis found
-    quickReactions: Quick Reactions
+    frequentlyUsed: Часто используемые
+    noResults: Эмодзи не найдены
+    quickReactions: Быстрые реакции
 navigation:
   chart: Диаграммы
   colorPicker: Выберите цвет
   noNavigationItems: Навигация не сконфигурирована
-  label: Navigation
+  label: Навигация
   displayOptions: Параметры отображения
-  appearance: Appearance
-  alignment: Alignment
-  justify: Justify
+  appearance: Внешний вид
+  alignment: Выравнивание
+  justify: Растянуть
   fieldLabel: Метка
   enabled: Включено
   openIn: Открыть в
-  navigationItems: Navigation items
+  navigationItems: Элементы навигации
   type: Тип
   disabled: Отключено
   color: Цвет
   background: Фон
   url: URL
-  drop: Dropdown position
+  drop: Позиция выпадающего списка
   add: Добавить навигационный элемент
   addDropdown: Добавить элемент списка
-  composePage: Compose page
+  composePage: Страница Compose
   pageLayout: Раскладка страницы
   defaultLayout: Раскладка по умолчанию
-  unnamedLayout: Unnamed Layout
+  unnamedLayout: Безымянная раскладка
   tabs: Закладки
   pills: Пилюли
   small: Маленький
@@ -1287,6 +1299,7 @@ navigation:
   right: Право
   bottom: Низ
   top: Верх
+  None: Без стиля
   primary: Главное
   secondary: Вспомогательный
   success: Успех
@@ -1294,28 +1307,28 @@ navigation:
   danger: Опасность
   info: Информация
   text: Текст
-  dropdown: Dropdown
+  dropdown: Выпадающий список
   multi: Многострочный
   sameTab: Новой вкладке
-  selectOpenInType: Select open in type
-  newTab: New tab
-  dropdownItems: Dropdown items
+  selectOpenInType: "Выберите, где открывать"
+  newTab: Новая вкладка
+  dropdownItems: Элементы выпадающего списка
   delimiter: Разделитель
   none: Отсутствует
-  displaySubPages: Display sub-pages
-  selectBackground: Select background
+  displaySubPages: Показывать подстраницы
+  selectBackground: Выберите фон
   preview:
     preview: Предпросмотр
     label: Метка
-    home: Home
-    dropdown: dropdown
-    about: about
+    home: Главная
+    dropdown: выпадающий список
+    about: о нас
 report:
   label: Отчет
   scenario:
-    label: Scenario
+    label: Сценарий
   element:
-    label: Display element
+    label: Элемент отображения
 
 progress:
   add: + Добавить
@@ -1326,7 +1339,7 @@ progress:
   animated: Анимированное
   default-variant: Вариант по-умолчанию
   display-options: Параметры отображения
-  fetch-failed: Failed to fetch progress bar report
+  fetch-failed: Не удалось загрузить отчёт прогресс-бара
   field:
     label: Поле
     select: Выберите поле
@@ -1342,10 +1355,10 @@ progress:
     relative: Показать связанное
     progress: Показать прогресс
   tab:
-    label: Progress
+    label: Прогресс
   thresholds: Порог
   threshold:
-    label: Threshold
+    label: Порог
     variant: Укажите какой вариант показывать если значение равно или больше  порога
   value:
     label: Значение
@@ -1353,7 +1366,7 @@ progress:
     max: Максимальное значение
     default:
       label: Значение по-умолчанию
-      description: This value will be used if metric is not configured
+      description: "Это значение будет использовано, если метрика не настроена"
   variant:
     default: Темная
     danger: Опасность
@@ -1366,15 +1379,15 @@ progress:
     warning: Предупреждение
 
 geometry:
-  label: Map
-  viewLabel: Map
-  feedLabel: Configure Sources
+  label: Карта
+  viewLabel: Карта
+  feedLabel: Настройка источников
   source:
-    label: Source
+    label: Источник
   addSource: Добавить источник
-  lock: Lock
-  mapHelpText: Move and scroll the map to the position that will be used as a default. You can also lock the position or zoom to prevent users from moving too far.
-  onMarkerClick: On marker click
+  lock: Заблокировать
+  mapHelpText: "Переместите и масштабируйте карту в положение по умолчанию. Можно также заблокировать позицию или масштаб, чтобы пользователи не ушли слишком далеко."
+  onMarkerClick: По клику на маркер
   openInSameTab: Открыть на текущей закладке
   openInNewTab: Открыть на новой закладке
   openInModal: Открыть в модальном окне
@@ -1383,9 +1396,9 @@ geometry:
     colorPicker: Выберите цвет
     moduleLabel: Модуль*
     modulePlaceholder: (Модуль не выбран)
-    optionLabel: Records
+    optionLabel: Записи
     prefilterLabel: Предварительный фильтр sources
-    colorLabel: Marker color
+    colorLabel: Цвет маркера
     geometryFieldLabel: Поле геопозиции*
     titleLabel: Заголовок
     titlePlaceholder: Заголовок
@@ -1394,15 +1407,15 @@ geometry:
     displayPolygon: Отображать ломанную линию
   centerLabel: Центр
   zoom:
-    zoomLabel: Zoom
-    zoomMinLabel: Zoom min
-    zoomMaxLabel: Zoom max
-    zoomStartingLabel: Zoom Starting
+    zoomLabel: Масштаб
+    zoomMinLabel: Мин. масштаб
+    zoomMaxLabel: Макс. масштаб
+    zoomStartingLabel: Начальный масштаб
   bounds:
-    boundsLabel: Bounds
-    lockBounds: Lock bounds
-    topLeft: Bounds top left
-    lowerRight: Bounds lower right
+    boundsLabel: Границы
+    lockBounds: Заблокировать границы
+    topLeft: "Границы: верхний левый угол"
+    lowerRight: "Границы: нижний правый угол"
   tooltip:
     goToCurrentLocation: Переместиться в текущее расположение
 
@@ -1410,7 +1423,7 @@ tabs:
   label: Закладки
   alertTitle: Указать заголовок для блока
   title: Закладки
-  tab: Tab
+  tab: Вкладка
   selectBlock: Выберите блок
   noTabs: Закладки не настроены
   noBlock: Блоки не настроены
@@ -1421,27 +1434,27 @@ tabs:
     block: Указать блок для закладки
   style:
     appearance:
-      label: Appearance
+      label: Внешний вид
       tabs: Закладки
-      pills: Pills
+      pills: Таблетки
       small: Маленький
     alignment:
-      label: Alignment
+      label: Выравнивание
       left: Лево
       center: Центр
       right: Право
     justify:
-      label: Justify
-      justify: Justify
+      label: Растянуть
+      justify: Растянуть
       none: Отсутствует
     orientation:
       label: Расположение
       vertical: Вертикальное
       horizontal: Горизонтальное
     position:
-      label: Position
-      start: Start
-      end: End
+      label: Позиция
+      start: Начало
+      end: Конец
   table:
     columns:
       title:
@@ -1450,13 +1463,13 @@ tabs:
         label: Блок
       lazy:
         label: Фоновая загрузка
-        tooltip: When enabled, the tab content will only be rendered when the tab is first activated
+        tooltip: "Когда включено, содержимое вкладки отрисовывается только при первом её открытии"
   tooltip:
     edit: Изменить блок
     clone: Клонировать блок и закладку
     copy: Копировать блок
     delete: Удалить закладку
-    editDisabled: Editing tabbed blocks is disabled until you save this block
+    editDisabled: "Редактирование блоков во вкладках отключено, пока вы не сохраните этот блок"
     addBlock: Добавить новый блок
 
 noConfiguration: Блок not configured correctly
@@ -1474,6 +1487,7 @@ ai:
   prompt:
     label: Запрос
     placeholder: Введите настройки запроса
+    placehoder: Введите текст запроса
   chat:
     startPrompt:
       label: Начальный запрос
@@ -1483,6 +1497,9 @@ ai:
       label: Модель по умолчанию
       placeholder: Как на сервере
       description: Начальная модель для этого блока. Пользователь может сменить её прямо в чате.
+    temperature:
+      label: Температура
+      description: Чем выше температура, тем более креативные (и менее предсказуемые) ответы.
 
 error:
   timeout: Таймаут при выполнении запроса
@@ -1495,3 +1512,12 @@ variables:
     labelPlaceholder: Отображаемая подпись переменной
     kindLabel: Тип
     defaultValueLabel: Значение по умолчанию
+  defaultVariableLabel: Переменная
+  appearance:
+    label: Внешний вид
+    showLabel: Показывать подпись
+    horizontalFieldLayoutEnabled: Располагать поля горизонтально
+    kindLabel: Тип
+    defaultValueLabel: Значение по умолчанию
+configurator:
+  refreshRate: Период автообновления

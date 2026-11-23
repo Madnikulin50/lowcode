@@ -2,23 +2,28 @@ editor:
   title: User Interface Настройки
 
   corteza-studio:
-    title: Theming
+    title: Тема оформления
+    admin:
+      general:
+        label:
+          cancel: Отменить
+          saveAndClose: Сохранить и закрыть
     colorPicker: Выберите цвет
-    sassNotInstalled: No dart-sass binaries were detected. For guidance on how to set it up, refer to
-    installSassDocs: docs here
+    sassNotInstalled: "Бинарные файлы dart-sass не найдены. Инструкция по установке:"
+    installSassDocs: документация здесь
     custom-css: Пользовательский CSS
     mainLogo:
-      title: Main logo
+      title: Основной логотип
       uploader:
-        instructions: Click or drop main logo here to upload
-        uploading: Uploading main logo
+        instructions: Нажмите или перетащите сюда основной логотип для загрузки
+        uploading: Загрузка основного логотипа
     iconLogo:
-      title: Icon logo
+      title: Логотип-иконка
       uploader:
-        instructions: Click or drop icon logo image here to upload
-        uploading: Uploading icon logo
+        instructions: Нажмите или перетащите сюда изображение логотипа-иконки для загрузки
+        uploading: Загрузка логотипа-иконки
     label:
-      default: Default
+      default: По умолчанию
     tabs:
       general: Основные
       light: Светлая
@@ -26,61 +31,61 @@ editor:
     theme:
       variables:
         white:
-          label: White
-          description: Element background color
+          label: Белый
+          description: Цвет фона элементов
         black:
-          label: Black
-          description: Element text color
+          label: Чёрный
+          description: Цвет текста элементов
         primary:
           label: Главные
           description: Главные action buttons, links
         secondary:
           label: Вторичное
-          description: Disabled and placeholder text color
+          description: Цвет отключённого текста и подсказок
         success:
           label: Успех
-          description: Success notification color
+          description: Цвет уведомлений об успехе
         warning:
           label: Предупреждение
-          description: Warning notification color
+          description: Цвет предупреждающих уведомлений
         danger:
-          label: Danger
-          description: Error notification color
+          label: Опасность
+          description: Цвет уведомлений об ошибках
         light:
           label: Светлая
           description: Вторичное action buttons, table headers
         extra-light:
-          label: Extra light
-          description: Icon buttons, borders
+          label: Сверхсветлый
+          description: "Кнопки-иконки, рамки"
         body-bg:
-          label: Body background
+          label: Фон страницы
           description: Цвет фона of the application
         sidebar-bg:
-          label: Sidebar background
+          label: Фон боковой панели
           description: Цвет фона of the sidebar
         topbar-bg:
-          label: Topbar background
+          label: Фон верхней панели
           description: Цвет фона of the topbar
 
   topbar:
-    title: Topbar
+    title: Верхняя панель
     general: Основные
 
     search:
-      hide: Hide search
+      hide: Скрыть поиск
 
     app-selector:
-      hide: Hide app selector
+      hide: Скрыть селектор приложений
     help:
       title: Справка
-      hide: Hide help
-      hide-forum-link: Hide forum link
-      hide-documentation-link: Hide documentation link
-      hide-feedback-link: Hide feedback link
+      hide: Скрыть справку
+      hide-forum-link: Скрыть ссылку на форум
+      hide-documentation-link: Скрыть ссылку на документацию
+      hide-feedback-link: Скрыть ссылку на обратную связь
     profile:
       title: Профиль
-      hide: Hide profile
-      hide-profile-link: Hide profile link
+      hide: Скрыть профиль
+      hide-profile-link: Скрыть ссылку на профиль
       hide-change-password-link: Hide change password link
       hide-theme-selector: Hide theme selector
 

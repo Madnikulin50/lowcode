@@ -49,6 +49,7 @@ edit:
       year: Year
     gaugeSteps: Steps
     label: Dimensions
+    add: Add dimension
     skipMissingValues: Skip missing values
     timeLabels: Time labels
     options:
@@ -117,6 +118,25 @@ edit:
     angle:
       start: Start angle
       end: End angle
+    mapType:
+      label: Map type
+      options:
+        world: World
+        china: China
+    calendarType:
+      label: Calendar type
+      options:
+        heatmap: Heatmap
+        scatter: Scatter
+        effectScatter: Effect scatter
+    gantt:
+      startField: Start field
+      endField: End field
+      hint: For the Gantt chart pick the start and end fields of the interval.
+    boxplot:
+      hint: The boxplot is built from a number field.
+    candlestick:
+      hint: The candlestick chart is built from a number field.
     rose: Rose
     radar:
       shape:
@@ -167,6 +187,13 @@ edit:
     title: Data Source
   title: Chart builder
   unconfiguredReport: Unconfigured report
+  gradient:
+    label: Gradient
+    placeholder: Select gradient
+    options:
+      none: No gradient
+      lightToDark: Light to dark
+      darkToLight: Dark to light
   yAxis:
     axisOnRight: Place axis on the right side
     axisScaleFromZero: Always begin axis scale at zero

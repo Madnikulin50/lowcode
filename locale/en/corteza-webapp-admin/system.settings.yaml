@@ -1,5 +1,7 @@
 editor:
   title: System settings
+  list:
+    title: List
   auth:
     title: Authentication
     url: URL
@@ -151,3 +153,5 @@ editor:
 
       editor:
         label: Custom CSS
+list:
+  title: List

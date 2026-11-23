@@ -200,7 +200,7 @@ export default {
           return set
         }).catch(error => {
           if (!axios.isCancel(error)) {
-            this.toastErrorHandler(this.$t('notification:list.load.error'))(error)
+            this.toastErrorHandler(this.$t('notification.list.load.error'))(error)
           } else {
             this.cancelled = true
           }

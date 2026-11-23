@@ -15,5 +15,9 @@
 | [security/attack-surface.md](security/attack-surface.md) | Поверхность атаки: порты, маршруты, каналы ввода, выполнение кода, цепочка поставки |
 | [security/kii-categorization.md](security/kii-categorization.md) | Категорирование КИИ: методика, рабочий лист оператора, профиль безопасной конфигурации, финальный чеклист |
 | [stroykontrol-user.md](stroykontrol-user.md) | Руководство пользователя агента Стройконтроль: объекты, сравнение ПД/РД, замечания, ИД, отчёты |
+| [backup-integrations.md](backup-integrations.md) | Исходные тезисы нового направления: верификация копий внешних систем РК (Veeam, Acronis, Rubrik, RuBackup, Tivoli) |
+| [backup-verify-brief.md](backup-verify-brief.md) | Бриф продукта «Backup Verify»: независимый верификатор копий — два режима доступа (REST API и прямое чтение хранилища), СУБД (MS SQL/Postgres/MySQL/Elastic), гипервизоры (Proxmox/VMware/Hyper-V), файловые облака, киберучения по сценариям |
+| [ТЗ_BackupVerify_п-01.md](ТЗ_BackupVerify_п-01.md) | ТЗ ИС BV: функциональные/нефункциональные требования, каталог сценариев проверок и учений, архитектура агента `backup-verify`, модули Compose, этапы и приёмка |
+| [backup-verify-phase1-tasks.md](backup-verify-phase1-tasks.md) | Задачи разработки фазы 1 (MVP) ИС BV: пакет `agents/checkkit`, каркас агента, коннекторы Rubrik/storage, сценарии, пространство Compose, деплой, приёмка |
 
 Продуктовые руководства пользователя и интегратора живут в `manual/` (Antora). Исключение — [stroykontrol-user.md](stroykontrol-user.md). Остальное в этом каталоге — инженерное описание текущего кода репозитория.

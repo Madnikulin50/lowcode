@@ -1,11 +1,11 @@
 title: Фильтр
 
 types:
-  title: Types
+  title: Типы
   namespace: Пространство
   module: Модуль
-  user: User
-  record: Record
+  user: Пользователь
+  record: Запись
 
 aggregation-groups:
   modules: Модули

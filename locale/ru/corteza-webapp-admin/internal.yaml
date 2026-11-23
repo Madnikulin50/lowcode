@@ -1,22 +1,22 @@
 title: Внутренняя аутентификация
-enabled: Internal authentication enabled
+enabled: Внутренняя аутентификация включена
 password-constraints:
   title: Ограничения пароля
   ignored-security: The system is configured to ignore password security constraints
     which is insecure on production deployments.
   min-length: Минимальная длина
-  min-length-description: Must be at least 8 characters
+  min-length-description: Не менее 8 символов
   min-num-count: Минимальное количество цифр
-  min-num-count-description: The password must include the specified number of digits
+  min-num-count-description: Пароль должен содержать заданное число цифр (отключено при значении 0)
     (disabled if set to 0)
   min-special-count: Минимальное количество спецсимволов
-  min-special-count-description: The password must include the specified number of
+  min-special-count-description: Пароль должен содержать заданное число спецсимволов (отключено при значении 0)
     special characters (disabled if set to 0)
   min-upper-case-length: Минимальное количество заглавных букв
-  min-upper-case-description: The password must include the specified number of upper
+  min-upper-case-description: Пароль должен содержать заданное число заглавных букв (отключено при значении 0)
     case characters (disabled if set to 0)
   min-lower-case-length: Минимальное количество строчных букв
-  min-lower-case-description: The password must include the specified number of lower
+  min-lower-case-description: Пароль должен содержать заданное число строчных букв (отключено при значении 0)
     case characters (disabled if set to 0)
 signup:
   enabled: Регистрация включена
@@ -30,8 +30,7 @@ profile-avatar:
 send-user-invite-email:
   enabled: Отправлять приглашение при создании пользователя
   title: Приглашение по email
-  description: When enabled, this configuration sends an invite email to a newly created
-    user via the CLI
+  description: "Когда включено, конфигурация отправляет пригласительное письмо новому пользователю через CLI"
   expires:
     label: Действителен в течение
-    description: How long will the invite token be valid before it expires
+    description: Как долго пригласительный токен остаётся действительным

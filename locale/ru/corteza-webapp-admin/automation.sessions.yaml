@@ -9,56 +9,56 @@ editor:
     prompt: Запрос
     response: Ответ
   info:
-    completedAt: Completed at
+    completedAt: Завершена
     createdAt: Время создания
     createdBy: Создал - ID
     createdByUserName: Создал - Name
-    delete: Delete
+    delete: Удалить
     deletedAt: Время удаления
     suspendedAt: Отключенные at
     error: Ошибка
-    eventType: Event type
+    eventType: Тип события
     id: ID
-    resourceType: Resource type
+    resourceType: Тип ресурса
     status: Статус
-    title: Basic information
-    workflowID: WorkflowID
-    openWorkflow: Open workflow
+    title: Основная информация
+    workflowID: ID процесса
+    openWorkflow: Открыть процесс
     cancel: Отменить session
-  title: Session
+  title: Сессия
 list:
   columns:
     actions: ""
     createdAt: Создано At
-    eventType: Event type
-    sessionID: SessionID
-    state: State
+    eventType: Тип события
+    sessionID: ID сессии
+    state: Состояние
     status: Статус
-    workflowID: WorkflowID
+    workflowID: ID процесса
   filterForm:
     all:
       label: Все
     completed:
-      label: Completed
+      label: Завершённые
     excluded:
-      label: Without
+      label: Без
     exclusive:
-      label: Only
+      label: Только
     failed:
-      label: Failed
+      label: С ошибками
     inProgress:
-      label: completed sessions
+      label: незавершённые сессии
     inclusive:
       label: Включая
     prompted:
-      label: Prompted
+      label: С запросами
     sessions:
-      label: sessions
+      label: сессии
     started:
-      label: Started
+      label: Запущенные
     suspended:
       label: Отключенные
     canceled:
-      label: Canceled
-  loading: Loading sessions
-  title: Sessions
+      label: Отменённые
+  loading: Загрузка сессий
+  title: Сессии

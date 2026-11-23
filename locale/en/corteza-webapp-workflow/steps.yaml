@@ -113,6 +113,7 @@ termination:
 trigger:
   configurator:
     add: + Add
+    value: Value
     add-constraints: + Add Constraints
     constraints: Constraints
     no-constraints: No constraints

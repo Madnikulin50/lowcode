@@ -108,6 +108,8 @@ var (
 
 	DefaultStatistics *statistics
 
+	DefaultVault VaultService
+
 	// wrapper around time.Now() that will aid service testing
 	now = func() *time.Time {
 		c := time.Now().Round(time.Second)
@@ -233,6 +235,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultNotification = Notification(ctx, DefaultLogger.Named("notification"), ws)
 	DefaultSink = Sink()
 	DefaultStatistics = Statistics()
+	DefaultVault = Vault()
 	DefaultQueue = Queue()
 	DefaultApigwRoute = Route()
 	DefaultApigwProfiler = Profiler()

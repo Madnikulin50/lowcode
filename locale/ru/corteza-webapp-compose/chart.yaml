@@ -23,7 +23,7 @@ general:
   placeholder:
     name: Имя (e.g. "Sales by month")
     handle: Уникальный идентификатор (a - z, 0 - 9, _, -)
-    invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
+    invalid-handle-characters: "Не менее 2 символов. Только буквы, цифры, подчёркивания и точки. Должен заканчиваться буквой или цифрой"
 edit:
   nav:
     axesLegend: Оси и легенда
@@ -32,15 +32,15 @@ edit:
     label: Анимация
     enabled: Анимация включена
   dimension:
-    calculateМеткаCount: Calculate how many labels can be shown
-    defaultValueFootnote: Use this value for missing dimension values
+    calculateLabelCount: Рассчитать сколько меток можно показать
+    defaultValueFootnote: Использовать это значение для пропущенных значений измерения
     defaultValueLabel: Значение по-умолчанию
     fieldLabel: Поле *
     fieldPlaceholder: Выберите поле метрики
     function:
-      placeholder: Select dimension modifier (bucket size)
-      none: No grouping
-      auto: Auto
+      placeholder: Выберите модификатор измерения (размер корзины)
+      none: Без группировки
+      auto: Авто
       date: Дата
       label: Функция
       month: Месяц
@@ -49,15 +49,16 @@ edit:
       year: Год
     gaugeSteps: Шаги
     label: Измерения
+    add: Добавить измерение
     skipMissingValues: Пропускать отсутсвующие значения
     timeLabels: Метки времени
     options:
       label: Свойства
     optionsPicker:
       searchPlaceholder: Тип here to search among select options
-      availableItems: Available options
+      availableItems: Доступные параметры
       selectAllItems: Выбрать все
-      selectedItems: Selected options
+      selectedItems: Выбранные параметры
       unselectAllItems: Снять выделение
       noItemsFound: Свойства не найдены
     rotate:
@@ -118,6 +119,25 @@ edit:
     angle:
       start: Начальный угол
       end: Конечный угол
+    mapType:
+      label: Тип карты
+      options:
+        world: Мир
+        china: Китай
+    calendarType:
+      label: Тип календаря
+      options:
+        heatmap: Тепловая карта
+        scatter: Точки
+        effectScatter: Точки с эффектом
+    gantt:
+      startField: Поле начала
+      endField: Поле окончания
+      hint: Для диаграммы Ганта выберите поля начала и окончания интервала.
+    boxplot:
+      hint: Диаграмма размаха строится по числовому полю.
+    candlestick:
+      hint: Свечной график строится по числовому полю.
     rose: Роза
     radar:
       shape:
@@ -134,7 +154,7 @@ edit:
       circle: Кружок
       triangle: Треугольнк
       diamond: Ромб
-      pin: Pin
+      pin: Закрепить
       arrow: Стрелка
       rect: Прямоугольник
       roundRect: Скругленный прямоугольник
@@ -146,9 +166,9 @@ edit:
       top: Верх
     lineTension:
       curvy: Большая кривизна
-      label: Line tension
+      label: Натяжение линии
       medium: Средняя кривизна
-      placeholder: Line tension
+      placeholder: Натяжение линии
       slight: Малая кривизна
       straight: Прямые линии
     output:
@@ -168,6 +188,13 @@ edit:
     title: Источник данных
   title: Конструктор диаграмм
   unconfiguredReport: Несконфигурированный отчет
+  gradient:
+    label: Градиент
+    placeholder: Выберите градиент
+    options:
+      none: Без градиента
+      lightToDark: От светлого к тёмному
+      darkToLight: От тёмного к светлому
   yAxis:
     axisOnRight: Расположить оси справа
     axisScaleFromZero: Всегда откладывать значения от 0
@@ -220,7 +247,7 @@ edit:
         label: Пользовательский формат вывода
         description: '{a} - метка  метрики, {b} - dimension value, {c} - значение метрики, {d} - значение метрики percentage'
         placeholder: '{a}<br />{b} : {c} ({d}%)'
-        disclaimer: Adding a value to the formatting field will disable the fields number format, prefix, and suffix and vice versa
+        disclaimer: "Добавление значения в поле форматирования отключит формат числа, префикс и суффикс, и наоборот"
     offset:
       label: Смещение
       default: Смещение по умолчанию
@@ -310,7 +337,7 @@ edit:
         accounting: Число
       description:
         custom: ''
-        accounting: Negative numbers are transformed into positive and added in brackets and the value 0 is substituted by a dash
+        accounting: "Отрицательные числа преобразуются в положительные и добавляются в скобках, а значение 0 заменяется тире"
 import: 'Импорт диаграмм:'
 newLabel: 'Создать новую диаграмму:'
 name: Имя диаграммы *

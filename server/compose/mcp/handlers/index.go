@@ -25,5 +25,6 @@ func Init(ctx context.Context, s *server.MCPServer) {
 	initWorkflows(ctx, s)
 	initPrompts(ctx, s)
 	initSkills(ctx, s)
+	initVault(ctx, s)
 	initGonec(ctx, s)
 }

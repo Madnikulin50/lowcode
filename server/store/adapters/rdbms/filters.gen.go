@@ -192,6 +192,15 @@ type (
 
 		// optional userGroup filter function called after the generated function
 		UserGroup func(*Store, systemType.UserGroupFilter) ([]goqu.Expression, systemType.UserGroupFilter, error)
+
+		// optional vaultItem filter function called after the generated function
+		VaultItem func(*Store, systemType.VaultItemFilter) ([]goqu.Expression, systemType.VaultItemFilter, error)
+
+		// optional vaultItemVersion filter function called after the generated function
+		VaultItemVersion func(*Store, systemType.VaultItemVersionFilter) ([]goqu.Expression, systemType.VaultItemVersionFilter, error)
+
+		// optional vaultShare filter function called after the generated function
+		VaultShare func(*Store, systemType.VaultShareFilter) ([]goqu.Expression, systemType.VaultShareFilter, error)
 	}
 )
 
@@ -1731,6 +1740,100 @@ func UserGroupFilter(d drivers.Dialect, f systemType.UserGroupFilter) (ee []goqu
 		ee = append(ee, goqu.Or(
 			goqu.C("handle").ILike("%"+f.Query+"%"),
 		))
+	}
+
+	return ee, f, err
+}
+
+// VaultItemFilter returns logical expressions
+//
+// This function is called from Store.QueryVaultItems() and can be extended
+// by setting Store.Filters.VaultItem. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func VaultItemFilter(d drivers.Dialect, f systemType.VaultItemFilter) (ee []goqu.Expression, _ systemType.VaultItemFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ItemID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ItemID))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if val := strings.TrimSpace(f.Kind); len(val) > 0 {
+		ee = append(ee, goqu.C("kind").Eq(f.Kind))
+	}
+
+	if val := strings.TrimSpace(f.Tags); len(val) > 0 {
+		ee = append(ee, goqu.C("tags").Eq(f.Tags))
+	}
+
+	if f.Query != "" {
+		ee = append(ee, goqu.Or(
+			goqu.C("name").ILike("%"+f.Query+"%"),
+		))
+	}
+
+	return ee, f, err
+}
+
+// VaultItemVersionFilter returns logical expressions
+//
+// This function is called from Store.QueryVaultItemVersions() and can be extended
+// by setting Store.Filters.VaultItemVersion. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func VaultItemVersionFilter(d drivers.Dialect, f systemType.VaultItemVersionFilter) (ee []goqu.Expression, _ systemType.VaultItemVersionFilter, err error) {
+
+	if len(f.VersionID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.VersionID))
+	}
+
+	if f.ItemID > 0 {
+		ee = append(ee, goqu.C("rel_item").Eq(f.ItemID))
+	}
+
+	if f.CreatedBy > 0 {
+		ee = append(ee, goqu.C("rel_creator").Eq(f.CreatedBy))
+	}
+
+	return ee, f, err
+}
+
+// VaultShareFilter returns logical expressions
+//
+// This function is called from Store.QueryVaultShares() and can be extended
+// by setting Store.Filters.VaultShare. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func VaultShareFilter(d drivers.Dialect, f systemType.VaultShareFilter) (ee []goqu.Expression, _ systemType.VaultShareFilter, err error) {
+
+	if len(f.ShareID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ShareID))
+	}
+
+	if f.ItemID > 0 {
+		ee = append(ee, goqu.C("rel_item").Eq(f.ItemID))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
+	}
+
+	if f.RoleID > 0 {
+		ee = append(ee, goqu.C("rel_role").Eq(f.RoleID))
+	}
+
+	if val := strings.TrimSpace(f.Level); len(val) > 0 {
+		ee = append(ee, goqu.C("level").Eq(f.Level))
 	}
 
 	return ee, f, err

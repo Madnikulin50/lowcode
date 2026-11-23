@@ -1,12 +1,12 @@
-discovery: Discovery
+discovery: Поиск
 help:
   documentation: Документация
   userDocs: Документация пользователя
   apiDocs: Документация API
   architecture: Архитектура
-  feedback: Send feedback
+  feedback: Отправить отзыв
   forum: Справка
-  version: 'Version:'
+  version: 'Версия:'
 appMenu: Меню
 userSettings:
   changePassword: Изменить пароль

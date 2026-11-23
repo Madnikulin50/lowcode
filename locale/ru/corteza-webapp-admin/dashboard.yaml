@@ -4,12 +4,12 @@ applications:
   title: Активные приложения
   total: Всего
 roles:
-  archived: Archived
+  archived: Архивированные
   deleted: Удаленные
   roles: Роль (-и)
-  title: Active role(s)
+  title: Активные роли
   total: Всего
-title: Dashboard
+title: Дашборд
 empty:
   title: Пока ничего нет
   text: Создайте пользователя, чтобы увидеть активность.
@@ -22,6 +22,6 @@ users:
   created: Создано users(s)
   deleted: Удаленные
   suspended: Отключенные
-  title: Active user(s)
+  title: Активные пользователи
   total: Всего
   users: Пользователь(s)

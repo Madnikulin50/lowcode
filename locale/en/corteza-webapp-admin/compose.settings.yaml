@@ -1,5 +1,7 @@
 editor:
   title: Compose settings
+  list:
+    title: List
   basic:
     attachments:
       max-size: Max size (MB)
@@ -23,6 +25,10 @@ editor:
     title: User interface
     sidebar:
       title: Sidebar
+      density: Sidebar density
+      densityOptions:
+        comfortable: Comfortable
+        compact: Compact
       hide-namespace-list: Hide list of namespaces
       hide-namespace-list-link: Hide link to list of all namespaces
     record-toolbar:
@@ -33,3 +39,5 @@ editor:
       hide-new: Hide new button
       hide-clone: Hide clone button
       hide-back: Hide back link
+list:
+  title: List

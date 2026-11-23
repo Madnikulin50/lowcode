@@ -4,8 +4,8 @@ label:
     yes: Да
     no: Нет
   template:
-    single: Template
-    plural: Templates
+    single: Шаблон
+    plural: Шаблоны
   user:
     single: Пользователь
     plural: Пользователи
@@ -13,52 +13,52 @@ label:
     single: Роль
     plural: Роли
   user-group:
-    single: User Group
-    plural: User Groups
+    single: Группа пользователей
+    plural: Группы пользователей
   application:
     single: Приложение
     plural: Приложения
   auth-client:
-    single: Auth Client
-    plural: Auth Clients
+    single: Клиент аутентификации
+    plural: Клиенты аутентификации
   queue:
-    single: Messaging Queue
-    plural: Messaging Queues
+    single: Очередь сообщений
+    plural: Очереди сообщений
   route:
-    single: Route
-    plural: Routes
+    single: Маршрут
+    plural: Маршруты
   connection:
-    single: Database Connection
-    plural: Database Connections
+    single: Подключение к базе данных
+    plural: Подключения к базам данных
   sensitivity-level:
-    single: Sensitivity Level
-    plural: Sensitivity Levels
+    single: Уровень чувствительности
+    plural: Уровни чувствительности
   session:
-    single: Session
-    plural: Sessions
+    single: Сессия
+    plural: Сессии
   workflow:
     single: Процесс
     plural: Процессы
-  plus-add: + Add
-  clear: Clear
+  plus-add: + Добавить
+  clear: Очистить
   all: Все
   none: Отсутствует
-  experimental: Experimental
-  now: Now
-  openMap: Open Map
+  experimental: Экспериментальная функция
+  now: Сейчас
+  openMap: Открыть карту
   today: Сегодня
-  routes: Routes
-  requests: Requests
-  refresh: Refresh
-  loadMore: Load more
+  routes: Маршруты
+  requests: Запросы
+  refresh: Обновить
+  loadMore: Загрузить ещё
   loading: Загрузка...
   saveAndClose: Сохранить и закрыть
   cancel: Отменить
   submit: Подтвердить
-  delete: Delete
-  undelete: Undelete
-  fileTypeNotAllowed: File type not allowed
-  uploading: Uploading
+  delete: Удалить
+  undelete: Восстановить
+  fileTypeNotAllowed: Тип файла не разрешён
+  uploading: Загрузка
   dropFiles: Кликните или перенесите файл
 editor:
   unsavedChanges:  Несохраненные изменения will be lost. Do you wish to leave the page?
@@ -71,5 +71,6 @@ themes:
     dark: Темная
 extendSession:
   labels:
-    extend: Extend Session
+    extend: Продлить сеанс
     warning: You will be logged out in {{ countdownTime }} секунд
+id: ID

@@ -186,3 +186,18 @@ aiChat:
     placeholder: Enter prompt...
 
 
+pages:
+  rag:
+    title: Pages RAG
+    reindex: Re-index
+    reindexDone: Re-indexing finished
+    indexing: 'Indexing page {indexed} of {total}'
+    searchPlaceholder: Search chunks
+    noItems: No indexed pages found. Click "Re-index" to start indexing.
+    chunk:
+      single: chunk
+      plural: chunks
+    columns:
+      page: Page
+      block: Block
+      text: Text

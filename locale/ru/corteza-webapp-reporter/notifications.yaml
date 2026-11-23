@@ -1,27 +1,27 @@
 title: Уведомления
 empty: Нет уведомлений
-emptyDescription: You will see notifications here when they arrive
-markAllAsRead: Mark all as read
-markAllAsUnread: Mark all as unread
-markAsRead: Mark as read
-markAsUnread: Mark as unread
-delete: Delete
+emptyDescription: Уведомления появятся здесь по мере поступления
+markAllAsRead: Отметить все как прочитанные
+markAllAsUnread: Отметить все как непрочитанные
+markAsRead: Отметить как прочитанное
+markAsUnread: Отметить как непрочитанное
+delete: Удалить
 all: Все
-unread: Unread
-read: Read
+unread: Не прочитано
+read: Прочитано
 success: Успех
-allMarkedAsRead: All notifications have been marked as read
-allMarkedAsUnread: All notifications have been marked as unread
-notificationDeleted: Notification has been deleted
+allMarkedAsRead: Все уведомления отмечены как прочитанные
+allMarkedAsUnread: Все уведомления отмечены как непрочитанные
+notificationDeleted: Уведомление удалено
 loadMore: Загрузить еще
-recordRedirectError: Error navigating to record
+recordRedirectError: Ошибка перехода к записи
 mute: Заглушить уведомления
 unmute: Подключить уведомления
 muted: Уведомления заглушены
 unmuted: Уведомления unmuted
-markAllAsReadError: Error marking all notifications as read
-markAllAsUnreadError: Error marking all notifications as unread
-notificationDeletedError: Error deleting notification
+markAllAsReadError: Не удалось отметить все уведомления как прочитанные
+markAllAsUnreadError: Не удалось отметить все уведомления как непрочитанные
+notificationDeletedError: Не удалось удалить уведомление
 namespaceNotFound: Пространство не найдено
 pageNotFound: Станицы не найдены
 recordNotFound: Запись не найдена

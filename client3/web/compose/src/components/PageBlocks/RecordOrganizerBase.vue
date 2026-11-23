@@ -208,7 +208,10 @@ function refreshOnRelatedRecordsUpdate({ detail: { moduleID: mid } = {} } = {}) 
 
 function expandFilter() {
   const filter = []
-  if (!props.record) {
+  // Same race as in RecordListBase: the record may still be loading, in which
+  // case evalPrefilterOrSkip skips the query. Only a page that never has a
+  // record makes these variables a misconfiguration.
+  if (!props.record && props.page?.moduleID === NoID) {
     if ((options.value.filter || '').includes('${record')) throw new Error($t('notification.record.invalidRecordVar'))
     if ((options.value.filter || '').includes('${ownerID}')) throw new Error($t('notification.record.invalidOwnerVar'))
   }

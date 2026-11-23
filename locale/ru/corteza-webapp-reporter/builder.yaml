@@ -1,6 +1,6 @@
 add:
   datasource: Добавить источник данных
-  display-element: Add display element
+  display-element: Добавить элемент отображения
 available: Доступно
 block:
   description: Описание блока
@@ -18,10 +18,10 @@ datasource:
       load-datasources: Соединение загрузок на основе уникальной колонки. Load datasources with a unique column that links them together, such as a Compose record selector
     join:
       label: Соединение
-      load-datasources: Joins two datasources with a unique column that joins them together, such as a Compose record selector. The join step produces a single set of rows in contrast to the link step which produces an independent data frame for each local row
+      load-datasources: "Соединяет два источника данных уникальной колонкой, например селектором записи Compose. Шаг соединения производит единый набор строк, в отличие от шага связывания, который создаёт независимый набор данных для каждой локальной строки"
     aggregate:
       label: Агрегация
-      load-datasource: Aggregates data from a load datasource based on a column value and aggregates it, such as counting the number of Accounts with the same status
+      load-datasource: "Агрегирует данные источника загрузки по значению колонки, например подсчитывает количество записей Accounts с одинаковым статусом"
 datasources:
   label: Источники данных
   save: Сохранить источник
@@ -36,20 +36,21 @@ element: Элемент
 elements: Элементы
 filter-expression: Фильтрующее выражение
 general: Основные
-joined-datasource-handling: Joined datasource handling
-layout: Layout
+joined-datasource-handling: Обработка соединённых источников данных
+layout: Раскладка
 layout-options:
   horizontal: Горизонтальное
   vertical: Вертикальное
 limit: Лимит
-no-blocks-added: No blocks added yet
+no-blocks-added: Блоки пока не добавлены
 or: ИЛИ
 pick-scenario: Выберите сценарий
 prefilter: Предварительный фильтр
-presort-order: Presort order
+presort-order: Порядок предварительной сортировки
 report:
   builder: Конструктор отчета
   view: Просмотр отчета
+cancel-button: Отмена
 save-button: Сохранить
 scenarios:
   label: Сценарии
@@ -68,7 +69,7 @@ tooltip:
 available-columns: Доступные колонки
 selected-columns: Выбранные колонки
 no-columns-found: Не найдено ни одной колонки
-type-to-search: Type here to search among columns
+type-to-search: Введите запрос для поиска по колонкам
 selected: Выбрано
 select-all: Выбрать все
 unselect-all: Снять выделение

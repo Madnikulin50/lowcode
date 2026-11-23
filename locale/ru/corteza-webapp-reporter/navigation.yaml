@@ -4,7 +4,7 @@ help:
   userDocs: Документация пользователя
   apiDocs: Документация API
   architecture: Архитектура
-  feedback: Send feedback
+  feedback: Отправить отзыв
   forum: Справка
   version: 'Версия:'
 userSettings:

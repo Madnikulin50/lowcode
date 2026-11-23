@@ -23,11 +23,11 @@ activateOnSave: Сделать активной версией
 save: Сохранить как новую версию
 export: Экспорт (SKILL.md)
 list:
-  title: Skills
+  title: Навыки
   new: Новый skill
   import: Импорт SKILL.md или zip
-  single: skill
-  plural: skills
+  single: навык
+  plural: навыков
   empty: Skills пока нет. Skill — именованный набор инструкций, который агент загружает, когда этого требует задача. Напишите его здесь или импортируйте SKILL.md.
   loading: Загрузка skills
   delete: Удалить

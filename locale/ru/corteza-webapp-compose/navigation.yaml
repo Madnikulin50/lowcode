@@ -8,7 +8,7 @@ help:
   userDocs: Документация пользователя
   apiDocs: Документация API
   architecture: Архитектура
-  feedback: Send feedback
+  feedback: Отправить отзыв
   forum: Справка
   version: "Версия:"
 module: Модули
@@ -29,18 +29,18 @@ userSettings:
 viewPage: Показать страницу
 search:
   label: Поиск
-  placeholder: Search for records
+  placeholder: Поиск по записям
   noResults: Ничего не найдено found
-  navigate: navigate
-  select: select
-  close: close
+  navigate: перейти
+  select: выбрать
+  close: закрыть
   notFoundNamespace: Пространство not found
   notFoundPage: Станицы не найдены
-  recordRedirectError: Error navigating to record
-  untitledRecord: Untitled Record
-  recentSearches: Recent Searches
+  recordRedirectError: Ошибка перехода к записи
+  untitledRecord: Запись без названия
+  recentSearches: Недавние поиски
   clearHistory: Очистить
 
-  openInNewTab: Open in new tab
-  numberOfResults_one: "{{count}} record"
+  openInNewTab: Открыть в новой вкладке
+  numberOfResults_one: "{{count}} запись"
   numberOfResults_other: "{{count}} строк"

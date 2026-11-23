@@ -353,6 +353,36 @@ func DalConnectionRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for VaultItem by calling VaultItemRbacResource fn
+//
+// RBAC resource is in the corteza::system:vault-item/... format
+//
+// This function is auto-generated
+func (r VaultItem) RbacResource() string {
+	return VaultItemRbacResource(r.ID)
+}
+
+// VaultItemRbacResource returns string representation of RBAC resource for VaultItem
+//
+// RBAC resource is in the corteza::system:vault-item/... format
+//
+// This function is auto-generated
+func VaultItemRbacResource(id uint64) string {
+	cpts := []interface{}{VaultItemResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(VaultItemRbacResourceTpl(), cpts...)
+
+}
+
+func VaultItemRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Component by calling ComponentRbacResource fn
 //
 // RBAC resource is in the corteza::system/... format

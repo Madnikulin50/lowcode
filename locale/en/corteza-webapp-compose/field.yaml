@@ -173,6 +173,7 @@ kind:
     options:
       value: Value
       label: Label
+      badgeGradient: Gradient badge
       style:
         textColor: Text color
         backgroundColor: Background color
@@ -196,6 +197,41 @@ kind:
     label: String
     multiLine: Multi line
     richText: Use Rich Text Editor
+    displayType:
+      label: Value display type
+      description: In JSON mode the field value is parsed as JSON and can be rendered in different ways.
+      text: Text
+      json: JSON
+    json:
+      invalid: Invalid JSON
+      key: Key
+      value: Value
+      remove: Remove
+      empty: Nothing to display
+      add: Add item
+      layout:
+        label: JSON view
+        chips: Chip list
+        table: Table
+        kv: Key-value
+        pretty: Formatted JSON
+      template:
+        label: Display template
+        placeholder: '{name}: {value}'
+        description: 'Template string where {key} inserts the value from the JSON object.'
+      fields:
+        label: Displayed fields
+        placeholder: id, name, status
+        description: Comma-separated JSON keys — only these are shown, in the given order.
+      variantField:
+        label: Style variant field
+        placeholder: status
+        description: The value of this key picks the row or chip color from the variant table below.
+      variants:
+        label: Style variants
+        match: Value
+        color: Color
+        add: Add variant
   url:
     example: 'Example URL: https://example.com'
     label: URL

@@ -1,18 +1,18 @@
 
-add: Add
-aggregate: Aggregate
-compose-records: Compose records
+add: Добавить
+aggregate: Агрегировать
+compose-records: Записи Compose
 datasource-name: 'Имя источника данных...'
 expression: Выражение
-group-by: Group by
+group-by: Группировать по
 label: Метка
 module: Модуль
 name-required: Имя *
 name: Имя
 namespace: Пространство
 new:
-  label: New label
-  name: New name
+  label: Новая метка
+  name: Новое имя
 none: Отсутствует
 prefilter: Предварительный фильтр
 primary:

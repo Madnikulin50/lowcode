@@ -687,7 +687,7 @@ async function handleSave({ closeOnSuccess = false } = {}) {
   }
 
   await handleApplicationSave()
-    .catch(() => toastErrorHandler(t('notification.namespace.createAppFailed')))
+    .catch(() => toastErrorHandler(t('notification.createAppFailed')))
 
   initialNamespaceState.value = namespace.value.clone()
   isApplicationInitialState.value = isApplication.value

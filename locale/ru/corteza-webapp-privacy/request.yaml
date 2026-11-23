@@ -1,5 +1,5 @@
 comments:
-  enter: Enter comment...
+  enter: Введите комментарий…
   label: Комментарии
   sort:
     first:
@@ -7,48 +7,48 @@ comments:
       oldest: Сначала старые
   submit: Подтвердить
   unknown:
-    date: Unknown date
-    user: Unknown user
+    date: Неизвестная дата
+    user: Неизвестный пользователь
 
 kind:
-  correct: Correction Request
-  delete: Deletion Request
+  correct: Запрос на исправление
+  delete: Запрос на удаление
   export: Экспорт Request
 
 status:
-  canceled: Canceled
-  pending: Pending
-  rejected: Rejected
-  approved: Approved
+  canceled: Отменён
+  pending: В ожидании
+  rejected: Отклонён
+  approved: Одобрен
 
 list:
-  title: Privacy Requests
+  title: Запросы на защиту данных
   export: Экспорт
   columns:
-    kind: Type
-    requestedAt: Requested at
-    requestedBy: Requested by
+    kind: Тип
+    requestedAt: Запрошено
+    requestedBy: Кем запрошено
     status: Статус
   request:
-    approve: Approve Requests
+    approve: Одобрить запросы
     cancel: Отменить Request
-    reject: Reject Requests
+    reject: Отклонить запросы
 
 edit:
   correct:
     private-fields: Private Поля
-    no-data-available: No data available
+    no-data-available: Нет данных
     submit: Подтвердить Correction Request
     connection:
-      label: Connection
-      placeholder: Select a Connection
+      label: Подключение
+      placeholder: Выберите подключение
   delete:
     private-fields: Private Поля
-    no-data-available: No data available
-    submit: Delete Selected Data
+    no-data-available: Нет данных
+    submit: Удалить выбранные данные
     connection:
-      label: Connection
-      placeholder: Select a Connection
+      label: Подключение
+      placeholder: Выберите подключение
   export:
     submit: Экспорт выбранных данных
     data-type:
@@ -57,16 +57,16 @@ edit:
       application-data: Данные приложения
     date-range:
       label: Диапазон дат
-      all: All of my data
+      all: Все мои данные
     file-format:
       label: Формат файла
       json: JSON
       csv: CSV
 
 view:
-  approve: Approve request
+  approve: Одобрить запрос
   cancel: Отменить request
-  reject: Reject request
+  reject: Отклонить запрос
   export:
     data-type:
       label: Формат данных для экспорта
@@ -74,7 +74,7 @@ view:
       application-data: Данные приложения
     date-range:
       label: Диапазон дат
-      all: All of my data
+      all: Все мои данные
     file-format:
       label: Формат файла
       json: JSON

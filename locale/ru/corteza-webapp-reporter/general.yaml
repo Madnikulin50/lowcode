@@ -1,26 +1,26 @@
 label:
-  add: Add
-  and: And
+  add: Добавить
+  and: И
   all: Все
   ascending: По возрастанию
   back: Назад
-  clear: Clear
+  clear: Очистить
   cancel: Отменить
-  delete: Delete
-  descending: Descending
+  delete: Удалить
+  descending: По убыванию
   loading: Загрузка...
   name: Имя
   none: Отсутствует
-  now: Now
-  ok: Ok
+  now: Сейчас
+  ok: Ок
   or: ИЛИ
-  openLinkInNewTab: Open link in a new tab
+  openLinkInNewTab: Открыть ссылку в новой вкладке
   save: Сохранить
   saveAndClose: Сохранить и закрыть
   clone: Сохранить копию
   today: Сегодня
   urlPlaceholder: https://example.tld
-  default: Default
+  default: По умолчанию
   report:
     single: Отчет
     plural: Отчеты
@@ -42,9 +42,9 @@ themes:
     light: Светлая
     dark: Темная
 
-cloneSuffix: copy
+cloneSuffix: копия
 
 extendSession:
   labels:
-    extend: Extend Session
+    extend: Продлить сеанс
     warning: You will be logged out in {{ countdownTime }} секунд

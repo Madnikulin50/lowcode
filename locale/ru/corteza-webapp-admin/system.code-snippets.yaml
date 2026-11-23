@@ -1,5 +1,7 @@
 editor:
   title: Code Snippets
+  list:
+    title: Список
 
   code-snippets:
     add: Add Code Snippet
@@ -16,3 +18,5 @@ editor:
       code:
         label: Code
         description: Add external script or code snippet. The script must include a valid <script> tag to function.
+list:
+  title: Список

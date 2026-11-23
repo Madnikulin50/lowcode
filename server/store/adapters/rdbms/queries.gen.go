@@ -5909,4 +5909,300 @@ var (
 			"id": res.ID,
 		}
 	}
+
+	// vaultItemTable represents vaultItems store table
+	//
+	// This value is auto-generated
+	vaultItemTable = goqu.T("system_vault_items")
+
+	// vaultItemSelectQuery assembles select query for fetching vaultItems
+	//
+	// This function is auto-generated
+	vaultItemSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_owner",
+			"kind",
+			"name",
+			"username",
+			"secret",
+			"url",
+			"notes",
+			"tags",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+		).From(vaultItemTable)
+	}
+
+	// vaultItemInsertQuery assembles query inserting vaultItems
+	//
+	// This function is auto-generated
+	vaultItemInsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultItem) *goqu.InsertDataset {
+		return d.Insert(vaultItemTable).
+			Rows(goqu.Record{
+				"id":         res.ID,
+				"rel_owner":  res.OwnerID,
+				"kind":       res.Kind,
+				"name":       res.Name,
+				"username":   res.Username,
+				"secret":     res.Secret,
+				"url":        res.URL,
+				"notes":      res.Notes,
+				"tags":       res.Tags,
+				"created_at": res.CreatedAt,
+				"updated_at": res.UpdatedAt,
+				"deleted_at": res.DeletedAt,
+			})
+	}
+
+	// vaultItemUpsertQuery assembles (insert+on-conflict) query for replacing vaultItems
+	//
+	// This function is auto-generated
+	vaultItemUpsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultItem) *goqu.InsertDataset {
+		var target = `,id`
+
+		return vaultItemInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_owner":  res.OwnerID,
+						"kind":       res.Kind,
+						"name":       res.Name,
+						"username":   res.Username,
+						"secret":     res.Secret,
+						"url":        res.URL,
+						"notes":      res.Notes,
+						"tags":       res.Tags,
+						"created_at": res.CreatedAt,
+						"updated_at": res.UpdatedAt,
+						"deleted_at": res.DeletedAt,
+					},
+				),
+			)
+	}
+
+	// vaultItemUpdateQuery assembles query for updating vaultItems
+	//
+	// This function is auto-generated
+	vaultItemUpdateQuery = func(d goqu.DialectWrapper, res *systemType.VaultItem) *goqu.UpdateDataset {
+		return d.Update(vaultItemTable).
+			Set(goqu.Record{
+				"rel_owner":  res.OwnerID,
+				"kind":       res.Kind,
+				"name":       res.Name,
+				"username":   res.Username,
+				"secret":     res.Secret,
+				"url":        res.URL,
+				"notes":      res.Notes,
+				"tags":       res.Tags,
+				"created_at": res.CreatedAt,
+				"updated_at": res.UpdatedAt,
+				"deleted_at": res.DeletedAt,
+			}).
+			Where(vaultItemPrimaryKeys(res))
+	}
+
+	// vaultItemDeleteQuery assembles delete query for removing vaultItems
+	//
+	// This function is auto-generated
+	vaultItemDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(vaultItemTable).Where(ee...)
+	}
+
+	// vaultItemDeleteQuery assembles delete query for removing vaultItems
+	//
+	// This function is auto-generated
+	vaultItemTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(vaultItemTable)
+	}
+
+	// vaultItemPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	vaultItemPrimaryKeys = func(res *systemType.VaultItem) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// vaultItemVersionTable represents vaultItemVersions store table
+	//
+	// This value is auto-generated
+	vaultItemVersionTable = goqu.T("system_vault_item_versions")
+
+	// vaultItemVersionSelectQuery assembles select query for fetching vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_item",
+			"value",
+			"rel_creator",
+			"created_at",
+		).From(vaultItemVersionTable)
+	}
+
+	// vaultItemVersionInsertQuery assembles query inserting vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionInsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultItemVersion) *goqu.InsertDataset {
+		return d.Insert(vaultItemVersionTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"rel_item":    res.ItemID,
+				"value":       res.Value,
+				"rel_creator": res.CreatedBy,
+				"created_at":  res.CreatedAt,
+			})
+	}
+
+	// vaultItemVersionUpsertQuery assembles (insert+on-conflict) query for replacing vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionUpsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultItemVersion) *goqu.InsertDataset {
+		var target = `,id`
+
+		return vaultItemVersionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_item":    res.ItemID,
+						"value":       res.Value,
+						"rel_creator": res.CreatedBy,
+						"created_at":  res.CreatedAt,
+					},
+				),
+			)
+	}
+
+	// vaultItemVersionUpdateQuery assembles query for updating vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionUpdateQuery = func(d goqu.DialectWrapper, res *systemType.VaultItemVersion) *goqu.UpdateDataset {
+		return d.Update(vaultItemVersionTable).
+			Set(goqu.Record{
+				"rel_item":    res.ItemID,
+				"value":       res.Value,
+				"rel_creator": res.CreatedBy,
+				"created_at":  res.CreatedAt,
+			}).
+			Where(vaultItemVersionPrimaryKeys(res))
+	}
+
+	// vaultItemVersionDeleteQuery assembles delete query for removing vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(vaultItemVersionTable).Where(ee...)
+	}
+
+	// vaultItemVersionDeleteQuery assembles delete query for removing vaultItemVersions
+	//
+	// This function is auto-generated
+	vaultItemVersionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(vaultItemVersionTable)
+	}
+
+	// vaultItemVersionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	vaultItemVersionPrimaryKeys = func(res *systemType.VaultItemVersion) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// vaultShareTable represents vaultShares store table
+	//
+	// This value is auto-generated
+	vaultShareTable = goqu.T("system_vault_shares")
+
+	// vaultShareSelectQuery assembles select query for fetching vaultShares
+	//
+	// This function is auto-generated
+	vaultShareSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_item",
+			"rel_user",
+			"rel_role",
+			"level",
+			"created_at",
+		).From(vaultShareTable)
+	}
+
+	// vaultShareInsertQuery assembles query inserting vaultShares
+	//
+	// This function is auto-generated
+	vaultShareInsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultShare) *goqu.InsertDataset {
+		return d.Insert(vaultShareTable).
+			Rows(goqu.Record{
+				"id":         res.ID,
+				"rel_item":   res.ItemID,
+				"rel_user":   res.UserID,
+				"rel_role":   res.RoleID,
+				"level":      res.Level,
+				"created_at": res.CreatedAt,
+			})
+	}
+
+	// vaultShareUpsertQuery assembles (insert+on-conflict) query for replacing vaultShares
+	//
+	// This function is auto-generated
+	vaultShareUpsertQuery = func(d goqu.DialectWrapper, res *systemType.VaultShare) *goqu.InsertDataset {
+		var target = `,id`
+
+		return vaultShareInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_item":   res.ItemID,
+						"rel_user":   res.UserID,
+						"rel_role":   res.RoleID,
+						"level":      res.Level,
+						"created_at": res.CreatedAt,
+					},
+				),
+			)
+	}
+
+	// vaultShareUpdateQuery assembles query for updating vaultShares
+	//
+	// This function is auto-generated
+	vaultShareUpdateQuery = func(d goqu.DialectWrapper, res *systemType.VaultShare) *goqu.UpdateDataset {
+		return d.Update(vaultShareTable).
+			Set(goqu.Record{
+				"rel_item":   res.ItemID,
+				"rel_user":   res.UserID,
+				"rel_role":   res.RoleID,
+				"level":      res.Level,
+				"created_at": res.CreatedAt,
+			}).
+			Where(vaultSharePrimaryKeys(res))
+	}
+
+	// vaultShareDeleteQuery assembles delete query for removing vaultShares
+	//
+	// This function is auto-generated
+	vaultShareDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(vaultShareTable).Where(ee...)
+	}
+
+	// vaultShareDeleteQuery assembles delete query for removing vaultShares
+	//
+	// This function is auto-generated
+	vaultShareTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(vaultShareTable)
+	}
+
+	// vaultSharePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	vaultSharePrimaryKeys = func(res *systemType.VaultShare) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
 )

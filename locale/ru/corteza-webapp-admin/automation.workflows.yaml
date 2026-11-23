@@ -2,29 +2,29 @@ editor:
   info:
     createdAt: Время создания
     createdBy: Создал
-    delete: Delete
+    delete: Удалить
     deletedAt: Время удаления
     enabled: Включено
     handle: Дескриптор
-    invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
+    invalid-handle-characters: "Не менее 2 символов. Только буквы, цифры, подчёркивания и точки. Должен заканчиваться буквой или цифрой"
     id: ID
     name: Имя *
-    openBuilder: Open builder
-    title: Basic information
-    undelete: Undelete
+    openBuilder: Открыть конструктор
+    title: Основная информация
+    undelete: Восстановить
     updatedAt: Время обновления
   new: New Процесс
   permissions: Права доступа
   title:
-    create: Create workflow
+    create: Создать процесс
     edit: Изменить workflow
   triggers:
-    and: and
+    and: и
     columns:
-      constraints: Constraints
-      eventType: Event
-      resourceType: Resource
-    title: Triggers
+      constraints: Ограничения
+      eventType: Событие
+      resourceType: Ресурс
+    title: Триггеры
 list:
   columns:
     actions: ""
@@ -32,9 +32,9 @@ list:
     enabled: Включено
     handle: Дескриптор
     name: Имя
-    state: State
-  delete: Delete
-  undelete: Undelete
+    state: Состояние
+  delete: Удалить
+  undelete: Восстановить
 
   export: Экспорт
   rows:
@@ -42,18 +42,40 @@ list:
       deleted: Удаленные
   filterForm:
     deleted:
-      label: deleted workflows
+      label: удалённые процессы
     excluded:
-      label: Without
+      label: Без
     exclusive:
-      label: Only
+      label: Только
     inclusive:
       label: Включая
     query:
       label: Фильтр workflows list
       placeholder: Фильтр workflows by name
-  loading: Loading workflows
+  loading: Загрузка процессов
   new: New Процесс
   permissions: Права доступа
   title: Процессы
   yaml: YAML
+ruleChain:
+  title: Цепочки правил
+  import: Импорт
+  new: Новая цепочка
+  empty: Цепочек правил пока нет
+  emptyHint: Цепочки правил объединяют шаги ИИ, сервисов и операций в единый сценарий.
+  createFirst: Создать первую цепочку
+  id: ID
+  entry: Вход
+  test: Тест
+  testInput: Входные данные теста
+  testResult: Результат теста
+  close: Закрыть
+  run: Запустить
+  newChain: Новая цепочка
+  name: Название
+  description: Описание
+  nodes: Узлы
+  edges: Связи
+  cancel: Отменить
+  create: Создать
+  importChain: Импортировать цепочку

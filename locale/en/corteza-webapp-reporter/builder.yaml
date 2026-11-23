@@ -50,6 +50,7 @@ presort-order: Presort order
 report:
   builder: Report Builder
   view: View Report
+cancel-button: Cancel
 save-button: Save
 scenarios:
   label: Scenarios

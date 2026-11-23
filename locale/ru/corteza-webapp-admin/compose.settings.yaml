@@ -1,5 +1,7 @@
 editor:
-  title: Compose settings
+  title: Настройки Compose
+  list:
+    title: Список
   basic:
     attachments:
       max-size: Максимум size (MB)
@@ -8,8 +10,8 @@ editor:
       icon: Вложения иконки
       namespace: Вложение в пространстве
       type:
-        description: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
-        whitelist: File type whitelist
+        description: 'MIME-типы через запятую. Пример: «text/plain,text/csv»'
+        whitelist: Белый список типов файлов
       storage:
         title: Хранилище вложений
         default-driver: Хранилище по умолчанию
@@ -18,18 +20,24 @@ editor:
           db: База данных
           plain: Локальный диск
           minio: S3 (Minio)
-    title: Basic
+    title: Основные
   ui:
-    title: User interface
+    title: Интерфейс пользователя
     sidebar:
-      title: Sidebar
+      title: Боковая панель
+      density: Плотность боковой панели
+      densityOptions:
+        comfortable: Комфортная
+        compact: Компактная
       hide-namespace-list: Скрыть список пространств
       hide-namespace-list-link: Hide link to list of все пространства
     record-toolbar:
       title: Панель инструментов записи
-      hide-submit: Hide submit button
-      hide-delete: Hide delete button
-      hide-edit: Hide edit button
-      hide-new: Hide new button
-      hide-clone: Hide clone button
-      hide-back: Hide back link
+      hide-submit: Скрыть кнопку отправки
+      hide-delete: Скрыть кнопку удаления
+      hide-edit: Скрыть кнопку редактирования
+      hide-new: Скрыть кнопку создания
+      hide-clone: Скрыть кнопку копирования
+      hide-back: Скрыть ссылку «Назад»
+list:
+  title: Список

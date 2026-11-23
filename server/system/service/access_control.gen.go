@@ -551,6 +551,36 @@ func (svc accessControl) List() (out []map[string]string) {
 			"any":  types.ComponentRbacResource(),
 			"op":   "notification.assign",
 		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "reveal",
+		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "share",
+		},
+		{
+			"type": types.VaultItemResourceType,
+			"any":  types.VaultItemRbacResource(0),
+			"op":   "keys.rotate",
+		},
 	}
 
 	func(svc interface{}) {

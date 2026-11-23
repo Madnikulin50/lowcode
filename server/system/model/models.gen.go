@@ -2875,6 +2875,304 @@ var UserGroup = &dal.Model{
 	},
 }
 
+var VaultItem = &dal.Model{
+	Ident:        "system_vault_items",
+	ResourceType: types.VaultItemResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "OwnerID",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_owner"},
+		},
+
+		&dal.Attribute{
+			Ident: "Kind",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "kind"},
+		},
+
+		&dal.Attribute{
+			Ident: "Name",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "name"},
+		},
+
+		&dal.Attribute{
+			Ident: "Username",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "username"},
+		},
+
+		&dal.Attribute{
+			Ident: "Secret",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "secret"},
+		},
+
+		&dal.Attribute{
+			Ident: "URL",
+			Type:  &dal.TypeText{Length: 1024},
+			Store: &dal.CodecAlias{Ident: "url"},
+		},
+
+		&dal.Attribute{
+			Ident: "Notes",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "notes"},
+		},
+
+		&dal.Attribute{
+			Ident: "Tags",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "tags"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "DeletedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "deleted_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_vault_items_kind",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "Kind",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_vault_items_owner",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "OwnerID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+	},
+}
+
+var VaultItemVersion = &dal.Model{
+	Ident:        "system_vault_item_versions",
+	ResourceType: types.VaultItemVersionResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "ItemID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_item"},
+		},
+
+		&dal.Attribute{
+			Ident: "Value",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "value"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_creator"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_vault_item_versions_item",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ItemID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+	},
+}
+
+var VaultShare = &dal.Model{
+	Ident:        "system_vault_shares",
+	ResourceType: types.VaultShareResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "ItemID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "rel_item"},
+		},
+
+		&dal.Attribute{
+			Ident: "UserID",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_user"},
+		},
+
+		&dal.Attribute{
+			Ident: "RoleID",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:role",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_role"},
+		},
+
+		&dal.Attribute{
+			Ident: "Level",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "level"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_vault_shares_item",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ItemID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_vault_shares_role",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "RoleID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_vault_shares_user",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "UserID",
+				},
+			},
+		},
+	},
+}
+
 func init() {
 	models = append(
 		models,
@@ -2904,5 +3202,8 @@ func init() {
 		Template,
 		User,
 		UserGroup,
+		VaultItem,
+		VaultItemVersion,
+		VaultShare,
 	)
 }

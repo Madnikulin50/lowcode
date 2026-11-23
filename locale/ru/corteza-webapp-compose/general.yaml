@@ -8,16 +8,19 @@ label:
     module:
       list: "Модули - {{label}}"
       create: Создать модуль
-      edit: "Изменить Module - {{label}}"
+      edit: "Изменить модуль - {{label}}"
     page:
       list: "Страницы - {{label}}"
-      builder: "PageBuilder - {{label}}"
-      edit: "Изменить Page - {{label}}"
-      record: "Record - {{label}}"
+      builder: "Конструктор страниц - {{label}}"
+      edit: "Изменить страницу - {{label}}"
+      record: "Запись - {{label}}"
     chart:
       list: "Диаграммы - {{label}}"
-      edit: "Изменить Диаграмма - {{label}}"
+      edit: "Изменить диаграмму - {{label}}"
       create: Создать диаграмму
+    riskFactors: "Факторы риска - {{label}}"
+    workflows: "Процессы - {{label}}"
+    rulechains: "Цепочки правил - {{label}}"
   actions: Действия
   active: Включено
   add: Добавить
@@ -30,18 +33,19 @@ label:
   back: Назад
   backWithoutSave: Назад (без сохранения)
   block: Блок
-  browse: Browse
+  browse: Обзор
   buttons: Кнопки
   cancel: Отменить
   clear: Очистить
   clone: Скопировать
   close: Закрыть
   create: Создать
-  createRecordFromDraft: Create Record from Draft
+  createRecordFromDraft: Создать запись из черновика
+  saveAsNewDraft: Сохранить как новый черновик
   delete: Удалить
   default: По-умолчанию
   restore: Восстановить
-  discard: Discard
+  discard: Отменить
   descending: По убыванию
   description: Описание
   download: Выгрузить
@@ -68,7 +72,7 @@ label:
   noHandle: Задайте дескриптор
   none: Отсутствует
   now: Сейчас
-  ok: Ok
+  ok: Ок
   or: ИЛИ
   and: И
   page: Страница
@@ -78,7 +82,7 @@ label:
   private: Приватный
   privacy: Приватность
   processing: В процессе обработки...
-  record: Record
+  record: Запись
   recordPage: Страница записи
   field: Поле
   remove: Удалить
@@ -93,8 +97,8 @@ label:
   saveAsCopy: Сохранить копию
   search: Поиск
   status: Статус
-  timeHour: "{{t}}h"
-  timeMinute: "{{t}}min"
+  timeHour: "{{t}}ч"
+  timeMinute: "{{t}}мин"
   today: Сегодня
   title: Заголовок
   type: Тип
@@ -134,20 +138,23 @@ reminder:
   edit:
     label: Изменить напоминание
     assigneeLabel: Ответственный
-    assigneePlaceholder: Myself (default)
+    assigneePlaceholder: Я (по умолчанию)
     notesLabel: Заметки
     notesPlaceholder: Заметки
-    remindAtLabel: Remind me at
+    remindAtLabel: Напомнить в
     remindAtNone: Никогда
     titleLabel: Заголовок
     titlePlaceholder: Заголовок
-  listLabel: Reminders
+  listLabel: Напоминания
   routesTo: Метка для ссылки на страницу
   snooze:
-    label: Snooze
-    count: Snooze count
+    label: Отложить
+    count: Число откладываний
 tooltip:
   dragAndDrop: Переместите для изменения порядка
+  recordCloneDenied: Нет прав на копирование записи
+  recordEditDenied: Нет прав на изменение записи
+  recordSaveDenied: Нет прав на сохранение записи
 fieldKinds:
   Secret:
     label: Секрет (шифруется)
@@ -180,7 +187,7 @@ field:
   unselectAll: Снять выделение
   kind:
     user:
-      suggestionPlaceholder: Start typing to search for users by email or name
+      suggestionPlaceholder: Начните вводить имя или email для поиска пользователей
 resourceList:
   notFound: Не найдено
   noItems: Нет записей для показа
@@ -214,7 +221,7 @@ webcam:
     capture: Снять фото
     confirm: Загрузить фото
   errors:
-    camera: Unable to access the camera. Please make sure you have granted camera permissions.
+    camera: "Нет доступа к камере. Убедитесь, что выданы разрешения на использование камеры."
 
 record:
   unsavedChanges: Несохраненные изменения будут потеряны. Вы хотите покинуть?
@@ -227,8 +234,46 @@ themes:
 
 extendSession:
   labels:
-    extend: Extend Session
+    extend: Продлить сеанс
     warning: You will be logged out in {{ countdownTime }} секунд
 
-changes_one: "{{count}} change"
-changes_other: "{{count}} changes"
+changes_one: "{{count}} изменение"
+changes_other: "{{count}} изменений"
+riskFactor:
+  searchPlaceholder: Поиск факторов
+  noItems: Факторы риска не найдены
+  add: Новый фактор
+  label:
+    single: фактор риска
+    plural: факторы риска
+  columns:
+    handle: Код
+    label: Название
+    scale: Шкала
+    source: Источник
+  edit:
+    delete: Удалить фактор
+  notification:
+    listFailed: Не удалось загрузить факторы
+    deleted: Фактор удалён
+    deleteFailed: Не удалось удалить фактор
+values:
+  addValue: Добавить значение
+builder:
+  symbol: Символ
+icon:
+  search: Поиск иконки
+  noMatch: Совпадений не найдено
+AI: ИИ
+app:
+  configuration: Конфигурация приложения
+configuration:
+  comingSoon: Этот раздел появится в следующих версиях
+etl:
+  sources:
+    rest: REST API
+    mcp: MCP
+    smb: SMB
+  sourceConfig: Настройки источника
+  title: ETL
+  confirmRun: Запустить загрузку сейчас?

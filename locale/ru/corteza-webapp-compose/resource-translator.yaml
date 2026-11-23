@@ -1,7 +1,7 @@
 translator:
   save-changes: Сохранить
   add-language: Добавить language
-  missing-translation: Missing translation
+  missing-translation: Нет перевода
 
 resources:
   chart:
@@ -11,19 +11,19 @@ resources:
     title: Пространство "{{ handle }}"
     tooltip: Пространство translations
   module:
-    title: Module "{{ handle }}"
-    tooltip: Module translations
+    title: "Модуль «{{ handle }}»"
+    tooltip: Переводы модуля
     field:
-      title: Module field "{{ name }}"
+      title: "Поле модуля «{{ name }}»"
       tooltip: Поле translations
   page:
-    title: Page "{{ handle }}"
-    tooltip: Page translations
+    title: "Страница «{{ handle }}»"
+    tooltip: Переводы страницы
     block:
-      title: "Page block #{{ blockID }}"
+      title: "Блок страницы #{{ blockID }}"
       tooltip: Блок translations
     layout:
-      title: Page layout "{{ handle }}"
+      title: "Раскладка страницы «{{ handle }}»"
   page-layout:
-    title: Page layout "{{ handle }}"
-    tooltip: Page layout translations
+    title: "Раскладка страницы «{{ handle }}»"
+    tooltip: Переводы раскладок страниц

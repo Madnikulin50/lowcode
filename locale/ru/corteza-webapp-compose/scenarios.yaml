@@ -1,9 +1,12 @@
-datasource: Datasource
+datasource: Источник данных
 label: Метка
 none: Отсутствует
 prefilter: Предварительный фильтр
-scenario-name: 'Scenario Name...'
+scenario-name: 'Название сценария…'
 scenarios:
-  label: Scenarios
-  save: Save Scenarios
-pick-scenario: Pick a scenario
+  label: Сценарии
+  save: Сохранить сценарии
+pick-scenario: Выберите сценарий
+values: Значения
+tooltip:
+  configure-scenarios: Настроить сценарии

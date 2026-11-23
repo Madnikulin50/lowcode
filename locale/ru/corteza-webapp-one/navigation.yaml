@@ -7,9 +7,9 @@ help:
   userDocs: Документация пользователя
   apiDocs: Документация API
   architecture: Архитектура
-  feedback: Send feedback
+  feedback: Отправить отзыв
   forum: Справка
-  version: 'Version:'
+  version: 'Версия:'
 module: Модули
 more: Еще
 namespace: Пространства
@@ -30,5 +30,5 @@ themes:
 
 extendSession:
   labels:
-    extend: Extend Session
+    extend: Продлить сеанс
     warning: You will be logged out in {{ countdownTime }} секунд

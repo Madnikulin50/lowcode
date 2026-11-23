@@ -795,6 +795,41 @@ type (
 		UpdatedAt  *time.Time                  `db:"updated_at"`
 		DeletedAt  *time.Time                  `db:"deleted_at"`
 	}
+
+	// auxVaultItem is an auxiliary structure used for transporting to/from RDBMS store
+	auxVaultItem struct {
+		ID        uint64     `db:"id"`
+		OwnerID   uint64     `db:"owner_id"`
+		Kind      string     `db:"kind"`
+		Name      string     `db:"name"`
+		Username  string     `db:"username"`
+		Secret    string     `db:"secret"`
+		URL       string     `db:"url"`
+		Notes     string     `db:"notes"`
+		Tags      string     `db:"tags"`
+		CreatedAt time.Time  `db:"created_at"`
+		UpdatedAt *time.Time `db:"updated_at"`
+		DeletedAt *time.Time `db:"deleted_at"`
+	}
+
+	// auxVaultItemVersion is an auxiliary structure used for transporting to/from RDBMS store
+	auxVaultItemVersion struct {
+		ID        uint64    `db:"id"`
+		ItemID    uint64    `db:"item_id"`
+		Value     string    `db:"value"`
+		CreatedBy uint64    `db:"created_by"`
+		CreatedAt time.Time `db:"created_at"`
+	}
+
+	// auxVaultShare is an auxiliary structure used for transporting to/from RDBMS store
+	auxVaultShare struct {
+		ID        uint64    `db:"id"`
+		ItemID    uint64    `db:"item_id"`
+		UserID    uint64    `db:"user_id"`
+		RoleID    uint64    `db:"role_id"`
+		Level     string    `db:"level"`
+		CreatedAt time.Time `db:"created_at"`
+	}
 )
 
 // encodes Actionlog to auxActionlog
@@ -3707,5 +3742,143 @@ func (aux *auxUserGroup) scan(row scanner) error {
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,
+	)
+}
+
+// encodes VaultItem to auxVaultItem
+//
+// This function is auto-generated
+func (aux *auxVaultItem) encode(res *systemType.VaultItem) (_ error) {
+	aux.ID = res.ID
+	aux.OwnerID = res.OwnerID
+	aux.Kind = res.Kind
+	aux.Name = res.Name
+	aux.Username = res.Username
+	aux.Secret = res.Secret
+	aux.URL = res.URL
+	aux.Notes = res.Notes
+	aux.Tags = res.Tags
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	return
+}
+
+// decodes VaultItem from auxVaultItem
+//
+// This function is auto-generated
+func (aux auxVaultItem) decode() (res *systemType.VaultItem, _ error) {
+	res = new(systemType.VaultItem)
+	res.ID = aux.ID
+	res.OwnerID = aux.OwnerID
+	res.Kind = aux.Kind
+	res.Name = aux.Name
+	res.Username = aux.Username
+	res.Secret = aux.Secret
+	res.URL = aux.URL
+	res.Notes = aux.Notes
+	res.Tags = aux.Tags
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	return
+}
+
+// scans row and fills auxVaultItem fields
+//
+// This function is auto-generated
+func (aux *auxVaultItem) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.OwnerID,
+		&aux.Kind,
+		&aux.Name,
+		&aux.Username,
+		&aux.Secret,
+		&aux.URL,
+		&aux.Notes,
+		&aux.Tags,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+	)
+}
+
+// encodes VaultItemVersion to auxVaultItemVersion
+//
+// This function is auto-generated
+func (aux *auxVaultItemVersion) encode(res *systemType.VaultItemVersion) (_ error) {
+	aux.ID = res.ID
+	aux.ItemID = res.ItemID
+	aux.Value = res.Value
+	aux.CreatedBy = res.CreatedBy
+	aux.CreatedAt = res.CreatedAt
+	return
+}
+
+// decodes VaultItemVersion from auxVaultItemVersion
+//
+// This function is auto-generated
+func (aux auxVaultItemVersion) decode() (res *systemType.VaultItemVersion, _ error) {
+	res = new(systemType.VaultItemVersion)
+	res.ID = aux.ID
+	res.ItemID = aux.ItemID
+	res.Value = aux.Value
+	res.CreatedBy = aux.CreatedBy
+	res.CreatedAt = aux.CreatedAt
+	return
+}
+
+// scans row and fills auxVaultItemVersion fields
+//
+// This function is auto-generated
+func (aux *auxVaultItemVersion) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ItemID,
+		&aux.Value,
+		&aux.CreatedBy,
+		&aux.CreatedAt,
+	)
+}
+
+// encodes VaultShare to auxVaultShare
+//
+// This function is auto-generated
+func (aux *auxVaultShare) encode(res *systemType.VaultShare) (_ error) {
+	aux.ID = res.ID
+	aux.ItemID = res.ItemID
+	aux.UserID = res.UserID
+	aux.RoleID = res.RoleID
+	aux.Level = res.Level
+	aux.CreatedAt = res.CreatedAt
+	return
+}
+
+// decodes VaultShare from auxVaultShare
+//
+// This function is auto-generated
+func (aux auxVaultShare) decode() (res *systemType.VaultShare, _ error) {
+	res = new(systemType.VaultShare)
+	res.ID = aux.ID
+	res.ItemID = aux.ItemID
+	res.UserID = aux.UserID
+	res.RoleID = aux.RoleID
+	res.Level = aux.Level
+	res.CreatedAt = aux.CreatedAt
+	return
+}
+
+// scans row and fills auxVaultShare fields
+//
+// This function is auto-generated
+func (aux *auxVaultShare) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ItemID,
+		&aux.UserID,
+		&aux.RoleID,
+		&aux.Level,
+		&aux.CreatedAt,
 	)
 }

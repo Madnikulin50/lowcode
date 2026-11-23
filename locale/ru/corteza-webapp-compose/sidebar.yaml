@@ -11,3 +11,8 @@ editNamespace: Изменить namespace
 searchPlaceholder:
   admin: Идет поиск ресурсов...
   public: Идет поиск страниц...
+navigation:
+  anomaly: Поиск аномалий
+  riskModels: Модели рисков
+  riskFactors: Факторы рисков
+  riskRegistry: Реестр рисков

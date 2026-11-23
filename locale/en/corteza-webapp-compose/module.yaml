@@ -109,6 +109,8 @@ edit:
   type:
     basic: Basic
     datasource: Aggregate
+    dbref: Database reference
+    connector: Connector
   label:
     required: '*'
     multi: 1..nn
@@ -212,6 +214,11 @@ edit:
     datasource:
       add:
         datasource: Aggregate
+      preview:
+        button: Preview
+        title: Records preview
+        empty: No records to preview
+        close: Close
       title: Aggregate
       label: Datasource
       types:
@@ -402,3 +409,91 @@ anomaly:
   searchPlaceholder: Search findings
   findingSingle: finding
   findingPlural: findings
+connector:
+  title: Data source connection
+  description: Configure the connection to an external data source and map its records to module fields.
+  type: Connection type
+  notImplemented: '{{type}} connector is not implemented yet'
+  testConnection: Test connection
+  testOk: Connection successful
+  testFail: Connection failed
+  elasticsearch:
+    urlHint: The cluster address is set in the module connection settings.
+    index: Index
+    indexPlaceholder: my-index
+    limitParam: Limit parameter
+  rest:
+    method: Method
+    dataPath: Data path
+    dataPathPlaceholder: data.items
+    dataPathHint: JSON path to the record array in the response, e.g. data.items
+    body: Request body (JSON)
+    bodyPlaceholder: '{ "filter": { ... } }'
+    limitParam: Limit parameter
+    offsetParam: Offset parameter
+    pageParam: Page parameter
+    headers: Headers
+    headerName: Header name
+    headerValue: Header value
+    addHeader: Add header
+  graphql:
+    query: GraphQL query
+    queryPlaceholder: 'query { items { id name } }'
+    dataPath: Data path
+    dataPathPlaceholder: data.items
+    dataPathHint: JSON path to the record array in the response, e.g. data.items
+  mongodb:
+    host: Host
+    hostPlaceholder: localhost
+    port: Port
+    database: Database
+    collection: Collection
+    collectionPlaceholder: documents
+    query: Query (JSON)
+    queryPlaceholder: '{ "status": "active" }'
+    queryHint: MongoDB filter in JSON format
+  kafka:
+    brokers: Brokers
+    brokersPlaceholder: localhost:9092
+    topic: Topic
+    topicPlaceholder: events
+    group: Consumer group
+    groupPlaceholder: corteza
+    hint: Reading starts at the latest topic messages; the broker must be reachable from the server.
+  redis:
+    host: Host
+    hostPlaceholder: localhost
+    port: Port
+    password: Password
+    keyPattern: Key pattern
+    keyPatternPlaceholder: 'records:*'
+    keyPatternHint: Redis key pattern whose values are read as records
+    database: Database number
+    hint: Key values must be JSON objects.
+  grpc:
+    address: Address
+    addressPlaceholder: localhost:50051
+    method: Method
+    methodPlaceholder: pkg.Service/Method
+    payload: Payload (JSON)
+    payloadPlaceholder: '{}'
+    payloadHint: JSON is sent as the gRPC request body
+    hint: The gRPC service must be reachable from the server.
+  db:
+    driver: Driver
+    connectionString: Connection string
+    connectionStringPlaceholder: 'postgres://user:pass@host:5432/db'
+    connectionStringHint: Standard database connection string
+    query: SQL query
+    queryPlaceholder: SELECT * FROM table
+    queryHint: 'The query must return records; use $1, $2… for parameters'
+  fieldMapping:
+    title: Field mapping
+    add: Add field
+    hint: Map module fields to the data source record keys.
+    moduleField: Module field
+    sourceKey: Source key
+    selectField: Select field
+    sourceKeyPlaceholder: key.nested
+    empty: No fields mapped yet
+unavailable: Unavailable

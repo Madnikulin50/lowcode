@@ -128,6 +128,15 @@ aiChat:
     short: Warming up
   tools:
     invoked: Tools used
+  temperature:
+    title: Model temperature
+    label: Response creativity
+    precise: Precise
+    creative: Creative
+  confidence:
+    on: Show confidence
+    off: Hide confidence
+    badgeTitle: Answer confidence
     enabled: Tools enabled
     disabled: Tools disabled
   status:
@@ -407,6 +416,7 @@ iframe:
   srcFieldDesc: Only available on record pages and on modules with existing "url" field kind
   srcFieldLabel: Field (URL) from record to use for the iframe
   srcLabel: URL to show in the iframe
+  displayAsImageLabel: Display as image
 metric:
   metricDrillDown: Metric drill down
   defaultMetricLabel: Unnamed metric
@@ -553,8 +563,8 @@ record:
   confirmDelete: Are you sure you want to delete this record?
   deleteFailed: Could not delete record
   deleteRecord: Delete record
-  invalidOwnerVar: Can not use ${ownerID} variable in non-record pages
-  invalidRecordVar: Can not use ${record...} variable in non-record pages
+  invalidOwnerVar: The ownerID variable can not be used in non-record pages
+  invalidRecordVar: Record variables can not be used in non-record pages
   label: Record
   listLoadFailed: Could not load record list
   moduleOrPageNotSet: "RecordList block error: module or page option not set"
@@ -1464,6 +1474,7 @@ ai:
   prompt:
     label: Default Prompt
     placeholder: Enter default prompt
+    placehoder: Enter the prompt text
   chat:
     startPrompt:
       label: Opening prompt
@@ -1473,6 +1484,9 @@ ai:
       label: Default model
       placeholder: Server default
       description: Initial model for this chat block. Visitors can still switch models while chatting.
+    temperature:
+      label: Temperature
+      description: Higher temperature produces more creative (and less predictable) answers.
 
 
 error:
@@ -1484,5 +1498,12 @@ variables:
     nameFootnote: Use in page blocks as
     labelLabel: Label
     labelPlaceholder: Display label for this variable
+  defaultVariableLabel: Variable
+  appearance:
+    label: Appearance
+    showLabel: Show label
+    horizontalFieldLayoutEnabled: Arrange fields horizontally
     kindLabel: Type
     defaultValueLabel: Default value
+configurator:
+  refreshRate: Auto refresh interval

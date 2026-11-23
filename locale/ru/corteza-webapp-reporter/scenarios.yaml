@@ -1,5 +1,5 @@
-datasource: Datasource
+datasource: Источник данных
 label: Метка
 none: Отсутствует
 prefilter: Предварительный фильтр
-scenario-name: 'Scenario Name...'
+scenario-name: 'Название сценария…'

@@ -16,11 +16,11 @@ editor:
     title: Модель по назначению
     help: У каждого назначения свой default. Пусто = CHAT_MODEL или встроенный default (qwen3:8b).
     fallback: (env / встроенный default)
-    composeChat: Compose chat
+    composeChat: Чат Compose
     composeChatHelp: AI-чат на страницах compose и warmup по умолчанию.
     mcpAgent: MCP-агенты
     mcpAgentHelp: Модель по умолчанию для агентов каталога (crud-agent, assistant, …), если у агента не задана своя.
-    automationChat: Automation chat
+    automationChat: Чат автоматизации
     automationChatHelp: Чат ассистента workflow.
     rulesgoAi: Rulesgo AI
     rulesgoAiHelp: AI-ноды в цепочках правил.
@@ -32,15 +32,15 @@ editor:
     discoverEmpty: Ollama не вернула chat-модели. Проверьте OLLAMA_HOST / URL и что модели скачаны (ollama pull).
     add: Добавить
     remove: Удалить
-    warmup: Warmup
+    warmup: Прогрев
     notePlaceholder: Заметка (необязательно)
     pickerOnly: Доступна в пикере
-    toolsYes: tools
+    toolsYes: инструменты
     toolsNo: нет tools
     columns:
       name: Модель
       enabled: Вкл
-      tools: Tools
+      tools: Инструменты
       usedAs: Используется как
   agents:
     title: Агенты
@@ -56,8 +56,8 @@ editor:
     model: Модель
     maxSteps: Шагов
     enabled: Вкл
-    toolkits: Toolkits
-    skills: Skills
+    toolkits: Тулкиты
+    skills: Навыки
     allSkills: Все skills
     skillsHelp: 'Skills, которые агент может подгружать по требованию: он видит названия и когда они применимы, а инструкции загружает, только если задача их требует.'
     confirm: Спрашивать подтверждение (create/delete/restore/prune)

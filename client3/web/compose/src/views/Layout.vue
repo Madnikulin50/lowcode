@@ -64,6 +64,12 @@
 
         <template #avatar-dropdown>
           <portal-target name="topbar-avatar-dropdown" />
+          <router-link
+            class="dropdown-item"
+            :to="{ name: 'vault' }"
+          >
+            Хранилище секретов
+          </router-link>
         </template>
 
         <template #right-tools>

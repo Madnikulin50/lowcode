@@ -33,5 +33,8 @@ const (
 	DalConnectionResourceType             = "corteza::system:dal-connection"
 	DalSensitivityLevelResourceType       = "corteza::system:dal-sensitivity-level"
 	DalSchemaAlterationResourceType       = "corteza::system:dal-schema-alteration"
+	VaultItemResourceType                 = "corteza::system:vault-item"
+	VaultShareResourceType                = "corteza::system:vault-share"
+	VaultItemVersionResourceType          = "corteza::system:vault-item-version"
 	ComponentResourceType                 = "corteza::system"
 )

@@ -3,7 +3,7 @@ selected-items: Выбранные поля
 defaultFieldValue: Значение по-умолчанию
 defaultValue: Значение по-умолчанию
 required-field: Обязательное поле
-not-configurable: Cannot change settings that affect data storage
+not-configurable: "Нельзя менять настройки, влияющие на хранение данных"
 kind:
   secret:
     label: Секрет (шифруется)
@@ -39,8 +39,8 @@ kind:
     outputFormatFootnote: В {{0}} информация об опциях
     relativeOutput: 'Отображать относительное значение (eg: 3 дней назад, 15 минут назад)'
     warning:
-      futureValuesOnly: Only dates in the future will be saved
-      pastValuesOnly: Only dates in the past will be saved
+      futureValuesOnly: Будут сохранены только даты в будущем
+      pastValuesOnly: Будут сохранены только даты в прошлом
   email:
     label: Почтовый адрес
     preventToLink: Не преобразовывать в ссылку
@@ -51,7 +51,7 @@ kind:
       grid: Сетка
       list: Список
       maxSizeLabel: Максимальный размер файла (MB)
-      mimetypesFootnote: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
+      mimetypesFootnote: 'MIME-типы через запятую. Пример: «text/plain,text/csv»'
       webcam:
         enable:
           label: Подключить возможность использования камеры
@@ -149,7 +149,7 @@ kind:
         accounting: Число
       description:
         custom: ''
-        accounting: Negative numbers are transformed into positive and added in brackets and the value 0 is substituted by a dash
+        accounting: "Отрицательные числа преобразуются в положительные и добавляются в скобках, а значение 0 заменяется на тире"
   record:
     currentUnnamedModule: (Текущий безымянный модуль)
     label: Запись
@@ -158,7 +158,7 @@ kind:
     queryFieldsLabel: Запрашивать поля при поиске
     queryFieldsPlaceholder: If no fields are picked the Метка полей will be used
     moduleField: Метка полей
-    variantField: Variant field
+    variantField: Поле варианта
     fieldFromModuleField: Метка полей из выбранной записи
     pickField: Выберите поле
     suggestionPlaceholder: Начните писать для выбора записи
@@ -175,6 +175,7 @@ kind:
     options:
       value: Значение
       label: Метка
+      badgeGradient: Градиентная плашка
       style:
         textColor: Цвет текста
         backgroundColor: Цвет фона
@@ -198,19 +199,54 @@ kind:
     label: Строка
     multiLine: Многострочный текст
     richText: Использовать редактор форматированного текста
+    displayType:
+      label: Тип отображения значения
+      description: В режиме «JSON» значение поля разбирается как JSON и может отображаться разными способами.
+      text: Текст
+      json: JSON
+    json:
+      invalid: Некорректный JSON
+      key: Ключ
+      value: Значение
+      remove: Удалить
+      empty: Нет данных для отображения
+      add: Добавить элемент
+      layout:
+        label: Вид JSON
+        chips: Список-чипсов
+        table: Таблица
+        kv: Ключ-значение
+        pretty: Отформатированный JSON
+      template:
+        label: Шаблон отображения
+        placeholder: '{name}: {value}'
+        description: 'Строка шаблона, где {ключ} подставляет значение из JSON-объекта.'
+      fields:
+        label: Отображаемые поля
+        placeholder: id, name, status
+        description: Список ключей JSON через запятую — показываются только они, в заданном порядке.
+      variantField:
+        label: Поле варианта оформления
+        placeholder: status
+        description: Значение этого ключа выбирает цвет строки или чипса из таблицы вариантов ниже.
+      variants:
+        label: Варианты оформления
+        match: Значение
+        color: Цвет
+        add: Добавить вариант
   url:
     example: 'Пример URL: https://example.com'
     label: URL
-    preventToLink: Don't turn Url into a link
-    sshOnly: Only allow SSL (https) Url
-    trimHash: Trim '#' from the Url
-    trimQuestionMark: Trim '?' from the Url
-    trimToDomain: Trim Url down to domain only
+    preventToLink: Не превращать URL в ссылку
+    sshOnly: Разрешать только SSL (https) URL
+    trimHash: "Убирать '#' из URL"
+    trimQuestionMark: "Убирать '?' из URL"
+    trimToDomain: Сокращать URL до домена
   user:
     label: Пользователь
     na: Не задано
     presetWithCurrentUser: Установить начальное значение в текущего пользователя
-    suggestionPlaceholder: Start typing to search for users by email or name
+    suggestionPlaceholder: Начните вводить имя или email для поиска пользователей
     roles:
       label: Роли пользователя
       placeholder: Фильтр by user roles
@@ -227,8 +263,8 @@ kind:
       goToCurrentLocation: Переместиться в текущее расположение
       useCurrentLocation: Использовать текущее расположение
       openMap: Открыть карту
-    geosearchInputPlaceholder: Enter address, place or postcode
-noPermission: No permission to read field value
+    geosearchInputPlaceholder: "Введите адрес, место или почтовый индекс"
+noPermission: Нет прав на чтение значения поля
 no-items-found: Не найдено элементов
 options:
   description:
@@ -252,14 +288,14 @@ options:
       view: Подсказка при просмотре поля...
     same: Показывать одинаковую подсказку при просмотре и редактировании
   multiDelimiter:
-    comma: Separated by a comma
+    comma: Запятая
+    newline: Перенос строки
     custom: Кастомный разделитель
-    customLabel: ИЛИ use a custom delimiter
-    customPlaceholder: Enter a custom delimiter
+    customLabel: ИЛИ используйте свой разделитель
+    customPlaceholder: Введите свой разделитель
     label: Разделитель между значениями
-    newline: Each value in a new line
 sanitizers:
-  description: Trim spaces from text or do other kinds of value manipulation before validation
+  description: Убирайте пробелы из текста или выполняйте другие преобразования значения перед валидацией
   expression:
     placeholder: trim(value)
   label: Значение sanitization
@@ -275,7 +311,7 @@ privacy:
     label: Уровень чувствительности
     placeholder: Выберите уровень чувствительности
   usage-disclosure:
-    label: Sensitive field usage disclosure (visible on data-privacy console)
+    label: Раскрытие использования чувствительного поля (видно в консоли защиты данных)
 system:
   id: ID записи
   ID: ID записи
@@ -292,13 +328,13 @@ system:
   updatedAt: Время обновления
   updatedBy: Обновил
 validators:
-  description: Set of expressions and error pairs that test validity of the input value
+  description: "Набор пар «выражение — сообщение об ошибке», проверяющих корректность введённого значения"
   disableBuiltIn: Отключить встроенные проверки
   error:
     placeholder: Текст отображающий когда выражение истину
     tooltip: Текст предупреждения
   expression:
-    placeholder: value == ""
+    placeholder: "value == \"\""
     tooltip: Выражение
   label: Проверка значения
 valueExpr:
@@ -320,7 +356,7 @@ constraints:
   equal: Равно
   valueModifiers: Модификаторы значений
   multiValues: Множественные значения
-  totalFieldConstraintCount: The field is used in {{total}} other unique value constraint. See "unique values" tab on module editor.
+  totalFieldConstraintCount: "Поле используется в {{total}} другом ограничении уникальности. См. вкладку «Уникальные значения» редактора модуля."
   tooltip:
     performance: Используйте ограничение на уникальность значения для ускорения работы
 

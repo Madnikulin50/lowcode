@@ -1,2 +1,2 @@
-all: Purge all
-this: Purge this
+all: Очистить всё
+this: Очистить это

@@ -12,6 +12,7 @@ import:
   import: Import
   connection:
     label: Connection
+    placeholder: Select connection
   importData:
     label: Import data
   slug:
@@ -89,3 +90,14 @@ manage:
 sidebar:
   configure: Namespace pages
   hide: Hide sidebar on namespace public pages
+notification:
+  createAppFailed: Failed to create the namespace app
+rag:
+  documents:
+    label: RAG documents
+    upload: Upload documents
+    formats: 'Text files and PDF are supported'
+    empty: No documents uploaded yet
+    uploaded: Documents uploaded
+    uploadFailed: Failed to upload documents
+    deleteFailed: Failed to delete the document

@@ -131,6 +131,7 @@ func Chat() *chatService {
 		byName(pageDefs, "list_pages"),
 	)
 	tools = append(tools, chatVisualizeTools()...)
+	tools = append(tools, chatVaultTools()...)
 
 	pending := ttlcache.New[string, pendingToolCalls](
 		ttlcache.WithTTL[string, pendingToolCalls](30 * time.Minute),

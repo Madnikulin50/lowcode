@@ -1,4 +1,4 @@
-dashboard: Dashboard
+dashboard: Дашборд
 openApiDocs: Открыть отдельно
 search: Поиск
 noResults: Нет совпадений
@@ -19,26 +19,26 @@ groups:
   integrations: Интеграции
 
 system:
-  group: System
+  group: Система
   items:
     users: Пользователи
-    usergroups: User Groups
-    actionlog: Action log
-    apigw: Integration Gateway
+    usergroups: Группы пользователей
+    actionlog: Журнал действий
+    apigw: Шлюз интеграции
     applications: Приложения
-    authclients: Auth Clients
+    authclients: Клиенты аутентификации
     connections: Соединения
-    code-snippets: Code Snippets
+    code-snippets: Сниппеты кода
     ai: ИИ
     apidocs: Документация API
-    sensitivityLevel: Sensitivity Levels
+    sensitivityLevel: Уровни чувствительности
     permissions: Права доступа
     queues: Messaging QueuesF
     roles: Роли
     settings: Auth Настройки
     email: Почтовый адрес settings
     stats: Статистика
-    templates: Templates
+    templates: Шаблоны
 
 compose:
   group: Compose
@@ -51,22 +51,22 @@ automation:
   group: Автоматизация
   items:
     permissions: Права доступа
-    scripts: Corredor Scripts
-    sessions: Sessions
+    scripts: Скрипты Corredor
+    sessions: Сессии
     workflows: Процессы
     ruleChains: Цепочки правил
     prompts: Промпты
-    skills: Skills
+    skills: Навыки
 
 federation:
-  group: Federation
+  group: Федерация
   items:
-    nodes: Nodes
+    nodes: Узлы
     permissions: Права доступа
 
 ui:
-  group: User interface
+  group: Интерфейс пользователя
   items:
-    theming: Theming
-    navigation: Navigation
-    location: Location
+    theming: Тема оформления
+    navigation: Навигация
+    location: Расположение

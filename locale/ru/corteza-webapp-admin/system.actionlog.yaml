@@ -1,48 +1,48 @@
 list:
   empty: Нет записей
   columns:
-    action: Action
+    action: Действие
     actor: Пользователь
     description: Описание
-    requestOrigin: Origin
-    resource: Resource
-    severity: Severity
-    timestamp: Timestamp
-  loading: Loading actions
+    requestOrigin: Источник
+    resource: Ресурс
+    severity: Важность
+    timestamp: Время
+  loading: Загрузка действий
   details:
     id: ID
-    header: Details
-    timestamp: Timestamp
-    requestOrigin: Request Origin
-    requestID: Request ID
+    header: Детали
+    timestamp: Время
+    requestOrigin: Источник запроса
+    requestID: ID запроса
     actorIPAddr: Actor/Пользователь
     actor: Пользователь
     actorID: Пользователь ID
-    severity: Severity
-    resource: Resource
-    action: Action
-    headerAdditional: Additional information
+    severity: Важность
+    resource: Ресурс
+    action: Действие
+    headerAdditional: Дополнительная информация
     description: Описание
     error: Ошибка
-    meta: Meta
+    meta: Мета
   severity:
-    emergency: Emergency
-    alert: Alert
-    critical: Critical
+    emergency: Авария
+    alert: Тревога
+    critical: Критическая
     error: Ошибка
     warning: Предупреждение
-    notice: Notice
+    notice: Уведомление
     info: Информация
-    debug: Debug
+    debug: Отладка
   filter:
-    action: Action
+    action: Действие
     actor: Пользователь ID
-    choose-date: Choose a date
-    from: Starting from
-    no-time: No time selected
-    resource: Resource
+    choose-date: Выберите дату
+    from: Начиная с
+    no-time: Время не выбрано
+    resource: Ресурс
     search: Поиск
-    to: Ending at
+    to: Заканчивая
     today: Сегодня
-  loadOlder: Load older actions
-  title: Action log
+  loadOlder: Загрузить более старые действия
+  title: Журнал действий

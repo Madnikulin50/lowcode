@@ -1,7 +1,7 @@
 message:
-  noPages: It seems this namespace has no visible pages yet
-  notifyAdministrator: Notify your system administrator
-  startBuilding: Follow these steps to start building
+  noPages: "Похоже, в этом пространстве пока нет видимых страниц"
+  notifyAdministrator: Свяжитесь с системным администратором
+  startBuilding: "Следуйте этим шагам, чтобы начать сборку"
 label:
   pageBuilder: Конструктор страниц
   welcome: Быстрый старт

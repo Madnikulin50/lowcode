@@ -33,6 +33,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/envoy/resource"
 	"github.com/madnikulin50/lowcode/server/pkg/errors"
 	"github.com/madnikulin50/lowcode/server/pkg/eventbus"
+	"github.com/madnikulin50/lowcode/server/pkg/recordcache"
 	"github.com/madnikulin50/lowcode/server/pkg/secrets"
 	"github.com/madnikulin50/lowcode/server/store"
 	systemTypes "github.com/madnikulin50/lowcode/server/system/types"
@@ -71,6 +72,7 @@ type (
 		revisions *recordRevisions
 
 		reportCache *cache.Cache[reportCacheKey, []recordReportEntry]
+		rc          *recordcache.Cache
 
 		formatter   recordValuesFormatter
 		sanitizer   recordValuesSanitizer
@@ -243,6 +245,7 @@ func Record(opts RecordOptions) *record {
 
 		revisions:   &recordRevisions{revisions.Service(dal.Service())},
 		reportCache: cache.New[reportCacheKey, []recordReportEntry](reportCacheTTL, reportCacheTTL/2),
+		rc:          recordcache.New(recordcache.ConfigFromEnv()),
 
 		formatter:   values.Formatter(),
 		sanitizer:   values.Sanitizer(),
@@ -510,6 +513,17 @@ func (svc record) invalidateModuleReportCache(moduleID uint64) {
 	svc.reportCache.DeleteBy(func(k reportCacheKey) bool {
 		return k.ModuleID == moduleID
 	})
+}
+
+// bumpRecordCache invalidates cached record reads (lists, reports, charts)
+// for the module after a successful write. Best-effort by design: a missed
+// bump only extends staleness until the entry TTL expires.
+func (svc record) bumpRecordCache(moduleID uint64) {
+	if svc.rc == nil {
+		// tests build the service as a literal
+		return
+	}
+	svc.rc.BumpModule(moduleID)
 }
 
 // Report generates report for a given module using metrics, dimensions and filter
@@ -1652,6 +1666,8 @@ func (svc record) create(ctx context.Context, new *types.Record) (rec *types.Rec
 		}
 	}
 
+	svc.bumpRecordCache(m.ID)
+
 	// ensure module ref is set before running through records workflows and scripts
 	new.SetModule(m)
 
@@ -1994,6 +2010,8 @@ func (svc record) update(ctx context.Context, upd *types.Record) (rec *types.Rec
 		return nil, dd, err
 	}
 
+	svc.bumpRecordCache(m.ID)
+
 	// ensure module ref is set before running through records workflows and scripts
 	upd.SetModule(m)
 	old.SetModule(m)
@@ -2309,6 +2327,8 @@ func (svc record) processDelete(ctx context.Context, del *types.Record, namespac
 		}
 	}
 
+	svc.bumpRecordCache(module.ID)
+
 	// ensure module ref is set before running through records workflows and scripts
 	del.SetModule(module)
 
@@ -2369,6 +2389,8 @@ func (svc record) processUndelete(ctx context.Context, undel *types.Record, name
 	if err = dalutils.ComposeRecordUndelete(ctx, svc.dal, module, undel); err != nil {
 		return nil, err
 	}
+
+	svc.bumpRecordCache(module.ID)
 
 	// ensure module ref is set before running through records workflows and scripts
 	undel.SetModule(module)
@@ -2679,6 +2701,8 @@ func (svc record) Organize(ctx context.Context, namespaceID, moduleID, recordID 
 						return err
 					}
 				}
+
+				svc.bumpRecordCache(m.ID)
 			}
 
 			// Dispatch afterOrganize event
@@ -2890,6 +2914,11 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 
 			return
 		})
+		// bump before the error check: a failed walk may have written some records already
+		switch action {
+		case "clone", "update", "delete", "undelete":
+			svc.bumpRecordCache(f.ModuleID)
+		}
 		if err != nil {
 			return err
 		}
@@ -3012,6 +3041,8 @@ func (svc record) CreateSynthetic(ctx context.Context, src synteticRecordDataGen
 
 			total--
 		}
+
+		svc.bumpRecordCache(mod.ID)
 
 		return
 	})
@@ -3167,13 +3198,17 @@ func (svc record) RemoveSynthetic(ctx context.Context, mod *types.Module) (err e
 	for {
 		rr, _, err = dalutils.ComposeRecordsList(ctx, svc.dal, mod, f)
 		if err != nil || len(rr) == 0 {
-			return
+			break
 		}
 
 		if err = dalutils.ComposeRecordDelete(ctx, svc.dal, mod, rr...); err != nil {
-			return
+			break
 		}
 	}
+
+	svc.bumpRecordCache(mod.ID)
+
+	return
 }
 
 func ComposeRecordFilterChecker(ctx context.Context, ac recordAccessController, m *types.Module) func(*types.Record) (bool, error) {

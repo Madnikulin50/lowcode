@@ -7,3 +7,6 @@ scenarios:
   label: Scenarios
   save: Save Scenarios
 pick-scenario: Pick a scenario
+values: Values
+tooltip:
+  configure-scenarios: Configure scenarios

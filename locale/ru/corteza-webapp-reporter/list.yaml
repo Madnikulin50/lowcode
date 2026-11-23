@@ -2,14 +2,14 @@ permissions: Права доступа
 report:
   builder: Отчет Builder
   edit: Изменить
-  list: List of Reports
+  list: Список отчётов
   new: New Отчет
-  delete: Delete
-searchPlaceholder: Search reports
+  delete: Удалить
+searchPlaceholder: Поиск отчётов
 title: Отчеты
 tooltip:
   permissions: Отчет permissions
-untitledTitle: Untitled report
+untitledTitle: Отчёт без названия
 columns:
   name: Имя
   handle: Дескриптор

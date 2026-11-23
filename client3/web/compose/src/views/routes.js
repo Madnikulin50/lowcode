@@ -12,6 +12,7 @@ export default [
         redirect: 'namespaces.list',
         children: [
           { name: 'namespace.list', path: '/namespaces', component: () => import('./Namespace/List.vue'), props: r => ({ ...r.params }), meta: { helpTopic: 'compose.namespaces.list' } },
+          { name: 'vault', path: '/vault', component: () => import('./Vault/Index.vue'), props: r => ({ ...r.params }) },
           { name: 'namespace.manage', path: '/namespaces/manage', component: () => import('./Namespace/Manage.vue'), props: r => ({ ...r.params }), meta: { helpTopic: 'compose.namespaces.list' } },
           { name: 'namespace.create', path: '/admin/namespace/create', component: () => import('./Namespace/Edit.vue'), props: r => ({ ...r.params }), meta: { helpTopic: 'compose.namespace.edit' } },
           { name: 'namespace.edit', path: '/admin/namespace/edit/:namespaceID', component: () => import('./Namespace/Edit.vue'), props: r => ({ ...r.params }), meta: { helpTopic: 'compose.namespace.edit' } },

@@ -11,3 +11,8 @@ editNamespace: Edit namespace
 searchPlaceholder:
   admin: Search resources...
   public: Search pages...
+navigation:
+  anomaly: Anomaly detection
+  riskModels: Risk models
+  riskFactors: Risk factors
+  riskRegistry: Risk registry

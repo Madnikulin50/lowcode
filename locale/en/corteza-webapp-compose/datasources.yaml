@@ -21,3 +21,5 @@ secondary:
   column: Secondary Column
   source: Secondary Source
 source: Source
+url: Source URL
+csv: CSV file

@@ -54,6 +54,9 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewDataPrivacy(DataPrivacy{}.New()).MountRoutes(r)
 			handlers.NewSmtpConfigurationChecker(SmtpConfigurationChecker{}.New()).MountRoutes(r)
 			handlers.NewExpression(Expression{}.New()).MountRoutes(r)
+
+			// Vault (hand-written REST, see vault.go)
+			MountVaultRoutes(r)
 		})
 	}
 }

@@ -3,6 +3,11 @@ editor:
 
   corteza-studio:
     title: Theming
+    admin:
+      general:
+        label:
+          cancel: Cancel
+          saveAndClose: Save and close
     colorPicker: Choose a color
     sassNotInstalled: No dart-sass binaries were detected. For guidance on how to set it up, refer to
     installSassDocs: docs here

@@ -3,26 +3,26 @@ page-layout:
   title: Заголовок *
   handle: Дескриптор
   add: Добавить layout
-  configure: 'Configure layout - "{{title}}"'
+  configure: 'Настроить раскладку — «{{title}}»'
   visibility: Видимость
   general: Основные
   useTitle: Использовать заголовок раскладки
   tooltip:
     title: Use the layout title instead of the record page default. Переменные типа {{0}}, {{1}}, {{2}} and {{3}} вычисляются если возможно
-    configure: Configure layout
-    builder: Open layout in builder
+    configure: Настроить раскладку
+    builder: Открыть раскладку в конструкторе
     performance:
-      condition: Using visibility conditions will impact performance
-      requiredFields: Using required fields will impact performance
+      condition: Условия видимости влияют на производительность
+      requiredFields: Обязательные поля влияют на производительность
   condition:
     label: Условие
-    placeholder: When will the layout be shown
+    placeholder: Когда раскладка будет показана
     description:
       record-page: "Вы можете использовать {{0}}, {{1}}, {{2}}, {{3}} inside  the expression, for example: {{4}} or {{5}}"
       non-record-page: "Вы можете использовать {{0}}, {{1}} inside  the expression, for example: {{2}} or {{3}}"
   roles:
     label: Роли
-    placeholder: Pick roles that the layout will be shown to
+    placeholder: "Выберите роли, которым раскладка будет показана"
   recordToolbar:
     label: Панель инструментов записи
     buttons:
@@ -37,21 +37,21 @@ page-layout:
       label: Действия
       add: Добавить действие
       buttonLabel: Метка
-      variant: Variant
+      variant: Вариант
       visible: Видимый
       kind:
         label: Тип
         toLayout: Переключить на раскладку
         toURL: Перенаправление на URL
       placement:
-        label: Placement
-        start: Start
+        label: Размещение
+        start: Начало
         center: Центр
-        end: End
+        end: Конец
       openIn:
         label: Открыть в
         sameTab: Новой вкладке
-        newTab: New tab
+        newTab: Новая вкладка
       toLayout:
         label: Переключить на раскладку
         placeholder: Раскладка не выбрана
@@ -60,7 +60,7 @@ page-layout:
         placeholder: URL не задан
   requiredFields:
     label: Обязательные поля
-    description: Define fields that should be required based on a condition
+    description: "Задайте поля, которые становятся обязательными по условию"
     field: Поле
     condition: Условие
     selectPlaceholder: Выберите поле
@@ -78,7 +78,7 @@ block:
       handle: Уникальный идентификатор (a - z, 0 - 9, _, -)
       sample: Пример
     title: Добавить новый блок
-    invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
+    invalid-handle-characters: "Не менее 2 символов. Только буквы, цифры, подчёркивания и точки. Должен заканчиваться буквой или цифрой"
 changeBlock: Изменить существующий блок
 referencedBlock: Этот блок используется в другой раскладке
 copyOf: "Копия {{title}}"
@@ -160,7 +160,7 @@ tooltip:
   delete:
     block: Удалить блок
   preview-link: Предпросмотр ссылки
-  saveAsCopy: Cannot duplicate record page
+  saveAsCopy: Нельзя дублировать страницу записи
 view: Просмотр
 visible: Видимый
 delete:
@@ -181,3 +181,18 @@ aiChat:
   sendMessage:
     button: Отправить
     placeholder: Введите запрос к ИИ...
+pages:
+  rag:
+    title: Страницы RAG
+    reindex: Переиндексировать
+    reindexDone: Индексация завершена
+    indexing: 'Индексация страницы {indexed} из {total}'
+    searchPlaceholder: Поиск по фрагментам
+    noItems: Проиндексированных страниц не найдено. Нажмите «Переиндексировать», чтобы начать индексацию.
+    chunk:
+      single: фрагмент
+      plural: фрагменты
+    columns:
+      page: Страница
+      block: Блок
+      text: Текст

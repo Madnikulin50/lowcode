@@ -4,15 +4,15 @@ list:
     updatedAt: Обновлено
   filter:
     absoluteTime: Показывать absolute time
-    incScriptsWithErrors: Errors ({{ count }})
-    incScriptsWithIterator: Iterator ({{ count }})
-    incScriptsWithSecurity: Security ({{ count }})
-    incScriptsWithTriggers: Triggers ({{ count }})
+    incScriptsWithErrors: "Ошибки ({{ count }})"
+    incScriptsWithIterator: "Итераторы ({{ count }})"
+    incScriptsWithSecurity: "Безопасность ({{ count }})"
+    incScriptsWithTriggers: "Триггеры ({{ count }})"
     searchQuery: Фильтр поиска
   flags:
-    iterator: Iterator
-    security: Security
-    triggers: Triggers
-  labelMissing: <label missing>
+    iterator: Итератор
+    security: Безопасность
+    triggers: Триггеры
+  labelMissing: "<нет метки>"
   empty: Нет скриптов
-  title: Corredor Scripts
+  title: Скрипты Corredor

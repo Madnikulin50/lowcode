@@ -99,6 +99,9 @@ type (
 		Templates
 		Users
 		UserGroups
+		VaultItems
+		VaultItemVersions
+		VaultShares
 	}
 
 	Actionlogs interface {
@@ -790,6 +793,42 @@ type (
 		TruncateUserGroups(ctx context.Context) error
 		LookupUserGroupByID(ctx context.Context, id uint64) (*systemType.UserGroup, error)
 		LookupUserGroupByHandle(ctx context.Context, handle string) (*systemType.UserGroup, error)
+	}
+
+	VaultItems interface {
+		SearchVaultItems(ctx context.Context, f systemType.VaultItemFilter) (systemType.VaultItemSet, systemType.VaultItemFilter, error)
+		CreateVaultItem(ctx context.Context, rr ...*systemType.VaultItem) error
+		UpdateVaultItem(ctx context.Context, rr ...*systemType.VaultItem) error
+		UpsertVaultItem(ctx context.Context, rr ...*systemType.VaultItem) error
+		DeleteVaultItem(ctx context.Context, rr ...*systemType.VaultItem) error
+
+		DeleteVaultItemByID(ctx context.Context, id uint64) error
+		TruncateVaultItems(ctx context.Context) error
+		LookupVaultItemByID(ctx context.Context, id uint64) (*systemType.VaultItem, error)
+	}
+
+	VaultItemVersions interface {
+		SearchVaultItemVersions(ctx context.Context, f systemType.VaultItemVersionFilter) (systemType.VaultItemVersionSet, systemType.VaultItemVersionFilter, error)
+		CreateVaultItemVersion(ctx context.Context, rr ...*systemType.VaultItemVersion) error
+		UpdateVaultItemVersion(ctx context.Context, rr ...*systemType.VaultItemVersion) error
+		UpsertVaultItemVersion(ctx context.Context, rr ...*systemType.VaultItemVersion) error
+		DeleteVaultItemVersion(ctx context.Context, rr ...*systemType.VaultItemVersion) error
+
+		DeleteVaultItemVersionByID(ctx context.Context, id uint64) error
+		TruncateVaultItemVersions(ctx context.Context) error
+		LookupVaultItemVersionByID(ctx context.Context, id uint64) (*systemType.VaultItemVersion, error)
+	}
+
+	VaultShares interface {
+		SearchVaultShares(ctx context.Context, f systemType.VaultShareFilter) (systemType.VaultShareSet, systemType.VaultShareFilter, error)
+		CreateVaultShare(ctx context.Context, rr ...*systemType.VaultShare) error
+		UpdateVaultShare(ctx context.Context, rr ...*systemType.VaultShare) error
+		UpsertVaultShare(ctx context.Context, rr ...*systemType.VaultShare) error
+		DeleteVaultShare(ctx context.Context, rr ...*systemType.VaultShare) error
+
+		DeleteVaultShareByID(ctx context.Context, id uint64) error
+		TruncateVaultShares(ctx context.Context) error
+		LookupVaultShareByID(ctx context.Context, id uint64) (*systemType.VaultShare, error)
 	}
 )
 
@@ -4206,4 +4245,172 @@ func LookupUserGroupByID(ctx context.Context, s UserGroups, id uint64) (*systemT
 // This function is auto-generated
 func LookupUserGroupByHandle(ctx context.Context, s UserGroups, handle string) (*systemType.UserGroup, error) {
 	return s.LookupUserGroupByHandle(ctx, handle)
+}
+
+// SearchVaultItems returns all matching VaultItems from store
+//
+// This function is auto-generated
+func SearchVaultItems(ctx context.Context, s VaultItems, f systemType.VaultItemFilter) (systemType.VaultItemSet, systemType.VaultItemFilter, error) {
+	return s.SearchVaultItems(ctx, f)
+}
+
+// CreateVaultItem creates one or more VaultItems in store
+//
+// This function is auto-generated
+func CreateVaultItem(ctx context.Context, s VaultItems, rr ...*systemType.VaultItem) error {
+	return s.CreateVaultItem(ctx, rr...)
+}
+
+// UpdateVaultItem updates one or more (existing) VaultItems in store
+//
+// This function is auto-generated
+func UpdateVaultItem(ctx context.Context, s VaultItems, rr ...*systemType.VaultItem) error {
+	return s.UpdateVaultItem(ctx, rr...)
+}
+
+// UpsertVaultItem creates new or updates existing one or more VaultItems in store
+//
+// This function is auto-generated
+func UpsertVaultItem(ctx context.Context, s VaultItems, rr ...*systemType.VaultItem) error {
+	return s.UpsertVaultItem(ctx, rr...)
+}
+
+// DeleteVaultItem deletes one or more VaultItems from store
+//
+// This function is auto-generated
+func DeleteVaultItem(ctx context.Context, s VaultItems, rr ...*systemType.VaultItem) error {
+	return s.DeleteVaultItem(ctx, rr...)
+}
+
+// DeleteVaultItemByID deletes one or more VaultItems from store
+//
+// This function is auto-generated
+func DeleteVaultItemByID(ctx context.Context, s VaultItems, id uint64) error {
+	return s.DeleteVaultItemByID(ctx, id)
+}
+
+// TruncateVaultItems Deletes all VaultItems from store
+//
+// This function is auto-generated
+func TruncateVaultItems(ctx context.Context, s VaultItems) error {
+	return s.TruncateVaultItems(ctx)
+}
+
+// LookupVaultItemByID searches for a vault item by ID
+//
+// This function is auto-generated
+func LookupVaultItemByID(ctx context.Context, s VaultItems, id uint64) (*systemType.VaultItem, error) {
+	return s.LookupVaultItemByID(ctx, id)
+}
+
+// SearchVaultItemVersions returns all matching VaultItemVersions from store
+//
+// This function is auto-generated
+func SearchVaultItemVersions(ctx context.Context, s VaultItemVersions, f systemType.VaultItemVersionFilter) (systemType.VaultItemVersionSet, systemType.VaultItemVersionFilter, error) {
+	return s.SearchVaultItemVersions(ctx, f)
+}
+
+// CreateVaultItemVersion creates one or more VaultItemVersions in store
+//
+// This function is auto-generated
+func CreateVaultItemVersion(ctx context.Context, s VaultItemVersions, rr ...*systemType.VaultItemVersion) error {
+	return s.CreateVaultItemVersion(ctx, rr...)
+}
+
+// UpdateVaultItemVersion updates one or more (existing) VaultItemVersions in store
+//
+// This function is auto-generated
+func UpdateVaultItemVersion(ctx context.Context, s VaultItemVersions, rr ...*systemType.VaultItemVersion) error {
+	return s.UpdateVaultItemVersion(ctx, rr...)
+}
+
+// UpsertVaultItemVersion creates new or updates existing one or more VaultItemVersions in store
+//
+// This function is auto-generated
+func UpsertVaultItemVersion(ctx context.Context, s VaultItemVersions, rr ...*systemType.VaultItemVersion) error {
+	return s.UpsertVaultItemVersion(ctx, rr...)
+}
+
+// DeleteVaultItemVersion deletes one or more VaultItemVersions from store
+//
+// This function is auto-generated
+func DeleteVaultItemVersion(ctx context.Context, s VaultItemVersions, rr ...*systemType.VaultItemVersion) error {
+	return s.DeleteVaultItemVersion(ctx, rr...)
+}
+
+// DeleteVaultItemVersionByID deletes one or more VaultItemVersions from store
+//
+// This function is auto-generated
+func DeleteVaultItemVersionByID(ctx context.Context, s VaultItemVersions, id uint64) error {
+	return s.DeleteVaultItemVersionByID(ctx, id)
+}
+
+// TruncateVaultItemVersions Deletes all VaultItemVersions from store
+//
+// This function is auto-generated
+func TruncateVaultItemVersions(ctx context.Context, s VaultItemVersions) error {
+	return s.TruncateVaultItemVersions(ctx)
+}
+
+// LookupVaultItemVersionByID searches for a vault item version by ID
+//
+// This function is auto-generated
+func LookupVaultItemVersionByID(ctx context.Context, s VaultItemVersions, id uint64) (*systemType.VaultItemVersion, error) {
+	return s.LookupVaultItemVersionByID(ctx, id)
+}
+
+// SearchVaultShares returns all matching VaultShares from store
+//
+// This function is auto-generated
+func SearchVaultShares(ctx context.Context, s VaultShares, f systemType.VaultShareFilter) (systemType.VaultShareSet, systemType.VaultShareFilter, error) {
+	return s.SearchVaultShares(ctx, f)
+}
+
+// CreateVaultShare creates one or more VaultShares in store
+//
+// This function is auto-generated
+func CreateVaultShare(ctx context.Context, s VaultShares, rr ...*systemType.VaultShare) error {
+	return s.CreateVaultShare(ctx, rr...)
+}
+
+// UpdateVaultShare updates one or more (existing) VaultShares in store
+//
+// This function is auto-generated
+func UpdateVaultShare(ctx context.Context, s VaultShares, rr ...*systemType.VaultShare) error {
+	return s.UpdateVaultShare(ctx, rr...)
+}
+
+// UpsertVaultShare creates new or updates existing one or more VaultShares in store
+//
+// This function is auto-generated
+func UpsertVaultShare(ctx context.Context, s VaultShares, rr ...*systemType.VaultShare) error {
+	return s.UpsertVaultShare(ctx, rr...)
+}
+
+// DeleteVaultShare deletes one or more VaultShares from store
+//
+// This function is auto-generated
+func DeleteVaultShare(ctx context.Context, s VaultShares, rr ...*systemType.VaultShare) error {
+	return s.DeleteVaultShare(ctx, rr...)
+}
+
+// DeleteVaultShareByID deletes one or more VaultShares from store
+//
+// This function is auto-generated
+func DeleteVaultShareByID(ctx context.Context, s VaultShares, id uint64) error {
+	return s.DeleteVaultShareByID(ctx, id)
+}
+
+// TruncateVaultShares Deletes all VaultShares from store
+//
+// This function is auto-generated
+func TruncateVaultShares(ctx context.Context, s VaultShares) error {
+	return s.TruncateVaultShares(ctx)
+}
+
+// LookupVaultShareByID searches for a vault share by ID
+//
+// This function is auto-generated
+func LookupVaultShareByID(ctx context.Context, s VaultShares, id uint64) (*systemType.VaultShare, error) {
+	return s.LookupVaultShareByID(ctx, id)
 }
