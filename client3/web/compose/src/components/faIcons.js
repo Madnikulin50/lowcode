@@ -473,4 +473,8 @@ library.add(
   faWarehouse,
   faVial,
   faFileContract,
+  // `radar` is a Font Awesome Pro icon (not in free-solid-svg-icons). Alias it
+  // to the free circle-radiation glyph so RuleChain blocks already provisioned
+  // with `icon: 'radar'` render instead of logging "Could not find icon".
+  { prefix: 'fas', iconName: 'radar', icon: faCircleRadiation.icon },
 )

@@ -442,7 +442,7 @@ function auditScopeCard (m) {
         chainID: 'backup-audit-scope',
         label: 'Запустить аудит',
         variant: 'info',
-        icon: 'radar',
+        icon: 'circle-radiation',
         context: { scopeID: recID },
       }),
       recordList('Находки', [32, 6, 16, 20], m.audit_findings, ['path', 'criticality', 'status', 'created_at'], {

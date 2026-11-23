@@ -59,12 +59,33 @@ function mergeMessages(
 
   // Also add aliases without the top-level section prefix
   // e.g. general.customCSSClass.label -> customCSSClass.label
+  // Skip aliases that would collapse to a single common segment (e.g. aiChat.label
+  // -> label): a scalar under that name shadows every real <section>.<key> subtree
+  // in vue-i18n's flat message store and breaks lookups like label.search.
   for (const [k, v] of Object.entries(plain)) {
     const dotIndex = k.indexOf('.')
     if (dotIndex > 0) {
       const shortKey = k.substring(dotIndex + 1)
-      if (shortKey && !(shortKey in merged)) {
+      if (shortKey.includes('.') && !(shortKey in merged)) {
         merged[shortKey] = v
+      }
+    }
+  }
+}
+
+function dropScalarParents (messages: Record<string, string>): void {
+  // vue-i18n resolves dotted keys by walking the message object; a scalar entry
+  // whose name is a parent of other keys (e.g. `label: Метка` next to
+  // `label.search: Поиск`) hijacks every `label.*` lookup — and if the last
+  // segment is a String.prototype member (search, split, length, ...), the
+  // resolved "message function" crashes the renderer. Drop scalar parents.
+  const keys = Object.keys(messages).sort()
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]
+    for (let j = i + 1; j < keys.length && keys[j].startsWith(k); j++) {
+      if (keys[j].startsWith(k + '.')) {
+        delete messages[k]
+        break
       }
     }
   }
@@ -77,14 +98,19 @@ interface ComponentI18nOptions {
 
 function resolveScoped(
   key: string,
-  params: object | undefined,
+  params: unknown,
   opts: ComponentI18nOptions | undefined | null,
   t: I18n['global']['t'],
 ): string {
   if (opts?.namespaces) {
     const nsList = Array.isArray(opts.namespaces) ? opts.namespaces : [opts.namespaces]
+    // Probe scoped keys WITHOUT the caller's default message: vue-i18n returns
+    // a string second argument as the fallback for a missing key, so passing it
+    // here would surface the English default (e.g. 'Previous') for a missing
+    // `ns.key` and the real global translation would never be reached.
+    const probeParams = typeof params === 'string' ? undefined : params
     const scoped = (k: string): string => {
-      const v = t(k, params)
+      const v = t(k, probeParams)
       return v !== k ? v : ''
     }
 
@@ -192,6 +218,7 @@ export default function (app: App, appName: string | Partial<Options>, ...namesp
       if (!messages[n]) messages[n] = flat
       mergeMessages(target, loaded as Record<string, unknown>, n)
     })
+    dropScalarParents(target)
   }
 
   const messages: Record<string, Record<string, string>> = {}

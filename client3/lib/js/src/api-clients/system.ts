@@ -7615,4 +7615,191 @@ export default class System {
     return '/smtp/configuration-checker/'
   }
 
+  // --- Vault (hand-written; see server/system/rest/vault.go) ---------------
+
+  async vaultList (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      kind,
+      query,
+      tags,
+      limit,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.vaultItemsEndpoint(),
+      params: {
+        kind,
+        query,
+        tags,
+        limit,
+      },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultCreate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      kind,
+      name,
+      username,
+      secret,
+      url,
+      notes,
+      tags,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.vaultItemsEndpoint(),
+    }
+    cfg.data = {
+      kind,
+      name,
+      username,
+      secret,
+      url,
+      notes,
+      tags,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultRead (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.vaultItemEndpoint(a),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultUpdate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      vaultItemID,
+      kind,
+      name,
+      username,
+      secret,
+      url,
+      notes,
+      tags,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.vaultItemEndpoint({ vaultItemID }),
+    }
+    cfg.data = {
+      kind,
+      name,
+      username,
+      secret,
+      url,
+      notes,
+      tags,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultDelete (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.vaultItemEndpoint(a),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  // Reveal — единственный метод, возвращающий открытое значение (аудит на сервере)
+  async vaultReveal (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: `${this.vaultItemEndpoint(a)}/reveal`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultListShares (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: `${this.vaultItemEndpoint(a)}/shares`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultShare (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      vaultItemID,
+      userID,
+      roleID,
+      level,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: `${this.vaultItemEndpoint({ vaultItemID })}/shares`,
+    }
+    cfg.data = {
+      userID,
+      roleID,
+      level,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultUnshare (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      vaultItemID,
+      shareID,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: `${this.vaultItemEndpoint({ vaultItemID })}/shares/${shareID}`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultListVersions (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: `${this.vaultItemEndpoint(a)}/versions`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultRestoreVersion (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      vaultItemID,
+      versionID,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: `${this.vaultItemEndpoint({ vaultItemID })}/versions/${versionID}/restore`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async vaultRotateKeys (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/vault/rotate-keys',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  vaultItemsEndpoint (): string {
+    return '/vault/items'
+  }
+
+  vaultItemEndpoint (a: KV): string {
+    return `/vault/items/${(a as KV)?.vaultItemID}`
+  }
+
 }
