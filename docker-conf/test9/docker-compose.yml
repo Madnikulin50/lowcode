@@ -94,5 +94,28 @@ services:
       - NET_RAW
       - NET_ADMIN
 
+  backup-verify:
+    image: ${DOCKER_IMAGE_PREFIX:-docker.io/madnikulin50/}pnp-backup-verify:${VERSION}
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:${LOCAL}"
+    environment:
+      TOKEN: ${TOKEN:-}
+      AGENT_SHARED_SECRET: ${AGENT_SHARED_SECRET:-}
+      BV_STORAGE_URI: ${BV_STORAGE_URI:-}
+      BV_CLAMAV_ADDR: ${BV_CLAMAV_ADDR:-}
+      BV_NAMESPACE: ${BV_NAMESPACE:-}
+    command:
+      - --listen=:8090
+      - --api=http://host.docker.internal:${HTTP_PORT}
+      - --public-url=http://localhost:8090
+    ports:
+      - "8090:8090"
+    volumes:
+      - bv-staging:/staging
+    depends_on:
+      - server
+
 volumes:
   cmdb-data:
+  bv-staging:

@@ -1,6 +1,6 @@
 .PHONY: build test ddebug drelease dpush
 
-AGENTS := backup cmdb invest
+AGENTS := backup cmdb invest backup-verify
 SERVICES := calc-evm scan-cidr
 
 build test ddebug drelease dpush:
