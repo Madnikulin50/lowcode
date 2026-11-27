@@ -1,5 +1,5 @@
 general:
-  error: Error
+  error: Ошибка
   success: Успех
   warning: Предупреждение
 search:

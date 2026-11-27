@@ -2,10 +2,10 @@ list:
   title: Sensitive Модули
   columns:
     module: Модуль
-    namespace: Namespace
-    connection: Connection
-    location: Location
-    ownership:  Ownership
+    namespace: Пространство
+    connection: Подключение
+    location: Расположение
+    ownership: Владение
   module:
-    enable: Enable modules
-    disable: Disable modules
+    enable: Включить модули
+    disable: Отключить модули

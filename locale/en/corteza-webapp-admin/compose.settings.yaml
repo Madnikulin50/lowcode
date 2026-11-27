@@ -1,5 +1,7 @@
 editor:
   title: Compose settings
+  list:
+    title: List
   basic:
     attachments:
       max-size: Max size (MB)
@@ -10,11 +12,23 @@ editor:
       type:
         description: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
         whitelist: File type whitelist
+      storage:
+        title: Attachment storage
+        default-driver: Default storage
+        default-driver-description: Used for uploads whose module field doesn't set its own storage location
+        driver:
+          db: Database
+          plain: Local disk
+          minio: S3 (Minio)
     title: Basic
   ui:
     title: User interface
     sidebar:
       title: Sidebar
+      density: Sidebar density
+      densityOptions:
+        comfortable: Comfortable
+        compact: Compact
       hide-namespace-list: Hide list of namespaces
       hide-namespace-list-link: Hide link to list of all namespaces
     record-toolbar:
@@ -25,3 +39,5 @@ editor:
       hide-new: Hide new button
       hide-clone: Hide clone button
       hide-back: Hide back link
+list:
+  title: List

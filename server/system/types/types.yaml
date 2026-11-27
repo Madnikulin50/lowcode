@@ -20,6 +20,9 @@ types:
   UserGroup:
     labelResourceType: userGroup
   Credential: {}
+  VaultItem: {}
+  VaultShare: {}
+  VaultItemVersion: {}
   Reminder: {}
   Notification: {}
   Attachment: {}

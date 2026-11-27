@@ -1,0 +1,4 @@
+include::ROOT:partial$variables.adoc[]
+
+* https://docs.cortezaproject.org/corteza-api-docs/corteza-js/{PAGE-VERSION}/index.html[Corteza js API]
+* https://docs.cortezaproject.org/corteza-api-docs/corteza-server/{PAGE-VERSION}/index.html[Corteza server API]

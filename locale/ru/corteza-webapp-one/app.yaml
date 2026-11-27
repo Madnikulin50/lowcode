@@ -1,6 +1,6 @@
 jitsi:
-  create: Create
-  defaultLocalDisplayName: Anonymous
-  defaultRemoteDisplayName: Fellow Cortezer
-  roomName: Room name
-  toStart: To start a video call create a new room
+  create: Создать
+  defaultLocalDisplayName: Аноним
+  defaultRemoteDisplayName: Коллега по Corteza
+  roomName: Название комнаты
+  toStart: "Чтобы начать видеозвонок, создайте новую комнату"

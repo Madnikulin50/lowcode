@@ -57,3 +57,25 @@ list:
   permissions: Permissions
   title: Workflows
   yaml: YAML
+ruleChain:
+  title: Rule chains
+  import: Import
+  new: New chain
+  empty: No rule chains yet
+  emptyHint: Rule chains combine AI steps, services and operations into a single scenario.
+  createFirst: Create the first chain
+  id: ID
+  entry: Entry
+  test: Test
+  testInput: Test input
+  testResult: Test result
+  close: Close
+  run: Run
+  newChain: New chain
+  name: Name
+  description: Description
+  nodes: Nodes
+  edges: Edges
+  cancel: Cancel
+  create: Create
+  importChain: Import chain

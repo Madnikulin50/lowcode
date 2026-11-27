@@ -1,0 +1,93 @@
+@startuml C4 - Level 2: Containers
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 20
+}
+
+title C4 Level 2: Container Diagram
+
+' ========================
+' People (from C1)
+' ========================
+
+Person(user, "Пользователь")
+Person(admin, "Администратор")
+Person(builder, "Бизнес-аналитик")
+Person(ai_agent, "AI Agent")
+
+' ========================
+' Containers
+' ========================
+
+' Web Applications (Vue 3 SPAs)
+Rectangle("one\nVue 3 + Vite + Pinia\nBootstrap 5", as web_one)
+Rectangle("compose\nVue 3 + Vite + Pinia\nLow-Code Builder\n(модули, страницы, чарты)", as web_compose)
+Rectangle("admin\nVue 3 + Vite + Pinia\nAdmin Panel\n(пользователи, роли, воркфлоу)", as web_admin)
+Rectangle("workflow\nVue 3 + Vite + Pinia\nWorkflow Designer\n(визуальный редактор)", as web_workflow)
+Rectangle("reporter\nVue 3 + Vite + Pinia\nReport Generation", as web_reporter)
+Rectangle("privacy\nVue 3 + Vite + Pinia\nGDPR / Data Privacy", as web_privacy)
+Rectangle("discovery\nVue 3 + Vite + Pinia\nSemantic Search\n(vector search)", as web_discovery)
+
+' Go Server (monolith)
+Rectangle("PnP-Lowcode Server\nGo 1.26 + go-chi/chi v5\nHTTP Server + REST API\nStatic File Serving", as server)
+
+' Agent Services
+Rectangle("backup-agent\nGo :8087\nБэкапы: restic/kopia/\ntar.gz, MinIO vault,\nClamAV scan", as agent_backup)
+Rectangle("cmdb-agent\nGo :8085\nCMDB: сетевое сканирование,\nasset discovery", as agent_cmdb)
+Rectangle("invest-agent\nGo :8086\nInvestment EVM\n(Earned Value Mgmt)", as agent_invest)
+Rectangle("calc-evm-agent\nGo :8088\nEVM расчёты", as agent_evm)
+Rectangle("scan-cidr-agent\nGo :8089\nCIDR сканирование\nсети", as agent_cidr)
+
+' Infrastructure
+Database(postgres, "PostgreSQL\nРеляционные данные\n(основное хранилище)", as db_postgres)
+Storage(minio, "MinIO / S3\nObject Storage\n(вложения, бэкапы)", as storage_minio)
+Queue(rabbitmq, "RabbitMQ / Kafka\nMessage Broker\n(асинхронные события)", as broker)
+System_Ext(ollama, "Ollama\nLLM :11434", as llm)
+System_Ext(smtp, "SMTP\nEmail Relay", as mail)
+System_Ext(oidc, "OIDC / OAuth2\nIdentity Provider", as idp)
+System_Ext(sentry, "Sentry\nError Tracking", as monitor)
+
+' ========================
+' Relationships
+' ========================
+
+' Web apps -> Server
+Rel(user, web_one, "HTTP/REST\nVue 3 SPA")
+Rel(user, web_compose, "HTTP/REST\nVue 3 SPA")
+Rel(admin, web_admin, "HTTP/REST\nVue 3 SPA")
+Rel(builder, web_compose, "HTTP/REST\nVue 3 SPA")
+Rel(ai_agent, web_workflow, "HTTP/REST\nVue 3 SPA")
+
+Rel(web_one, server, "REST API\n/api/compose/*\n/api/system/*\nWebSocket")
+Rel(web_compose, server, "REST API\n/api/compose/*\nMCP (SSE/STDIO)")
+Rel(web_admin, server, "REST API\n/api/system/*\n/api/automation/*\n/admin/*")
+Rel(web_workflow, server, "REST API\n/api/automation/*\nSSE streaming")
+Rel(web_reporter, server, "REST API\n/api/compose/*")
+Rel(web_privacy, server, "REST API\n/api/system/*")
+Rel(web_discovery, server, "REST API\n/api/discovery/*")
+
+' Server -> Infrastructure
+Rel(server, db_postgres, "TCP 5432\ngoqu + sqlx\nCRUD + транзакции")
+Rel(server, storage_minio, "HTTP S3 API\nminio-go/v6\nвложения/бэкапы")
+Rel(server, rabbitmq, "AMQP / Kafka\nmessagebus\nasync events")
+Rel(server, ollama, "HTTP :11434\neino-ext\nLLM calls")
+Rel(server, smtp, "SMTP\nmail.v2\nemail notifications")
+Rel(server, oidc, "HTTP/OIDC\nauth service\nSSO/SAML/SCIM")
+Rel(server, sentry, "HTTP/Sentry SDK\ncrash reports")
+
+' Agents -> Server
+Rel(agent_backup, server, "REST API\ntoken auth\nбэкап/restore/vault")
+Rel(agent_cmdb, server, "REST API\ntoken auth\nasset discovery")
+Rel(agent_invest, server, "REST API\ntoken auth\nEVM расчёты")
+Rel(agent_evm, server, "REST API\ntoken auth\nEVM расчёты")
+Rel(agent_cidr, server, "REST API\ntoken auth\nCIDR scan")
+
+' Agents -> Storage
+Rel(agent_backup, storage_minio, "S3 API\nvault storage\nsnapshots")
+
+' Agents -> External
+Rel(agent_backup, broker, "SMB scan\n(опционально)")
+
+@enduml

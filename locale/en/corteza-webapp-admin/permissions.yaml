@@ -5,6 +5,7 @@
 ui:
   save: Save changes
   cancel: Cancel
+  not-allowed: Not allowed
   set-for: Set permissions for {{target}}
   loading: Loading permissions
 

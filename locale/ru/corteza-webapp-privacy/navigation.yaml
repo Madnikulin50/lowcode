@@ -1,9 +1,12 @@
 appMenu: Меню
 help:
   documentation: Документация
-  feedback: Send feedback
+  userDocs: Документация пользователя
+  apiDocs: Документация API
+  architecture: Архитектура
+  feedback: Отправить отзыв
   forum: Справка
-  version: 'Version:'
+  version: 'Версия:'
 userSettings:
   changePassword: Изменить пароль
   loggedInAs: Войти как {{user}}

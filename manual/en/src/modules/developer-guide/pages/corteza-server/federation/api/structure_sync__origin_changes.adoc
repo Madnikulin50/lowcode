@@ -1,0 +1,52 @@
+[NOTE]
+$TOKEN_B is the token that was generated during the handshake and is used to authenticate the user on the Origin node (the one who shares the data) by the Destination node.
+
+.Used variables
+[source,bash]
+----
+# Base url for the federation api
+$BASE_URL
+
+# JWT of the user
+$JWT
+
+# Node id of the destination node
+$NODE_ID
+
+# Node B auth token
+$TOKEN_B
+----
+
+.Example request
+[source,bash]
+----
+curl -X GET "$BASE_URL/federation/exposed/modules" \
+  -H "Authorization: Bearer $TOKEN_B";
+----
+
+.Example response
+[source,bash]
+----
+{
+    "response": {
+        "filter": {
+            "query": "after=1600109447",
+            "page": 1,
+            "perPage": 20,
+            "count": 97,
+        },
+        "set": [
+            {
+                "type": "GET",
+                "rel": "Account",
+                "href": "$BASE_URL/federation/exposed/modules/$MODULE_ID?after=1600109447"
+            },
+            {
+                "type": "GET",
+                "rel": "Contact",
+                "href": "$BASE_URL/federation/exposed/modules/$MODULE_ID?after=1600109447"
+            }
+        ]
+    }
+}
+----

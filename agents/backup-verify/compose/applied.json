@@ -1,0 +1,23 @@
+{
+  "namespaceID": "523825568360366081",
+  "slug": "backup-verify",
+  "api": "http://127.0.0.1:3333/compose",
+  "modules": {
+    "systems": "523825568360955905",
+    "credentials": "523825568370655233",
+    "scenarios": "523825568386121729",
+    "protected_objects": "523825568374587393",
+    "canaries": "523825568391036929",
+    "checks": "523825568393789441",
+    "findings": "523825568408272897",
+    "agents": "523825568414498817"
+  },
+  "urls": {
+    "namespace": "/ns/backup-verify",
+    "dashboard": "/ns/backup-verify/pages"
+  },
+  "agent": {
+    "flags": "--api=http://127.0.0.1:3333",
+    "listen": ":8090"
+  }
+}

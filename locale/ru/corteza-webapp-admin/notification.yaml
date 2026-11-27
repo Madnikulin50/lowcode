@@ -2,100 +2,100 @@ general:
   error: Ошибка
   success: Успех
   warning: Предупреждение
-notAllowed: Not allowed to access Admin Area. Redirecting
+notAllowed: Нет доступа к области администрирования. Перенаправление…
 list:
   load:
     error: 'Ошибка загрузки списка ресурсов'
 user:
   external-auth-providers:
-    error: External auth providers fetch failed
-    success: External auth providers updated
+    error: Ошибка загрузки внешних провайдеров аутентификации
+    success: Внешние провайдеры аутентификации обновлены
   fetch:
-    error: User fetch failed
+    error: Ошибка загрузки пользователя
   roles:
-    error: Role fetch failed
+    error: Ошибка загрузки ролей пользователя
   update:
-    success: User updated
-    error: User update failed
+    success: Пользователь обновлён
+    error: Ошибка обновления пользователя
   create:
-    success: User created
-    error: User create failed
+    success: Пользователь создан
+    error: Ошибка создания пользователя
   delete:
-    success: User deleted
-    error: User delete failed
+    success: Пользователь удалён
+    error: Ошибка удаления пользователя
   undelete:
-    success: User restored
-    error: User restore failed
+    success: Пользователь восстановлен
+    error: Ошибка восстановления пользователя
   membershipUpdate:
-    success: Membership updated
-    error: Membership update failed
+    success: Пользователь членство обновлено
+    error: Ошибка обновления членства пользователя
   passwordChange:
-    success: Password changed
-    error: Password change failed
+    success: Пользователь пароль изменён
+    error: Ошибка смены пароля пользователя
   sessionsRevoke:
-    success: Sessions revoked
-    error: Session revoke failed
+    success: Пользователь сессии отозваны
+    error: Ошибка отзыва сессий пользователя
   suspend:
-    success: User suspended
-    error: User suspension failed
+    success: Пользователь пользователь заблокирован
+    error: Ошибка блокировки пользователя
   unsuspend:
-    success: User unsuspended
-    error: User suspension failed
+    success: Пользователь пользователь разблокирован
+    error: Ошибка разблокировки пользователя
   import:
-    success: Users imported successfully
+    success: Пользователь пользователи успешно импортированы
   avatarUpload:
-    success: Avatar updated
-    error: Avatar upload failed
+    success: Пользователь аватар обновлён
+    error: Ошибка загрузки аватара пользователя
   avatarSettings:
-    success: Avatar settings updated
-    error: Avatar settings update failed
+    success: Пользователь настройки аватара обновлены
+    error: Ошибка обновления настроек аватара пользователя
   avatarDelete:
-    success: Avatar deleted
-    error: Avatar delete failed
+    success: Пользователь аватар удалён
+    error: Ошибка удаления аватара пользователя
 role:
   fetch:
-    error: Role fetch failed
+    error: Ошибка загрузки роли
   create:
-    success: Role created
-    error: Role create failed
+    success: Роль создан
+    error: Ошибка создания роли
   update:
-    success: Role updated
-    error: Role update failed
+    success: Роль обновлён
+    error: Ошибка обновления роли
   delete:
-    success: Role deleted
-    error: Role delete failed
+    success: Роль удалён
+    error: Ошибка удаления роли
   undelete:
-    success: Role restored
-    error: Role restore failed
+    success: Роль восстановлен
+    error: Ошибка восстановления роли
   archive:
-    success: Role archived
-    error: Role archive failed
+    success: Роль архивирована
+    error: Ошибка архивации роли
   unarchive:
-    success: Role unarchived
-    error: Role unarchive failed
+    success: Роль разархивирована
+    error: Ошибка разархивации роли
   membershipUpdate:
-    success: Membership updated
-    error: Membership update failed
+    success: Роль членство обновлено
+    error: Ошибка обновления членства роли
 userGroup:
   fetch:
-    error: User group fetch failed
+    error: Ошибка загрузки группы пользователей
   roles:
-    error: User group roles fetch failed
+    error: Ошибка загрузки ролей группы пользователей
   membershipUpdate:
-    success: User group membership updated
-    error: User group membership update failed
+    success: Членство в группе обновлено
+    error: Ошибка обновления членства в группе
   create:
-    success: User group created
-    error: User group create failed
+    success: Группа пользователей создана
+    error: Ошибка создания группы пользователей
   update:
-    success: User group updated
-    error: User group update failed
+    success: Группа пользователей обновлена
+    error: Ошибка обновления группы пользователей
   delete:
-    success: User group deleted
-    error: User group delete failed
+    success: Группа пользователей удалена
+    error: Ошибка удаления группы пользователей
   undelete:
-    success: User group restored
-    error: User group restore failed
+    success: Группа пользователей восстановлена
+    error: Ошибка восстановления группы пользователей
 application:
   fetch:
     error: Приложение fetch failed
@@ -115,208 +115,208 @@ application:
     error: Приложение assets upload failed
 template:
   fetch:
-    error: Template fetch failed
+    error: Ошибка загрузки шаблона
   fetchPartials:
-    error: Partial templates fetch failed
+    error: Ошибка загрузки частичных шаблонов шаблона
   create:
-    success: Template created
-    error: Template create failed
+    success: Шаблон создан
+    error: Ошибка создания шаблона
   update:
-    success: Template updated
-    error: Template update failed
+    success: Шаблон обновлён
+    error: Ошибка обновления шаблона
   delete:
-    success: Template deleted
-    error: Template delete failed
+    success: Шаблон удалён
+    error: Ошибка удаления шаблона
   undelete:
-    success: Template restored
-    error: Template restore failed
+    success: Шаблон восстановлен
+    error: Ошибка восстановления шаблона
   driver:
-    error: Template render drivers fetch failed
+    error: Ошибка загрузки драйверов рендеринга шаблонов шаблона
   preview:
-    error: Template preview fetch failed
+    error: Ошибка загрузки предпросмотра шаблона шаблона
 authclient:
   fetch:
-    error: Auth Client fetch failed
+    error: Ошибка загрузки клиента аутентификации
   create:
-    success: Auth Client created
-    error: Auth Client create failed
+    success: Клиент аутентификации создан
+    error: Ошибка создания клиента аутентификации
   update:
-    success: Auth Client updated
-    error: Auth Client update failed
+    success: Клиент аутентификации обновлён
+    error: Ошибка обновления клиента аутентификации
   delete:
-    success: Auth Client deleted
-    error: Auth Client delete failed
+    success: Клиент аутентификации удалён
+    error: Ошибка удаления клиента аутентификации
   undelete:
-    success: Auth Client restored
-    error: Auth Client restore failed
+    success: Клиент аутентификации восстановлен
+    error: Ошибка восстановления клиента аутентификации
 queue:
   fetch:
-    error: Queue fetch failed
+    error: Ошибка загрузки очереди
   create:
-    success: Queue created
-    error: Queue create failed
+    success: Очередь создан
+    error: Ошибка создания очереди
   update:
-    success: Queue updated
-    error: Queue update failed
+    success: Очередь обновлён
+    error: Ошибка обновления очереди
   delete:
-    success: Queue deleted
-    error: Queue delete failed
+    success: Очередь удалён
+    error: Ошибка удаления очереди
   undelete:
-    success: Queue restored
-    error: Queue restore failed
+    success: Очередь восстановлен
+    error: Ошибка восстановления очереди
 gateway:
   fetch:
-    error: Route fetch failed
+    error: Ошибка загрузки маршрута
   create:
-    success: Route created
-    error: Route create failed
+    success: Маршрут создан
+    error: Ошибка создания маршрута
   update:
-    success: Route updated
-    error: Route update failed
+    success: Маршрут обновлён
+    error: Ошибка обновления маршрута
   filter:
     fetch:
-      error: Filter fetch failed
+      error: Фильтр fetch failed
     update:
       success: Фильтры updated
       error: Фильтры update failed
   delete:
-    success: Route deleted
-    error: Route delete failed
+    success: Маршрут удалён
+    error: Ошибка удаления маршрута
   undelete:
-    success: Route restored
-    error: Route restore failed
+    success: Маршрут восстановлен
+    error: Ошибка восстановления маршрута
   profiler:
     fetch:
-      error: Requests fetch failed
+      error: Ошибка загрузки запросов
     purge:
-      success: Requests purged
-      error: Requests purge failed
+      success: Запросы очищены
+      error: Ошибка очистки запросов
 workflow:
   fetch:
-    error: Workflow fetch failed
+    error: Процесс fetch failed
   trigger:
-    error: Trigger fetch failed
+    error: Ошибка загрузки триггеров
   create:
-    success: Workflow created
-    error: Workflow create failed
+    success: Процесс created
+    error: Процесс create failed
   update:
-    success: Workflow updated
-    error: Workflow update failed
+    success: Процесс updated
+    error: Процесс update failed
   delete:
-    success: Workflow deleted
-    error: Workflow delete failed
+    success: Процесс deleted
+    error: Процесс delete failed
   undelete:
-    success: Workflow restored
-    error: Workflow restore failed
+    success: Процесс restored
+    error: Процесс restore failed
 session:
   fetch:
-    error: Session fetch failed
+    error: Ошибка загрузки сессии
   trigger:
-    error: Trigger fetch failed
+    error: Ошибка загрузки триггеров сессии
   cancel:
-    success: Session canceled
-    error: Session cancel failed
+    success: Сессия сессия отменена
+    error: Ошибка отмены сессии сессии
 federation:
   fetch:
-    error: Node fetch failed
+    error: Ошибка загрузки узла
   create:
-    success: Node created
-    error: Node create failed
+    success: Узел создан
+    error: Ошибка создания узла
   update:
-    success: Node updated
-    error: Node update failed
+    success: Узел обновлён
+    error: Ошибка обновления узла
   delete:
-    success: Node deleted
-    error: Node delete failed
+    success: Узел удалён
+    error: Ошибка удаления узла
   undelete:
-    success: Node restored
-    error: Node restore failed
+    success: Узел восстановлен
+    error: Ошибка восстановления узла
   url:
-    error: Generated URL fetch failed
+    error: Ошибка загрузки сгенерированного URL
   email:
     success: Почтовый адрес sent
-    error: Failed to send email
+    error: Не удалось отправить письмо
   pair:
-    success: Node paired
-    error: Failed to pair node
+    success: Узел сопряжён
+    error: Не удалось сопрячь узел
   handshake:
-    success: Handshake complete paired
-    error: Handshake failed
+    success: Рукопожатие завершено
+    error: Ошибка рукопожатия
 sensitivityLevel:
   create:
-    success: Sensitivity level created
-    error: Sensitivity level create failed
+    success: Уровень чувствительности created
+    error: Уровень чувствительности create failed
   delete:
-    success: Sensitivity level deleted
-    error: Sensitivity level delete failed
+    success: Уровень чувствительности deleted
+    error: Уровень чувствительности delete failed
   fetch:
-    success: Sensitivity level fetched
-    error: Sensitivity level fetch failed
+    success: Уровень чувствительности fetched
+    error: Уровень чувствительности fetch failed
   undelete:
-    success: Sensitivity level restored
-    error: Sensitivity level restore failed
+    success: Уровень чувствительности restored
+    error: Уровень чувствительности restore failed
   update:
-    success: Sensitivity level updated
-    error: Sensitivity level update failed
+    success: Уровень чувствительности updated
+    error: Уровень чувствительности update failed
 settings:
   system:
     fetch:
       error: Системные настройки fetch failed
     auth:
-      success: Auth settings updated
-      error: Auth settings update failed
+      success: Настройки аутентификации обновлены
+      error: Ошибка обновления настроек аутентификации
     external:
-      success: External settings updated
-      error: External settings update failed
+      success: Настройки внешней аутентификации обновлены
+      error: Ошибка обновления настроек внешней аутентификации
     bgScreen:
       style:
-        success: Auth background styles updated
-        error: Auth background styles update failed
+        success: Стили фона входа обновлены
+        error: Ошибка обновления стилей фона входа
     smtpCheck:
-      success: SMTP configuration check  passed
-      error: SMTP configuration check failed
+      success: Проверка конфигурации SMTP пройдена
+      error: Проверка конфигурации SMTP не пройдена
     apigw:
-      success: Integration gateway settings saved
-      error: Integration gateway settings update failed
+      success: Настройки шлюза интеграции сохранены
+      error: Ошибка обновления настроек шлюза интеграции
   compose:
     fetch:
-      error: Compose settings fetch failed
+      error: Ошибка загрузки настроек Compose
     update:
-      success: Compose settings updated
-      error: Compose settings update failed
+      success: Настройки Compose обновлены
+      error: Ошибка обновления настроек Compose
   ui:
     fetch:
-      error: UI settings fetch failed
+      error: Ошибка загрузки настроек UI
     update:
-      success: UI settings updated
-      error: UI settings update failed
+      success: Настройки UI обновлены
+      error: Ошибка обновления настроек UI
   theming:
     fetch:
-      error: Theming settings fetch failed
+      error: Ошибка загрузки настроек темы
     update:
-      success: Theming settings updated
-      error: Theming settings update failed
+      success: Настройки темы обновлены
+      error: Ошибка обновления настроек темы
   navigation:
     fetch:
-      error: Navigation settings fetch failed
+      error: Ошибка загрузки настроек навигации
     update:
-      success: Navigation settings updated
-      error: Navigation settings update failed
+      success: Настройки навигации обновлены
+      error: Ошибка обновления настроек навигации
   location:
     fetch:
-      error: Location settings fetch failed
+      error: Ошибка загрузки настроек расположения
     update:
-      success: Location settings updated
-      error: Location settings update failed
+      success: Настройки расположения обновлены
+      error: Ошибка обновления настроек расположения
   code-snippet:
     fetch:
-      error: Code snippets fetch failed
+      error: Ошибка загрузки сниппетов кода
     update:
-      success: Code snippets updated, refresh the page to see the changes
-      error: Code snippets update failed
+      success: "Сниппеты кода обновлены, обновите страницу, чтобы увидеть изменения"
+      error: Ошибка обновления сниппетов кода
     delete:
-      success: Code snippet deleted, refresh the page to see the changes
-      error: Code snippet delete failed
+      success: "Сниппет кода удалён, обновите страницу, чтобы увидеть изменения"
+      error: Ошибка удаления сниппета кода
 
 permissions:
   fetch:
@@ -328,19 +328,19 @@ permissions:
     success: Права доступа cloned
     error: Права доступа clone failed
   role:
-    error: Failed to add role
+    error: Не удалось добавить роль
 connection:
   fetch:
-    error: Connection fetch failed
+    error: Ошибка загрузки подключения
   update:
-    success: Connection updated
-    error: Connection update failed
+    success: Подключение обновлено
+    error: Ошибка обновления подключения
   create:
-    success: Connection created
-    error: Connection create failed
+    success: Подключение создано
+    error: Ошибка создания подключения
   delete:
-    success: Connection deleted
-    error: Connection delete failed
+    success: Подключение удалено
+    error: Ошибка удаления подключения
   undelete:
-    success: Connection restored
-    error: Connection restore failed
+    success: Подключение восстановлено
+    error: Ошибка восстановления подключения

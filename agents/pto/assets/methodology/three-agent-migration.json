@@ -1,0 +1,737 @@
+{
+  "version": "three-agent-migration-draft-2026-10-29",
+  "status": "draft_not_active",
+  "sourceRegistryVersion": "INZH-RULES-2026.10-25.1",
+  "sourceRegistrySha256": "5e810cb5737e2ecf124b07b99156536ae76b79d731a72c0e419cafb17804a641",
+  "scope": "ОКН",
+  "sourceRuleCount": 36,
+  "roles": [
+    "reader",
+    "composer",
+    "reviewer"
+  ],
+  "technicalOwner": "program",
+  "noRuntimeChange": true,
+  "rules": [
+    {
+      "sourceRuleId": "COMMON-SOURCE-01",
+      "sourceTitle": "Каждый объём и цена имеют проверяемый источник",
+      "sourceTextSha256": "f0f31dd574aa80f3564d95fc7229397f2c94251c4303bd62f6797c90d77fd935",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "У каждой величины и операции сохранять проверяемое основание. Программа проверяет существование ссылки; проверяющий — её смысл и применимость.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "COMMON-MISSING-01",
+      "sourceTitle": "Не подставлять выдуманные значения вместо отсутствующих",
+      "sourceTextSha256": "e1ecd0c074dbc0405c6e732c29129e08f6db88c27c3c2429ff30b40234ea4326",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Неизвестное хранить как null с причиной и затронутыми строками. Ноль допустим только как явно подтверждённое значение.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "COMMON-MATH-01",
+      "sourceTitle": "Арифметику, округление и итоги выполняет расчётный код",
+      "sourceTextSha256": "19d32e56aaff0496d77c4c9f3862147cba3de8b5f176e80beca5a36089576f06",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "перенести в программу",
+      "targetOwners": [
+        "program"
+      ],
+      "targetRequirement": "Агенты выбирают формулу и основания. Программа проверяет входы, единицы, вычисления и округление; неподдержанную формулу не объявлять рассчитанной.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "COMMON-EXCEPTION-01",
+      "sourceTitle": "Инженер решает только исключения, блокирующие этап",
+      "sourceTextSha256": "29e6b809d480486ca899ab9ff76570659c9551353cd23e10b49842496ba839bd",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "уточнить область блокировки",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Вопрос относится к конкретной строке, группе строк или всему комплекту с указанной причиной. Техническую ошибку направлять разработчику, инженерный пробел — инженеру.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "COMMON-VERSION-01",
+      "sourceTitle": "Выпущенное КП сохраняет версии правил и снимок цен",
+      "sourceTextSha256": "3d26bb846a495ade984876f9ff818465acc0ffc6ecada9870a21105b75b4d8bb",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "разделить",
+      "targetOwners": [
+        "program"
+      ],
+      "targetRequirement": "Для черновой ВОР сохранять версии правил, оригиналов, справочников и ответов. Снимок коммерческих цен и выпуск КП остаются будущим контуром.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "COMMON-COVERAGE-01",
+      "sourceTitle": "Контролировать полноту обработки, а не только найденные строки",
+      "sourceTextSha256": "98dbb959364503df69836daaaf6a4223a8d1399c98f9441f02397403c9eba6c1",
+      "sourceStages": [
+        "intake",
+        "inventory",
+        "extraction",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Учитывать все файлы и страницы. Область одной части не подменяет область комплекта. Полноту доставки отличать от фактического инженерного чтения.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-01",
+      "sourceTitle": "Область и приоритет",
+      "sourceTextSha256": "07da1c786ec630da08b1129c8a40da35bf27a65d17f20be9bfd5bd13f270bbce",
+      "sourceStages": [
+        "inventory",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Сохранить область применения и приоритет действующей методики. СС и ЭОМ остаются отдельными направлениями.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-02",
+      "sourceTitle": "Опись и качество",
+      "sourceTextSha256": "36366990dc61b286d6a6baf86d49d57a1b9314a2a86f6abaf0aa153142a93e52",
+      "sourceStages": [
+        "inventory",
+        "validation"
+      ],
+      "decision": "объединить с чтением",
+      "targetOwners": [
+        "reader",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Техническую опись создаёт программа; типы, версии, дубли и читаемость по содержимому определяет читатель. Отдельный агент описи не требуется.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-03",
+      "sourceTitle": "Документы объекта ОКН",
+      "sourceTextSha256": "b42c2826a8b4eb9b63ecd3de0c8b30a669ef0b5646c55c1b377253625dc9e14b",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Документы ОКН сопоставлять по решаемому вопросу. Сохранить предмет охраны, исследования, РЗ, АР/КР/ИОС и организацию работ по применимости.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-04",
+      "sourceTitle": "Статус и ограничения",
+      "sourceTextSha256": "3ecdf8904a9ebf72afc0786fb4534b6ae3dc0a762ffcc5a591ea7b4ee68d787c",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Ограничения вмешательства сохранять со ссылками и областью действия. Наличие паспорта не заменяет отсутствующий предмет охраны.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-05",
+      "sourceTitle": "Нормативные ссылки",
+      "sourceTextSha256": "4097de52b8dd06a58b9f7825a0b1ea77a25bdf7b47aa48728db3a4f0fc3479f2",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Название нормативного документа не доказывает прочтение и применимость. Сохранять реквизиты, редакцию, пункт, текст и статус источника.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-06",
+      "sourceTitle": "Независимое чтение и сохранность фактов",
+      "sourceTextSha256": "b895326ffd9de9446c519fd5a7c4d326bfd1915be9ae2c8301e1ec2343341d90",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "заменить порядок проверки",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Заменить обязательные A/B → сверка → передача на читатель → составитель → проверяющий по оригиналам. Сохранить все источники, ограничения и обе стороны расхождения. Не усреднять размеры и не считать предварительные факты проверенными. Проектное количество хранить отдельно; сверять после собственного расчёта. Это явное изменение механизма контроля, качество которого проверяется на реальном объекте.",
+      "engineeringMeaning": "requires_explicit_control_change",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-07",
+      "sourceTitle": "Размеры и масштаб",
+      "sourceTextSha256": "9e6e14a0e0e3d48e1cc5ef1b0673c32039d4dfdc1ec1361fdd9eb596dfab83e7",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Сохранить правила размеров, размерных цепей, масштаба, единиц и нечитаемых областей; не вводить новые допущения.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-08",
+      "sourceTitle": "Геометрия поверхностей",
+      "sourceTextSha256": "18b44f55a4940b74e230b6b8ae600f97a2d2bb4068dbfce923d56d84ce736178",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Сохранить геометрию поверхностей, вычеты и границы обработки. Проверять исходные параметры и формулы программно.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-09",
+      "sourceTitle": "Фасады и профили",
+      "sourceTextSha256": "88cccb1a3f23040de14d641a4c4ba8b9ff080301aaebe38d4f6284e0f72c5fe0",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Сохранить расчёт фасадов, профилей и декора с подтверждёнными сечениями и границами работ.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-10",
+      "sourceTitle": "Объёмы и расход материалов",
+      "sourceTextSha256": "44768ad9a471e220552f1b846369a036b3a4b034bc0db8bac88ae7720977ae4b",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Отдельно учитывать объём работ и расход материалов. Норма расхода требует подтверждённого технического основания; отсутствие нормы не отменяет подтверждённую геометрию работы.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-11",
+      "sourceTitle": "Замечания PD-001–PD-006",
+      "sourceTextSha256": "d828bebf2afd6263c993c6a96168bcfdc2818248c41ac9c15f5e2076ae981ad2",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Сохранить PD-001–PD-006, источники замечаний, затронутые операции и вопросы; классификация замечания не подтверждает объём.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-12",
+      "sourceTitle": "Замечания PD-007–PD-012",
+      "sourceTextSha256": "53952728b3640961c5687d623a418be36483bf810429ab8f042a8400a7e1ec44",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Сохранить PD-007–PD-012 и применимость замечаний. Не превращать информационное замечание в универсальную блокировку.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-13",
+      "sourceTitle": "Виды и разделы работ",
+      "sourceTextSha256": "9aff47a50449876d3cdafc8bee0774222e9256a8e545f96da7825690e10cc6ea",
+      "sourceStages": [
+        "quantities",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Сохранить conservationKind и workZone отдельно от раздела работ/прайса. Неизвестные вид и зону сопровождать причиной; ремонт и реставрацию не смешивать.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-14",
+      "sourceTitle": "Полнота ВОР",
+      "sourceTextSha256": "b8a22894f55f385dc8dfa3911b6f4373fd67f6516c40d48a473ab0aee0680625",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "quantities",
+        "validation"
+      ],
+      "decision": "адаптировать роли",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Перечни применимых листов АР/КР/ИОС и атрибуты строки сохранить. Обязанности чтений A/B распределить между читателем и итоговым проверяющим. Перечень не доказывает наличие работы.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-15",
+      "sourceTitle": "Сопутствующие операции",
+      "sourceTextSha256": "bc18c15873296717406b152598a128b475ddc67b303da379c4864569a0a8218e",
+      "sourceStages": [
+        "quantities",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "composer",
+        "reviewer"
+      ],
+      "targetRequirement": "Сопутствующие и временные операции включать по документированному основанию. Назначать владельца проходок/восстановления; не дублировать полную норму.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-16",
+      "sourceTitle": "Сверка объёмов",
+      "sourceTextSha256": "6f3240229d85080979864a1fc33aaed4e0ce914d0fc8f7cab46529523820b016",
+      "sourceStages": [
+        "quantities",
+        "validation"
+      ],
+      "decision": "сохранить и перенести арифметику",
+      "targetOwners": [
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Сначала собственный расчёт, затем сравнение с проектной ВОР. База процента — проектное количество. Пороги 5% и 15% и особые случаи нуля сохранить. Цвет сравнения не снимает инженерных ограничений.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-17",
+      "sourceTitle": "Частичный результат",
+      "sourceTextSha256": "f50b27bd2d486f4c9df97c773c9cb6bc8f39b783d89e86becbbb6275e525a7ba",
+      "sourceStages": [
+        "quantities",
+        "validation"
+      ],
+      "decision": "уточнить область блокировки",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Нехватка данных блокирует зависимые строки. Структурная ошибка останавливает текущую операцию обработки и сохраняет доступ к ранее проверенному результату. Непроверенную строку не повышать до подтверждённой ради выгрузки.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-18",
+      "sourceTitle": "Рабочий справочник и интернет",
+      "sourceTextSha256": "06d5a44478bb8ae716f687a6c0fc94f961a075396fb9a2b42634d1700beb93b6",
+      "sourceStages": [
+        "quantities",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Справочник и сохранённые источники использовать до поиска. Общие сведения из интернета проверять отдельно; геометрию объекта не брать из внешних общих данных. Пополнение справочника не является условием выдачи ВОР.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-19",
+      "sourceTitle": "Состав прайсов",
+      "sourceTextSha256": "2e83eac10399c13437bdb8c187563869259e9731c76b051aa64ee619b8e2a530",
+      "sourceStages": [
+        "pricing",
+        "quantities",
+        "validation"
+      ],
+      "decision": "разделить",
+      "targetOwners": [
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "В текущем маршруте сохранить работу с фактически загруженным справочником и его единицами. Коммерческие прайсы и поиск цен отложить; историческое число позиций не использовать как ограничение.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-20",
+      "sourceTitle": "Коммерческие цены",
+      "sourceTextSha256": "ba105f60f6a9dd480200ed792b4081a2c79223c64c27338b54dfed66f2535f60",
+      "sourceStages": [
+        "pricing",
+        "quantities",
+        "validation"
+      ],
+      "decision": "отложить до КП",
+      "targetOwners": [],
+      "targetRequirement": "Сохранить коммерческую политику в архиве правил; не передавать подбор цены агентам текущей ВОР.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-21",
+      "sourceTitle": "Внешние коммерческие предложения",
+      "sourceTextSha256": "c3be794eb3c29d2b4e6b6477118bcb79cc22aae2d13fd216885a037639e66cce",
+      "sourceStages": [
+        "pricing",
+        "quantities",
+        "validation"
+      ],
+      "decision": "отложить до КП",
+      "targetOwners": [],
+      "targetRequirement": "Внешние коммерческие предложения, НДС и условия поставки не требуются для расчёта геометрии. Технические данные изготовителя по материалам остаются в правиле расхода.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-22",
+      "sourceTitle": "Два контура стоимости",
+      "sourceTextSha256": "290894244ebf2345e6cd44d3807b5e6026caaeca40dd2280b278660eefba5480",
+      "sourceStages": [
+        "pricing",
+        "quantities",
+        "validation"
+      ],
+      "decision": "отложить до КП и ЛСР",
+      "targetOwners": [],
+      "targetRequirement": "Не смешивать коммерческую цену и нормативную стоимость. Техническую применимость норм продолжает проверять правило нормативных ссылок.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-23",
+      "sourceTitle": "Параметры КП",
+      "sourceTextSha256": "af282257d5b69d2c505eb9f4ade9dcc8d4ca92dbaf7b3b2e64cb02060299dc42",
+      "sourceStages": [
+        "estimation",
+        "validation"
+      ],
+      "decision": "отложить до КП",
+      "targetOwners": [],
+      "targetRequirement": "НДС, транспорт и накладные сохранить без изменения; в текущую ВОР денежные параметры не включать.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-24",
+      "sourceTitle": "Нормативная ЛСР",
+      "sourceTextSha256": "8c97c6469b01a649658154d859a2fed7ba7493513e09953f6c2de577117235e1",
+      "sourceStages": [
+        "estimation",
+        "validation"
+      ],
+      "decision": "отложить до отдельной ЛСР",
+      "targetOwners": [],
+      "targetRequirement": "Нормативную ЛСР и индексы сохранить для отдельного маршрута; отсутствие индекса не блокирует объёмы ВОР.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-25",
+      "sourceTitle": "Проверка SOL 3",
+      "sourceTextSha256": "2fa06d2ab063287823b9311c6e3221d19f24e8594c526f704ba210686dc23cd8",
+      "sourceStages": [
+        "validation"
+      ],
+      "decision": "адаптировать роли",
+      "targetOwners": [
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Итоговый проверяющий сверяет строки и покрытие с оригиналами, включая страницы без найденных работ. Возвращает конкретные замечания и статусы. Денежные проверки отложены; инженерная проверка не заменяется формальной проверкой JSON.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-26",
+      "sourceTitle": "Листы Excel и передача",
+      "sourceTextSha256": "66d994e3425cc56cb730c4da3b430a754a52299f3213f7f63cf71d5e37a8412a",
+      "sourceStages": [
+        "handoff",
+        "quotation",
+        "validation"
+      ],
+      "decision": "разделить",
+      "targetOwners": [
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Для анализа сохранить листы ВОР, Спецификация, Расчёты, Сверка объёмов, Замечания_ПД, Нормативные ссылки, Вопросы. Форматы коммерческого КП отложить. Внутренняя передача выполняется программно.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-27",
+      "sourceTitle": "Готовность к расцениванию",
+      "sourceTextSha256": "e5426e5d707c5a6e2741e6b40aa6fd65506f1b9338c31f59377f1b5d775abaa8",
+      "sourceStages": [
+        "handoff",
+        "quotation",
+        "validation"
+      ],
+      "decision": "разделить",
+      "targetOwners": [
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Черновик с пробелами доступен. Передавать в расценивание только подтверждённые строки с формулами; принятие проектного количества вместо собственного требует явного решения инженера.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-28",
+      "sourceTitle": "Производство и снабжение",
+      "sourceTextSha256": "3654131fff13738c87d92685b9aeb2f5385d642eccba1ce1429d468e4757a845",
+      "sourceStages": [
+        "quotation"
+      ],
+      "decision": "отложить до производства",
+      "targetOwners": [],
+      "targetRequirement": "Техкарты, графики, снабжение и закупки сохранить как будущие функции; они не выполняются текущими тремя агентами.",
+      "engineeringMeaning": "preserve",
+      "activation": "deferred"
+    },
+    {
+      "sourceRuleId": "OKN-R4-29",
+      "sourceTitle": "Границы результата",
+      "sourceTextSha256": "99f007794127f293917164510188ec981db55f398f204ab6fbeb612690c86bde",
+      "sourceStages": [
+        "inventory",
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "quantities",
+        "pricing",
+        "estimation",
+        "validation",
+        "quotation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "reader",
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Сохранить границы результата, версии и доказательства. Старые оплаченные ответы не переписывать под новую методику; перенос хранит происхождение и новую оценку отдельно.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    },
+    {
+      "sourceRuleId": "OKN-R4-30",
+      "sourceTitle": "Дополнительные геометрические формулы",
+      "sourceTextSha256": "f0d519050efeca4c3370a008107563c12c74643b782ad268a9ea54b99e9aa256",
+      "sourceStages": [
+        "engineering",
+        "reconciliation",
+        "handoff",
+        "validation"
+      ],
+      "decision": "сохранить",
+      "targetOwners": [
+        "composer",
+        "reviewer",
+        "program"
+      ],
+      "targetRequirement": "Подтверждённые размеры обязательны для дополнительных формул. Неподдерживаемое выражение остаётся вопросом; расчёт и точность проверяет программа.",
+      "engineeringMeaning": "preserve",
+      "activation": "draft_only"
+    }
+  ]
+}

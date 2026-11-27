@@ -2,16 +2,16 @@ label:
   back: Назад
   all: Все
   privacy_request:
-    single: Privacy Request
-    plural: Privacy Requests
+    single: Запрос на защиту данных
+    plural: Запросы на защиту данных
   sensitive_module:
-    single: Sensitive Module
+    single: Модуль с чувствительными данными
     plural: Sensitive Модули
 
 resourceList:
   loading: Загрузка...
-  noItems: No items
-  notFound: Not found
+  noItems: Нет записей
+  notFound: Не найдено
   search:
     placeholder: Поиск
   pagination:
@@ -29,5 +29,5 @@ themes:
 
 extendSession:
   labels:
-    extend: Extend Session
-    warning: You will be logged out in {{ countdownTime }} seconds
+    extend: Продлить сеанс
+    warning: You will be logged out in {{ countdownTime }} секунд

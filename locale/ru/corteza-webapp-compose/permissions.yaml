@@ -1,5 +1,5 @@
 ui:
-  save: Сохранить changes
+  save: Сохранить изменения
   cancel: Отменить
   set-for: Установить права доступа для {{target}}
   loading: Загрузка прав доступа
@@ -8,7 +8,7 @@ ui:
   notification:
     save:
       success: Права доступа saved
-      failed: Failed to save permissions
+      failed: Не удалось сохранить права доступа
 
   edit:
     title: Изменить права доступа
@@ -17,7 +17,7 @@ ui:
 
   evaluate:
     title: Вычислить права доступа
-    description: Evaluate applied permissions
+    description: Оценить применённые права
 
   add:
     label: Добавить
@@ -32,8 +32,8 @@ ui:
 
   tooltip:
     unknown-context:
-      user: Can not evaluate permission for a user with contextual role on a non-specific resource
-      role: Can not evaluate permission for contextual role on a non-specific resource
+      user: Невозможно оценить право для пользователя с контекстной ролью на неспецифичном ресурсе
+      role: Невозможно оценить право для контекстной роли на неспецифичном ресурсе
 
   access:
     allow: Разрешено
@@ -44,33 +44,33 @@ resources:
   compose:
     namespace:
       all: все пространства
-      specific: namespace "{{target}}"
+      specific: "пространство «{{target}}»"
       tooltip: Пространство permissions
       operations:
         read:
           description: ""
-          specific: Read namespace "{{target}}"
-          title: Read any namespace
+          specific: "Читать пространство «{{target}}»"
+          title: Читать любое пространство
         update:
           description: ""
-          specific: Update namespace "{{target}}"
-          title: Update any namespace
+          specific: "Обновить пространство «{{target}}»"
+          title: Обновить любое пространство
         delete:
           description: ""
           specific: Удалить namespace "{{target}}"
           title: Удалить any namespace
         manage:
-          description: Allow access to namespace's admin pages
-          specific: Manage namespace "{{target}}"
-          title: Manage any namespace
+          description: Доступ к административным страницам пространства
+          specific: "Управлять пространством «{{target}}»"
+          title: Управлять любым пространством
         export:
           description: ""
           specific: Экспорт namespace "{{target}}"
           title: Экспорт any namespace
         module.create:
           description: ""
-          specific: Create modules under namespace "{{target}}"
-          title: Create modules under any namespace
+          specific: "Создавать модули в пространстве «{{target}}»"
+          title: Создавать модули в любом пространстве
         modules.export:
           description: ""
           specific: Экспорт modules in namespace "{{target}}"
@@ -81,8 +81,8 @@ resources:
           title: Список and search modules under any namespace
         page.create:
           description: ""
-          specific: Create pages under namespace "{{target}}"
-          title: Create pages under any namespace
+          specific: "Создавать страницы в пространстве «{{target}}»"
+          title: Создавать страницы в любом пространстве
         pages.search:
           description: ""
           specific: Список and search pages under namespace "{{target}}"
@@ -93,8 +93,8 @@ resources:
           title: Экспорт pages in any namespace
         chart.create:
           description: ""
-          specific: Create charts under namespace "{{target}}"
-          title: Create charts under any namespace
+          specific: "Создавать диаграммы в пространстве «{{target}}»"
+          title: Создавать диаграммы в любом пространстве
         charts.search:
           description: ""
           specific: Список and search charts under namespace "{{target}}"
@@ -105,152 +105,152 @@ resources:
           title: Экспорт charts in any namespace
 
     chart:
-      all: all charts
-      specific: chart "{{target}}"
+      all: все диаграммы
+      specific: "диаграмма «{{target}}»"
       tooltip: Диаграмма permissions
       operations:
         delete:
-          description: 'Default: deny'
-          specific: Удалить chart "{{target}}"
-          title: Удалить any chart
+          description: 'По умолчанию: запрещено'
+          specific: "Удалить диаграмму «{{target}}»"
+          title: Удалить любую диаграмму
         read:
-          description: 'Default: deny'
-          specific: Read chart "{{target}}"
-          title: Read any chart
+          description: 'По умолчанию: запрещено'
+          specific: "Читать диаграмму «{{target}}»"
+          title: Читать любую диаграмму
         update:
-          description: 'Default: deny'
-          specific: Update chart "{{target}}"
-          title: Update any chart
+          description: 'По умолчанию: запрещено'
+          specific: "Обновить диаграмму «{{target}}»"
+          title: Обновить любую диаграмму
 
     module:
-      all: all modules
-      specific: module "{{target}}"
+      all: все модули
+      specific: "модуль «{{target}}»"
       tooltip: Права доступа к модулю
       operations:
         delete:
-          description: 'Default: deny'
-          specific: Удалить module "{{target}}"
-          title: Удалить any module
+          description: 'По умолчанию: запрещено'
+          specific: "Удалить модуль «{{target}}»"
+          title: Удалить любой модуль
         read:
-          description: 'Default: deny'
-          specific: Read module "{{target}}"
-          title: Read any module
+          description: 'По умолчанию: запрещено'
+          specific: "Читать модуль «{{target}}»"
+          title: Читать любой модуль
         record.create:
-          description: 'Default: deny'
-          specific: Create record of module "{{target}}"
-          title: Create record of any module
+          description: 'По умолчанию: запрещено'
+          specific: "Создать запись модуля «{{target}}»"
+          title: Создать запись любого модуля
         records.search:
-          description: 'Default: deny'
+          description: 'По умолчанию: запрещено'
           specific: Список and search records of module "{{target}}"
           title: Список and search records of any module
         update:
-          description: 'Default: deny'
-          specific: Update module "{{target}}"
-          title: Update any module
+          description: 'По умолчанию: запрещено'
+          specific: "Обновить модуль «{{target}}»"
+          title: Обновить любой модуль
         'owned-record.create':
-          description: 'Default: deny'
-          specific: Manage owner when creating record for module "{{target}}"
-          title: Manage owner when creating record for any module
-          all-specific: Manage owner when creating record for module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: Manage owner when creating запись для модуля "{{target}}"
+          title: Управлять владельцем при создании записи любого модуля
+          all-specific: Manage owner when creating запись для модуля "{{ target }}"
 
     module-field:
-      all: all module fields
-      specific: field "{{target}}"
-      all-specific: all module fields of module "{{ target }}"
-      tooltip: Module field permissions
+      all: все поля модулей
+      specific: "поле «{{target}}»"
+      all-specific: "все поля модуля «{{ target }}»"
+      tooltip: Права доступа к полям модулей
       operations:
         record.value.read:
-          description: 'Default: deny'
-          specific: 'Read "{{target}}" record fields '
-          title: Read record fields of any module
-          all-specific: Read record fields of module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: 'Читать значения полей записей «{{target}}»'
+          title: Читать значения полей записей любого модуля
+          all-specific: "Читать значения полей записей модуля «{{ target }}»"
         record.value.update:
-          description: 'Default: deny'
-          specific: 'Update "{{target}}" record field values'
-          title: Update record field values of any module
-          all-specific: Update record field values of module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: 'Обновлять значения полей записей «{{target}}»'
+          title: Обновлять значения полей записей любого модуля
+          all-specific: "Обновлять значения полей записей модуля «{{ target }}»"
 
     page:
-      all: all pages
-      specific: page "{{target}}"
-      tooltip: Page permissions
+      all: все страницы
+      specific: "страница «{{target}}»"
+      tooltip: Права доступа к страницам
       operations:
         delete:
-          description: 'Default: deny'
-          specific: Удалить page "{{target}}"
-          title: Удалить any page
+          description: 'По умолчанию: запрещено'
+          specific: "Удалить страницу «{{target}}»"
+          title: Удалить любую страницу
         read:
-          description: 'Default: deny'
-          specific: Read page "{{target}}"
-          title: Read any page
+          description: 'По умолчанию: запрещено'
+          specific: "Читать страницу «{{target}}»"
+          title: Читать любую страницу
         update:
-          description: 'Default: deny'
-          specific: Update page "{{target}}"
-          title: Update any page
+          description: 'По умолчанию: запрещено'
+          specific: "Обновить страницу «{{target}}»"
+          title: Обновить любую страницу
         page-layout.create:
-          description: 'Default: deny'
-          specific: Create page layouts for page "{{target}}"
-          title: Create page layout
+          description: 'По умолчанию: запрещено'
+          specific: "Создавать раскладки для страницы «{{target}}»"
+          title: Создавать раскладки страниц
         page-layouts.search:
-          description: 'Default: deny'
+          description: 'По умолчанию: запрещено'
           specific: Список page layouts for page "{{target}}"
           title: Список page layout
 
     page-layout:
-      all: all page layouts
-      specific: page layout "{{target}}"
-      tooltip: Page layout permissions
-      all-specific: all page layouts of page "{{ target }}"
+      all: все раскладки страниц
+      specific: "раскладка страницы «{{target}}»"
+      tooltip: Права доступа к раскладкам страниц
+      all-specific: "все раскладки страницы «{{ target }}»"
       operations:
         read:
-          description: 'Default: deny'
-          specific: Read page layout "{{target}}"
-          title: Read any page layout
-          all-specific: Read page layouts of page "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: "Читать раскладку страницы «{{target}}»"
+          title: Читать любую раскладку страницы
+          all-specific: "Читать раскладки страницы «{{ target }}»"
         update:
-          description: 'Default: deny'
-          specific: Update page layout "{{target}}"
-          title: Update any page layout
-          all-specific: Update page layouts of page "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: "Обновить раскладку страницы «{{target}}»"
+          title: Обновить любую раскладку страницы
+          all-specific: "Обновлять раскладки страницы «{{ target }}»"
         delete:
-          description: 'Default: deny'
-          specific: Удалить page layout "{{target}}"
-          title: Удалить any page layout
+          description: 'По умолчанию: запрещено'
+          specific: "Удалить раскладку страницы «{{target}}»"
+          title: Удалить любую раскладку страницы
           all-specific: Удалить page layouts of page "{{ target }}"
 
     record:
-      all: all records
-      specific: record "{{target}}"
-      all-specific: all records of module "{{ target }}"
-      tooltip: Record permissions
+      all: все записи
+      specific: "запись «{{target}}»"
+      all-specific: "все записи модуля «{{ target }}»"
+      tooltip: Права доступа к записи
       operations:
         delete:
-          description: 'Default: deny'
-          specific: Удалить record "{{target}}"
-          title: Удалить records of any module
+          description: 'По умолчанию: запрещено'
+          specific: "Удалить запись «{{target}}»"
+          title: Удалить записи любого модуля
           all-specific: Удалить records of module "{{ target }}"
         undelete:
           description: 'Default: deny'
-          specific: Restore record "{{target}}"
-          title: Restore records of any module
-          all-specific: Restore records of module "{{ target }}"
+          specific: "Восстановить запись «{{target}}»"
+          title: Восстанавливать записи любого модуля
+          all-specific: "Восстанавливать записи модуля «{{ target }}»"
         read:
-          description: 'Default: deny'
-          specific: Read record "{{target}}"
-          title: Read records of any module
-          all-specific: Read records of module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: "Читать запись «{{target}}»"
+          title: Читать записи любого модуля
+          all-specific: "Читать записи модуля «{{ target }}»"
         update:
-          description: 'Default: deny'
-          specific: Update record "{{target}}"
-          title: Update records of any module
-          all-specific: Update records of module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: "Обновить запись «{{target}}»"
+          title: Обновить записи любого модуля
+          all-specific: "Обновлять записи модуля «{{ target }}»"
         'owner.manage':
-          description: 'Default: deny'
-          specific: Manage owner of record "{{target}}"
-          title: Manage record owners of any module
-          all-specific: Manage record owners of module "{{ target }}"
+          description: 'По умолчанию: запрещено'
+          specific: "Управлять владельцем записи «{{target}}»"
+          title: Управлять владельцами записей любого модуля
+          all-specific: "Управлять владельцами записей модуля «{{ target }}»"
         'revisions.search':
-          description: 'Default: deny'
-          specific: Access revisions of record "{{target}}"
-          title: Access record revisions
-          all-specific: Access record revisions
+          description: 'По умолчанию: запрещено'
+          specific: "Доступ к ревизиям записи «{{target}}»"
+          title: Доступ к ревизиям записей
+          all-specific: Доступ к ревизиям записей

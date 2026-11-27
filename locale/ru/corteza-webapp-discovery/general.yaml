@@ -1,5 +1,5 @@
-federated: Federated
-no-values: No values
+federated: Федеративные
+no-values: Нет значений
 label:
   all: Все
 resourceList:
@@ -12,8 +12,8 @@ themes:
 
 extendSession:
   labels:
-    extend: Extend Session
-    warning: You will be logged out in {{ countdownTime }} seconds
+    extend: Продлить сеанс
+    warning: You will be logged out in {{ countdownTime }} секунд
 
 recordID: ID записи
 createdBy: Создано By

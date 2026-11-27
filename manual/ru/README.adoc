@@ -1,0 +1,46 @@
+Документация Lowcode — техническая и пользовательская
+=======================================================
+
+Исходники (большей частью) для сайта http://docs.lowcode.org[docs.lowcode.org].
+
+== Авторство
+
+Документация написана в формате https://asciidoctor.org/docs/what-is-asciidoc/[AsciiDoc] и обрабатывается с помощью https://asciidoctor.org/[AsciiDoctor].
+
+Перед началом работы убедитесь, что вы знакомы с https://asciidoctor.org/docs/asciidoc-writers-guide/[синтаксисом и правилами форматирования] формата AsciiDoc.
+
+.https://asciidoctor.org/docs/asciidoc-recommended-practices/[Правила]:
+* Одно предложение на строку.
+* Заголовки разделов в стиле Atx.
+
+_и другие рекомендованные практики с указанной страницы_
+
+=== Структура
+
+Документация разделена на 6 основных глав:
+
+ * обзор
+ * релизы
+ * руководство пользователя
+ * расширение
+ * руководство администратора
+ * разработчику
+ * управление системой
+
+=== Сборка файлов напрямую
+
+[source,shell]
+----
+docker run -u $(id -u) -v $PWD:/antora:Z --rm -t antora/antora --cache-dir=./.cache/antora --stacktrace antora-playbook.yml
+----
+
+=== Сборка Docker-образа
+
+[source,shell]
+----
+make image
+----
+
+=== Сделать
+
+* Применить стандартный пайплайн сборки Lowcode

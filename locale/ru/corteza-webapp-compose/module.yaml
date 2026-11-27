@@ -1,16 +1,16 @@
 allRecords:
   create:
-    title: Create record for module "{{name}}"
+    title: Создать запись для модуля "{{name}}"
   edit:
-    title: Изменить record for module "{{name}}"
+    title: Изменить запись для модуля "{{name}}"
   label: Все записи
   list:
     title: Все записи модуля "{{name}}"
   columns:
     title: Управление колонками
-    description: The columns picked won't be saved after you refresh the page
+    description: Выбранные колонки не сохранятся после обновления страницы
   tooltip:
-    configureColumns: Selecting a large number of fields or displaying record/user fields will impact performance
+    configureColumns: Выбор большого числа полей или показ полей записи/пользователя влияет на производительность
   view:
     title: Просмотр записи модуля "{{name}}"
 block:
@@ -33,46 +33,72 @@ edit:
   federationSettings:
     downstream:
       allFields: Все поля
-      description: 'Match federated fields with existing ones:'
-      title: Map
+      description: 'Сопоставьте федеративные поля с существующими:'
+      title: Сопоставление
     error:
       fetch:
-        data: Error fetching server data
-        exposed: Error fetching exposed module info
-        shared: Error fetching shared module info
-        mmap: Error fetching module mapping info
-        node: Error fetching nodes info
+        data: Ошибка загрузки данных с сервера
+        exposed: Ошибка загрузки информации об экспортируемом модуле
+        shared: Ошибка загрузки информации о совместном модуле
+        mmap: Ошибка загрузки сопоставления модулей
+        node: Ошибка загрузки информации об узлах
       persist:
-        exposed: Error persisting exposed module info
-        shared: Error persisting shared module info
-        mmap: Error persisting module mapping info
+        exposed: Ошибка сохранения информации об экспортируемом модуле
+        shared: Ошибка сохранения информации о совместном модуле
+        mmap: Ошибка сохранения сопоставления модулей
     general:
-      receive: Receive new records from another organization (downstream)
-      send: Send new records to the federated network (upstream)
+      receive: Получать новые записи от другой организации (downstream)
+      send: Отправлять новые записи в федеративную сеть (upstream)
       title: Основные
-    noNodes: No federated servers available
-    noPermission: No permission to manage exposed module
-    pickModule: Pick a federated module
-    pickModuleField: Pick a module field
-    pickServer: Pick a federated server
-    specificTitle: Federation Settings ({{handle}})
-    title: Federation Settings
+    noNodes: Нет доступных федеративных серверов
+    noPermission: Нет прав на управление экспортируемым модулем
+    pickModule: Выберите federated module
+    pickModuleField: Выберите модуль field
+    pickServer: Выберите federated server
+    specificTitle: Federation Настройки ({{handle}})
+    title: Federation Настройки
     upstream:
-      copyFrom: Copy settings from
+      copyFrom: Скопировать настройки из
       allFields: Все поля
-      description: Select the fields you want to share with the selected network
-      title: Expose
+      description: "Выберите поля, которыми хотите поделиться с выбранной сетью"
+      title: Экспорт
   discoverySettings:
-    title: Discovery settings
-    public: Public
-    private: Private
-    protected: Protected
+    title: Настройки поиска
+    public: Публичный
+    private: Приватный
+    protected: Защищённый
+  anomalySettings:
+    title: Поиск аномалий
+    description: Выберите поля модуля, которые должен отслеживать сканер аномалий.
+    noNumericFields: В этом модуле нет полей для отслеживания.
+    field: Поле
+    enabled: Отслеживать
+    detector: Детектор
+    threshold: Порог
+    min: Мин
+    max: Макс
+    noThreshold: Без порога — флагуется любое новое значение
+    detectorZscore: Z-score
+    detectorEwma: EWMA (самоадаптирующийся)
+    detectorCusum: CUSUM (дрейф)
+    detectorMad: MAD (робастный)
+    detectorRange: Диапазон (мин/макс)
+    detectorRareCategory: Редкое значение
+    detectorNewCategory: Новое значение
+    hint:
+      zscore: Сколько стандартных отклонений от среднего считать аномалией.
+      ewma: Как z-score, но среднее подстраивается со временем и забывает старые выбросы.
+      cusum: Сколько накопленного отклонения (устойчивого дрейфа) вызывает срабатывание.
+      mad: Как z-score, но устойчив к уже встречавшимся выбросам в этом поле.
+      range: Значения вне этого диапазона считаются аномалией.
+      rare_category: Значения, встречающиеся реже этой доли записей (например 0.01 = 1%), считаются аномалией.
+      new_category: Любое значение, которого раньше не было, считается аномалией.
   fieldPermissions: Поле прав доступа
   manageRecordFields: Управление полями
   moduleFieldSettings: Настройки полей
   moduleInfo: Информация о модуле
   newField: Добавить новое поле
-  recordPermissions: Record permissions
+  recordPermissions: Права доступа к записи
   reorderFields: Изменить порядок полей
   specificFieldSettings: Настройки поля ({{name}})
   steps:
@@ -82,46 +108,50 @@ edit:
   isDatasource: 'Статичный источник данных'
   type:
     basic: Базовый
-    datasource: Внешняя ссылка на БД
-    dataframe: Датафрейм
-
+    datasource: Агрегат
+    dbref: Ссылка на БД
+    connector: Коннектор
   label:
     type: Тип модуля
     required: '*'
     multi: 1..nn
 
   tooltip:
-    attributes: Select if the field can hold multiple values, if it's required field or if contains sensitive data
-    name: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dashes. Must end with letter or number.
-    private: Sensitive data
+    attributes: "Выберите, может ли поле содержать несколько значений, является ли обязательным или содержит чувствительные данные"
+    name: "Не менее 2 символов. Только буквы, цифры, подчёркивания и дефисы. Должен заканчиваться буквой или цифрой."
+    private: Чувствительные данные
     required: Обязательное поле
     multi: Множественное значение
-    title: The name displayed in form input / data lists
+    title: Имя отображаемое в списках и в формах
 
   issues:
     label: Проблемы ({{count}})
 
   schemaAlterations:
     title: Изменение схемы
-    resolve: Resolve
+    resolve: Решить
     resolveAuto: Решить автоматически
-    resolved: Resolved
-    dismiss: Dismiss
-    waitingFor: 'Ужидаем {{id}}'
-    noAlterations: No schema alterations need to be resolved
+    resolved: Разрешено
+    dismiss: Отклонить
+    waitingFor: 'Ожидаем {{id}}'
+    noAlterations: "Нет изменений схемы, требующих разрешения"
     columns:
-      alteration: Alteration
-      change: Change
-      status: Status
+      alteration: Изменения
+      change: Изменить
+      status: Статус
     params:
       attribute:
-        add: Добавить колонку {{ident}} encoded as {{storeType}} of type {{attrType}}
-        delete: Удалить column {{ident}} encoded as {{storeType}}
-        reType: Changing type of column {{ident}} to {{toType}}
-        reEncode: Changing encoding of column {{ident}} to {{toType}}
+        add: Добавить колонку {{ident}} кодируемую как {{storeType}} of type {{attrType}}
+        delete: Удалить column {{ident}} кодируемую как {{storeType}}
+        reType: Изменить тип колонки {{ident}} на {{toType}}
+        reEncode: Изменить кодировку колонки {{ident}} на {{toType}}
       model:
-        add: Добавить schema for model {{ident}}
-        delete: Удалить schema for model {{ident}}
+        add: Добавить схему для модуля {{ident}}
+        delete: Удалить схему для модуля {{ident}}
+      index:
+        add: Добавить индекс {{ident}} по ({{fields}})
+        addUnique: Добавить уникальный индекс {{ident}} по ({{fields}})
+        delete: Удалить индекс {{ident}}
 
   config:
     dal:
@@ -129,18 +159,28 @@ edit:
       connection:
         label: Соединение с БД
         placeholder: Выбрать соединение
-        description: Changing the connection will reset the sensitivity level configuration on the module and fields, if the sensitivity level is incompatible with the new connection
+        description: "Смена подключения сбросит настройки уровней чувствительности модуля и полей, если уровень несовместим с новым подключением"
       ident:
         label: Коллекция или имя БД
         placeholder: compose_record
         description: "Имя of the database table or collection where records can be accessed and stored. Supports partitioning placeholders: {{module}} for module handle and {{namespace}} for namespace handle"
 
       connections:
-        fetch-failed: Could not fetch available connections
+        fetch-failed: Не удалось загрузить доступные подключения
 
+      indexes:
+        label: Индексы
+        description: Ускоряет фильтрацию, сортировку и группировку по указанным полям — стоит добавлять для полей, которые часто участвуют в графиках, фильтрах или списках записей модуля с большим количеством строк. Применяется как любое другое изменение схемы — через ревью ниже после сохранения.
+        fieldsPlaceholder: Выберите поле(-я)
+        unique: Уникальный
+        remove: Удалить индекс
+        add: Добавить индекс
+        suggestions:
+          label: 'Предложено на основе того, как эти поля используются в графиках модуля:'
+          buttonTitle: Используется как измерение или поле сравнения периодов в {{count}} график(ах) в этом пространстве
 
       module-fields:
-        label: Module field mapping and encoding
+        label: Соответствие полей колонкам БД
         description: |
           Configure how record fields are stored and read from the database.
           Default behaviour is to encode values into JSON and store them in a single field.
@@ -148,7 +188,7 @@ edit:
           or use an Alias and store the value directly in the column.
 
       system-fields:
-        label: System field mapping and encoding
+        label: Соответвие системных полей колонкам БД
         description: |
           System fields are used to store metadata about the record.
           Configure to skip or store them into a column with the same name (Колонка),
@@ -162,56 +202,61 @@ edit:
 
 
       encoding-strategy:
-        unavailable: unavailable
+        unavailable: недоступно
         ident:
-          placeholder: Поле or database table column name
+          placeholder: Поле или колонка таблицы
 
         strategies:
           plain:
             label: Колонка
           alias:
-            label: Alias
+            label: Псевдоним
           json:
             label: JSON
 
     datasource:
-      title: Источник
-      label: Datasource
+      title: Агрегат
+      preview:
+        button: Предпросмотр
+        title: Предпросмотр записей
+        empty: Нет записей для предпросмотра
+        close: Закрыть
+      label: Агрегат
       types:
         load:
           label: Загрузка
-          data-from-resource: Loads data from a specified resource, such as Compose records
+          data-from-resource: "Загружает данные из указанного ресурса, например записей Compose"
         link:
           label: Связывание
-          load-datasources: Links two Load datasources with a unique column that links them together, such as a Compose record selector
+          load-datasources: "Связывает два источника загрузки уникальной колонкой, например селектором записи Compose"
         join:
           label: Соединение
-          load-datasources: Joins two datasources with a unique column that joins them together, such as a Compose record selector. The join step produces a single set of rows in contrast to the link step which produces an independent data frame for each local row
+          load-datasources: "Соединяет два источника данных уникальной колонкой, например селектором записи Compose. Шаг соединения производит единый набор строк, в отличие от шага связывания, который создаёт независимый набор данных для каждой локальной строки"
         aggregate:
           label: Агрегация
-          load-datasource: Aggregates data from a load datasource based on a column value and aggregates it, such as counting the number of Accounts with the same status
+          load-datasource: "Агрегирует данные источника загрузки по значению колонки, например подсчитывает количество записей Accounts с одинаковым статусом"
       add:
         datasource: Добавить источник данных
-        display-element: Add display element
+        display-element: Добавить отображаемый элемент
 
 
       display-elements:
         types:
-          text: Text
-          metric: Metric
-          table: Table
+          text: Текст
+          metric: Метрика
+          table: Таблица
           chart: Chart
     privacy:
       title: Приватность
       sensitivity-level:
         label: Максимальный уровень чувствительности
         placeholder: Выберите уровень чувствительности
-        description: Highest allowed level of sensitivity for fields on this module, changing this value will reset the sensitivity level of fields if they are incompatible.
+        description: Максимально допустимый уровень чувствительности полей этого модуля; изменение сбросит уровни полей при несовместимости.
       usage-disclosure:
-        label: Sensitive data usage disclosure (visible on data-privacy console)
+        label: Чувствительные данные usage disclosure (visible on data-privacy console)
 
       sensitivity-levels:
-        fetch-failed: Could not fetch sensitivity levels
+        fetch-failed: Не удалось загрузить уровни чувствительности
 
     record-revisions:
       title: История записей
@@ -221,25 +266,37 @@ edit:
         placeholder: compose_record_revisions
         description: 'Имя of the database table or collection where revisions records can be accessed and stored. Supports partitioning placeholders: {{module}} for module handle and {{namespace}} for namespace handle'
 
+    records:
+      title: Записи
+      read-only:
+        label: Запретить редактирование записей
+        description: Если включено, записи этого модуля нельзя изменять — кнопка «Изменить» скрывается, а запросы на обновление отклоняются.
+      no-create:
+        label: Запретить создание записей
+        description: Если включено, записи этого модуля нельзя создавать из интерфейса — запросы пользователей на создание отклоняются.
+      no-delete:
+        label: Запретить удаление записей
+        description: Если включено, записи этого модуля нельзя удалять из интерфейса — запросы пользователей на удаление отклоняются.
+
     validation:
       title: Проверка
 
       record-duplication:
         title: Определение дублей записей
         strict-fields:
-          label: Strict duplicate value validation
-          description: Record will not be saved when a duplicate value is detected in the selected fields in any existing record of this module
+          label: Строгая проверка дубликатов
+          description: "Запись не будет сохранена, если дубликат значения найден в выбранных полях любой существующей записи этого модуля"
         non-strict-fields:
-          label: Soft duplicate value validation
-          description: Record will be saved and user will be presented with a warning when a duplicate value is detected in the selected fields in any existing record of this module
+          label: Мягкая проверка дубликатов
+          description: "Запись будет сохранена, а пользователю покажут предупреждение, если дубликат значения найден в выбранных полях любой существующей записи этого модуля"
 
     uniqueValues:
       title: Уникальные значения
       duplicationDetection: Определение дубликатов
-      preventRecordsSave: Prevent record saving if duplicate values are found
+      preventRecordsSave: Запрещать сохранение записи при найденных дубликатах
       warningLabel: Предупреждение or error message toast when constraint matches
       valueModifiers: Значение modifiers
-      multiValues: Multi-field values
+      multiValues: Многопольные значения
       add: Добавить
       searchFields: Добавить field(s) to constraint
       ignoreCase: Игнорировать регистр
@@ -253,11 +310,11 @@ edit:
       type: Тип
       none: Отсутствует
       addNewConstraint: Добавить новое ограничение
-      uniqueValueConstraint: "Unique value constraint #{{index}}"
+      uniqueValueConstraint: "Ограничение уникальности #{{index}}"
       tooltip:
-        performance: Using duplication detection will impact performance
+        performance: Проверка дубликатов влияет на производительность
 
-federated: Federated
+federated: Федеративные
 forModule:
   recordPage: '{{name}} - страница записи'
 general:
@@ -273,13 +330,14 @@ general:
   placeholder:
     name: Имя (e.g. "Продажи")
     handle: Уникальный идентификатор (a - z, 0 - 9, _, -)
-    sample: Sample
-    invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
+    sample: Пример
+    invalid-handle-characters: "Не менее 2 символов. Только буквы, цифры, подчёркивания и точки. Должен заканчиваться буквой или цифрой"
 import: Импорт модуля
 navigation:
   module: Модули
+  translation: Перевод
 noModule: Модули отсутствуют
-noModuleFilter: No module matches your search
+noModuleFilter: Нет модулей удовлетваряющих условию поиска
 
 list:
   columns:
@@ -295,7 +353,159 @@ recordListPage:
   create: Создать страницу для списка записей
   edit: Изменить страницу списка записей
 related-pages: Связанные страницы
-searchPlaceholder: Search modules in this namespace
+searchPlaceholder: Поиск модулей в этом пространстве
 title: Список модулей
 tooltip:
   permissions: Права доступа к модулю
+type:
+  label: Тип
+etl:
+  settings: Настройки ETL
+  settingsDescription: Синхронизация записей из внешних источников в этот модуль.
+  create: Новое задание
+  edit: Изменить задание
+  noJobs: Для этого модуля пока нет заданий ETL.
+  name: Название
+  source: Источник
+  enabled: Включено
+  disabled: Выключено
+  format: Формат
+  schedule: Расписание (cron)
+  lastRun: Последний запуск
+  actions: Действия
+  confirmDelete: Удалить это задание ETL?
+  smb:
+    password: Пароль
+    username: Пользователь
+    filePath: Путь
+    share: Папка
+    host: Хост
+  mcp:
+    server: Сервер
+    tool: Инструмент
+  rest:
+    url: URL
+    method: Метод
+    body: Тело (JSON)
+anomaly:
+  title: Центр аномалий
+  allModules: Все модули
+  allSeverities: Все уровни
+  allStatuses: Все статусы
+  noFindings: В этом пространстве не найдено аномалий.
+  module: Модуль
+  field: Поле
+  score: Оценка
+  severity: Уровень
+  status: Статус
+  detected: Обнаружено
+  viewRecord: Открыть запись
+  acknowledge: Принять
+  resolve: Решено
+  falsePositive: Ложное срабатывание
+  severityLow: Низкий
+  severityMedium: Средний
+  severityHigh: Высокий
+  statusNew: Новая
+  statusAcknowledged: Принята
+  statusResolved: Решена
+  statusFalsePositive: Ложное срабатывание
+  watchedFields: Отслеживаемые поля
+  noRules: В этом пространстве пока нет полей, отслеживаемых на аномалии.
+  detector: Детектор
+  threshold: Порог
+  enabled: Отслеживается
+  lastScanned: Последняя проверка
+  neverScanned: Ещё не проверялось
+  loading: Загрузка…
+  searchPlaceholder: Поиск по находкам
+  findingSingle: находка
+  findingPlural: находки
+connector:
+  title: Подключение к источнику данных
+  description: Настройте подключение к внешнему источнику данных и сопоставление его записей с полями модуля.
+  type: Тип подключения
+  notImplemented: 'Коннектор {{type}} пока не реализован'
+  testConnection: Проверить подключение
+  testOk: Подключение успешно
+  testFail: Ошибка подключения
+  elasticsearch:
+    urlHint: Адрес кластера задаётся в настройках соединения модуля.
+    index: Индекс
+    indexPlaceholder: my-index
+    limitParam: Параметр лимита
+  rest:
+    method: Метод
+    dataPath: Путь к данным
+    dataPathPlaceholder: data.items
+    dataPathHint: JSON-путь к массиву записей в ответе, например data.items
+    body: Тело запроса (JSON)
+    bodyPlaceholder: '{ "filter": { ... } }'
+    limitParam: Параметр лимита
+    offsetParam: Параметр смещения
+    pageParam: Параметр страницы
+    headers: Заголовки
+    headerName: Имя заголовка
+    headerValue: Значение
+    addHeader: Добавить заголовок
+  graphql:
+    query: GraphQL-запрос
+    queryPlaceholder: 'query { items { id name } }'
+    dataPath: Путь к данным
+    dataPathPlaceholder: data.items
+    dataPathHint: JSON-путь к массиву записей в ответе, например data.items
+  mongodb:
+    host: Хост
+    hostPlaceholder: localhost
+    port: Порт
+    database: База данных
+    collection: Коллекция
+    collectionPlaceholder: documents
+    query: Запрос (JSON)
+    queryPlaceholder: '{ "status": "active" }'
+    queryHint: Фильтр MongoDB в формате JSON
+  kafka:
+    brokers: Брокеры
+    brokersPlaceholder: localhost:9092
+    topic: Топик
+    topicPlaceholder: events
+    group: Группа потребителей
+    groupPlaceholder: corteza
+    hint: Чтение начинается с последних сообщений топика; брокер должен быть доступен с сервера.
+  redis:
+    host: Хост
+    hostPlaceholder: localhost
+    port: Порт
+    password: Пароль
+    keyPattern: Шаблон ключей
+    keyPatternPlaceholder: 'records:*'
+    keyPatternHint: Шаблон ключей Redis, значения которых читаются как записи
+    database: Номер базы
+    hint: Значения ключей должны быть JSON-объектами.
+  grpc:
+    address: Адрес
+    addressPlaceholder: localhost:50051
+    method: Метод
+    methodPlaceholder: pkg.Service/Method
+    payload: Полезная нагрузка (JSON)
+    payloadPlaceholder: '{}'
+    payloadHint: JSON передаётся телом gRPC-запроса
+    hint: gRPC-сервис должен быть доступен с сервера.
+  db:
+    driver: Драйвер
+    connectionString: Строка подключения
+    connectionStringPlaceholder: 'postgres://user:pass@host:5432/db'
+    connectionStringHint: Стандартная строка подключения к базе данных
+    query: SQL-запрос
+    queryPlaceholder: SELECT * FROM table
+    queryHint: 'Запрос должен возвращать записи; параметры — через $1, $2…'
+  fieldMapping:
+    title: Сопоставление полей
+    add: Добавить поле
+    hint: Сопоставьте поля модуля с ключами записей источника данных.
+    moduleField: Поле модуля
+    sourceKey: Ключ источника
+    selectField: Выберите поле
+    sourceKeyPlaceholder: key.nested
+    empty: Поля пока не сопоставлены
+unavailable: Недоступно

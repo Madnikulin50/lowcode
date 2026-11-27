@@ -1,33 +1,33 @@
 label:
-  add: Add
-  and: And
+  add: Добавить
+  and: И
   all: Все
-  ascending: Ascending
+  ascending: По возрастанию
   back: Назад
-  clear: Clear
-  cancel: Cancel
-  delete: Delete
-  descending: Descending
+  clear: Очистить
+  cancel: Отменить
+  delete: Удалить
+  descending: По убыванию
   loading: Загрузка...
   name: Имя
   none: Отсутствует
-  now: Now
-  ok: Ok
-  or: Or
-  openLinkInNewTab: Open link in a new tab
+  now: Сейчас
+  ok: Ок
+  or: ИЛИ
+  openLinkInNewTab: Открыть ссылку в новой вкладке
   save: Сохранить
-  saveAndClose: Сохранить and close
+  saveAndClose: Сохранить и закрыть
   clone: Сохранить копию
   today: Сегодня
   urlPlaceholder: https://example.tld
-  default: Default
+  default: По умолчанию
   report:
     single: Отчет
-    plural: Reports
+    plural: Отчеты
 
 resourceList:
-  notFound: Not found
-  noItems: No items to show
+  notFound: Не найдено
+  noItems: Нет записей для отображения
   pagination:
     next: Следующая
     prev: Предыдущая
@@ -35,16 +35,16 @@ resourceList:
     single_one: 'Один {{data}}'
     single_other: '{{count}} {{data}}'
     recordsPerPage: На странице
-  clone: Clone
+  clone: Клонировать
 
 themes:
   labels:
     light: Светлая
     dark: Темная
 
-cloneSuffix: copy
+cloneSuffix: копия
 
 extendSession:
   labels:
-    extend: Extend Session
-    warning: You will be logged out in {{ countdownTime }} seconds
+    extend: Продлить сеанс
+    warning: You will be logged out in {{ countdownTime }} секунд

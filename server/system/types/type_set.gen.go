@@ -151,6 +151,21 @@ type (
 	//
 	// This type is auto-generated.
 	UserGroupSet []*UserGroup
+
+	// VaultItemSet slice of VaultItem
+	//
+	// This type is auto-generated.
+	VaultItemSet []*VaultItem
+
+	// VaultItemVersionSet slice of VaultItemVersion
+	//
+	// This type is auto-generated.
+	VaultItemVersionSet []*VaultItemVersion
+
+	// VaultShareSet slice of VaultShare
+	//
+	// This type is auto-generated.
+	VaultShareSet []*VaultShare
 )
 
 // Walk iterates through every slice item and calls w(ApigwFilter) err
@@ -1586,6 +1601,174 @@ func (set UserGroupSet) FindByID(ID uint64) *UserGroup {
 //
 // This function is auto-generated.
 func (set UserGroupSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+// Walk iterates through every slice item and calls w(VaultItem) err
+//
+// This function is auto-generated.
+func (set VaultItemSet) Walk(w func(*VaultItem) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// Filter iterates through every slice item, calls f(VaultItem) (bool, err) and return filtered slice
+//
+// This function is auto-generated.
+func (set VaultItemSet) Filter(f func(*VaultItem) (bool, error)) (out VaultItemSet, err error) {
+	var ok bool
+	out = VaultItemSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+// FindByID finds items from slice by its ID property
+//
+// This function is auto-generated.
+func (set VaultItemSet) FindByID(ID uint64) *VaultItem {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+// IDs returns a slice of uint64s from all items in the set
+//
+// This function is auto-generated.
+func (set VaultItemSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+// Walk iterates through every slice item and calls w(VaultItemVersion) err
+//
+// This function is auto-generated.
+func (set VaultItemVersionSet) Walk(w func(*VaultItemVersion) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// Filter iterates through every slice item, calls f(VaultItemVersion) (bool, err) and return filtered slice
+//
+// This function is auto-generated.
+func (set VaultItemVersionSet) Filter(f func(*VaultItemVersion) (bool, error)) (out VaultItemVersionSet, err error) {
+	var ok bool
+	out = VaultItemVersionSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+// FindByID finds items from slice by its ID property
+//
+// This function is auto-generated.
+func (set VaultItemVersionSet) FindByID(ID uint64) *VaultItemVersion {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+// IDs returns a slice of uint64s from all items in the set
+//
+// This function is auto-generated.
+func (set VaultItemVersionSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+// Walk iterates through every slice item and calls w(VaultShare) err
+//
+// This function is auto-generated.
+func (set VaultShareSet) Walk(w func(*VaultShare) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+// Filter iterates through every slice item, calls f(VaultShare) (bool, err) and return filtered slice
+//
+// This function is auto-generated.
+func (set VaultShareSet) Filter(f func(*VaultShare) (bool, error)) (out VaultShareSet, err error) {
+	var ok bool
+	out = VaultShareSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+// FindByID finds items from slice by its ID property
+//
+// This function is auto-generated.
+func (set VaultShareSet) FindByID(ID uint64) *VaultShare {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+// IDs returns a slice of uint64s from all items in the set
+//
+// This function is auto-generated.
+func (set VaultShareSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

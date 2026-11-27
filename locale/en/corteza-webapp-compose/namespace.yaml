@@ -10,6 +10,11 @@ import:
   uploadFilePlaceholder: Click or drop file here to upload (.zip format)
   back: Back
   import: Import
+  connection:
+    label: Connection
+    placeholder: Select connection
+  importData:
+    label: Import data
   slug:
     label: Short name *
 description:
@@ -50,6 +55,13 @@ slug:
 subtitle:
   label: Subtitle
   placeholder: Enter namespace subtitle
+prompt:
+  label: AI Prompt
+  placeholder: Enter namespace AI prompt
+help:
+  label: Help
+  description: Optional Markdown shown when users open the help icon
+  placeholder: Explain what this namespace is for
 title: Namespaces
 tooltip:
   translations: Namespace translations
@@ -78,3 +90,14 @@ manage:
 sidebar:
   configure: Namespace pages
   hide: Hide sidebar on namespace public pages
+notification:
+  createAppFailed: Failed to create the namespace app
+rag:
+  documents:
+    label: RAG documents
+    upload: Upload documents
+    formats: 'Text files and PDF are supported'
+    empty: No documents uploaded yet
+    uploaded: Documents uploaded
+    uploadFailed: Failed to upload documents
+    deleteFailed: Failed to delete the document

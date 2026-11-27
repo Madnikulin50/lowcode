@@ -1,0 +1,11 @@
+name: corteza-docs
+title: Corteza Guides
+version: '2024.9'
+nav:
+  - modules/integrator-guide/nav.adoc
+  - modules/end-user-guide/nav.adoc
+  - modules/developer-guide/nav.adoc
+  - modules/devops-guide/nav.adoc
+  - modules/ROOT/nav.adoc
+  - modules/external/nav.adoc
+  # - modules/extensions/nav.adoc

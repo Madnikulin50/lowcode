@@ -1,135 +1,135 @@
 chart:
   configurator:
-    begin-axis-at-zero: Always begin axis scale at zero
-    chart-title: Chart title
-    color-scheme: Цвет scheme
-    data: Data
-    data-columns: Data columns
-    default: Default
+    begin-axis-at-zero: Всегда откладывать значения от 0
+    chart-title: Заголовок диаграммы
+    color-scheme: Цветовая схема
+    data: Данные
+    data-columns: Колонки данных
+    default: По умолчанию
     default-value: Значение по-умолчанию
     general: Основные
-    label-column: Label column
-    logarithmic-scale: Logarithmic scale
-    position-description: Values can be set as pixels (20) or as percentages (20%)
+    label-column: Метка column
+    logarithmic-scale: Логарифмическая шкала
+    position-description: "Значения можно задавать в пикселях (20) или процентах (20%)"
     none: Отсутствует
-    place-axis-on-right-side: Place axis on the right side
-    skip-missing-values: Skip missing values
-    step-size: Step size
+    place-axis-on-right-side: Расположить оси справа
+    skip-missing-values: Пропускать отсутсвующие значения
+    step-size: Размер шага
     animation:
-      enabled: Animation enabled
+      enabled: Анимация включена
     metrics:
-      label: Metrics
-      field: Field
+      label: Метрики
+      field: Поле
       stack:
-        label: Stack
-        description: Metrics with same value will be stacked
+        label: Стек
+        description: Метрики с одним значением будут слиты
       label-field:
-        label: Label
+        label: Метка
     time:
-      label: Time
+      label: Время
       unit:
-        label: Time unit
+        label: Единица времени
         types:
-          date: Date
-          month: Month
-          quarter: Quarter
-          week: Week
-          year: Year
-    type: Type
+          date: День
+          month: Месяц
+          quarter: Квартал
+          week: Неделя
+          year: Год
+    type: Тип
     types:
-      bar: Bar
-      doughnut: Doughnut
-      funnel: Funnel
-      line: Line
-      pie: Pie
+      bar: Столбчатая
+      doughnut: Кольцевая
+      funnel: Воронка
+      line: Линейная
+      pie: Круговая
     value:
       max: Максимум value
       min: Минимум value
     x-axis:
-      name: X-Axis
-      label: Axis label
-      type: Axis type
+      name: Ось X
+      label: Метка оси
+      type: Тип оси
       labelRotation:
-        label: Rotate labels
+        label: Повернуть метки
     y-axis:
-      name: Y-Axis
-      label: Axis label
+      name: Ось Y
+      label: Метка оси
       labelPosition:
-        label: Label position
-        top: Top
-        center: Center
-        bottom: Bottom
+        label: Позиция метки
+        top: Верх
+        center: Центр
+        bottom: Низ
       labelRotation:
-        label: Rotate labels
+        label: Повернуть метки
     legend:
-      name: Legend
-      hide: Hide legend
-      scrollable: Scrollable
+      name: Легенда
+      hide: Скрыть легенду
+      scrollable: Масштабировать
       orientation:
         label: Расположение
         horizontal: Горизонтальное
         vertical: Вертикальное
       align:
-        label: Align
-        left: Left
-        right: Right
-        center: Center
+        label: Выравнивание
+        left: Лево
+        right: Право
+        center: Центр
       position:
-        description: Values c
-        default: Default position
-        top: Top
-        right: Right
-        bottom: Bottom
-        left: Left
+        description: Значения c
+        default: Позиция по умолчанию
+        top: Верх
+        right: Право
+        bottom: Низ
+        left: Лево
     tooltips:
-      name: Tooltips
+      name: Всплывающие окна
       show:
-        always: Always show labels
+        always: Всегда показывать метки
     offset:
-      name: Offset
-      default: Default offset
-      top: Top
-      right: Right
-      bottom: Bottom
-      left: Left
+      name: Смещение
+      default: Смещение по умолчанию
+      top: Верх
+      right: Право
+      bottom: Низ
+      left: Лево
 metric:
   configurator:
     color:
-      background: Фон color
-      text: Text color
-      picker: Choose a color
-    format: Format
-    label-column: Label column
+      background: Цвет фона
+      text: Цвет текста
+      picker: Выберите цвет
+    format: Формат
+    label-column: Колонка меток
     none: Отсутствует
-    prefix: Prefix
-    suffix: Suffix
+    prefix: Префикс
+    suffix: Суффикс
 table:
   configurator:
     general: Основные
-    data: Data
-    columns: Columns
+    data: Данные
+    columns: Колонки
     dark: Темная
-    head-variant: Head Variant
-    joined-datasource-handling: Joined datasource handling
+    head-variant: Вариант заголовка
+    joined-datasource-handling: Обработка соединённых источников данных
     light: Светлая
     none: Отсутствует
     table:
       options:
-        bordered: Bordered
-        borderless: Borderless
+        bordered: С границей
+        borderless: Без границы
         dark: Темная
-        fixed: Fixed
-        hover: Hover
-        label: Table Options
-        no-collapse: No border collapse
-        responsive: Responsive
-        small: Small
-        striped: Striped
-      variant: Table Variant
+        fixed: Фиксированная
+        hover: Подсветка при наведении
+        label: Свойства таблицы
+        no-collapse: Без объединения границ
+        responsive: Адаптивная
+        small: Маленький
+        striped: Зебра
+      variant: Таблица Variant
       variants:
-        danger: Danger
+        danger: Опасность
         dark: Темная
-        info: Info
+        info: Информация
         light: Светлая
         primary: Главное
         secondary: Вспомогательное

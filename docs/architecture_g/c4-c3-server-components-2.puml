@@ -1,0 +1,179 @@
+@startuml C4 - Level 3: Server Components (Part 2)
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 15
+}
+
+title C4 Level 3: Server Components — Automation & Anomaly
+
+' ========================
+' Container
+' ========================
+Package("PnP-Lowcode Server\nGo 1.26 + go-chi/chi v5") {
+
+  ' ====================
+  ' Automation Module
+  ' ====================
+  Package("automation\nWorkflow Engine") {
+    Rectangle("Workflow DB\nautomation_workflows\nautomation_workflow_versions")
+    Rectangle("Rule Chain DB\ncompose_rule_chains\n(версии в compose_resource_versions)")
+    Rectangle("Session Manager\nautomation_states\nsession persistence")
+    Rectangle("Workflow Runner\nExecuteWorkflow\nbudget control")
+    Rectangle("Rule Chain Runner\nExecuteChain")
+    Rectangle("Node Catalog\nnode types registry")
+    Rectangle("HTTP Node\nREST calls")
+    Rectangle("Script Node\ngoja JS execution")
+    Rectangle("Webhook Node\nincoming triggers")
+    Rectangle("Delay Node\nwait/prompt sessions")
+    Rectangle("Rule Chain Node\nrun rule chain")
+    Rectangle("Workflow Node\nrun nested workflow")
+
+    ' AI Steps
+    Package("AI Steps") {
+      Rectangle("aiAsk\nLLM prompt + tool calls\nwith deferConfirm")
+      Rectangle("aiExtract\nstructured extraction\n(JSON)")
+      Rectangle("aiClassify\ntext classification")
+      Rectangle("aiTool\nexternal tool calls\ncmdb, backup, invest)")
+      Rectangle("aiRagSearch\nprompt library search")
+      Rectangle("aiRunCalls\nexecute approved calls")
+    }
+
+    ' AI Infrastructure
+    Package("AI Infrastructure") {
+      Rectangle("Agent Registry\naiagent.DefaultRegistry()")
+      Rectangle("Budget\nmaxTokens / maxLLMCalls\nper run")
+      Rectangle("Call Trace\nAgentResult + CallTrace\ntokens, duration, tools)")
+      Rectangle("Skill System\nprompt library skills\nrequires + toolkits)")
+      Rectangle("Prompt Library\nautomation_prompt_versions\nversioned prompts)")
+    }
+
+    ' Versioning
+    Package("Versioning") {
+      Rectangle("Workflow Versions\nautomation_workflow_versions\nsnapshot + rollback")
+      Rectangle("Session Restore\npersisted states\nsurvive restarts)")
+    }
+  }
+
+  ' ====================
+  ' Anomaly Module
+  ' ====================
+  Package("anomaly\nОбнаружение аномалий") {
+    Rectangle("Scanner\nupsertFinding\nanomaly detection")
+    Rectangle("Finding DB\nanomaly_findings")
+    Rectangle("Risk Engine\nrisk_assessments\nauto-recalc")
+    Rectangle("Events\nanomaly:finding\nrisk:assessment")
+  }
+
+  ' ====================
+  ' Discovery Module
+  ' ====================
+  Package("discovery\nSemantic Search") {
+    Rectangle("Vector Store\nHNSW index")
+    Rectangle("Embeddings\nvector representations")
+    Rectangle("Search API\nsemantic search endpoints")
+  }
+
+  ' ====================
+  ' Federation Module
+  ' ====================
+  Package("federation\nMulti-instance sync") {
+    Rectangle("Sync Engine\n跨-instance data sync")
+    Rectangle("Replication\nconfigurable rules")
+  }
+
+  ' ====================
+  ' API Layer
+  ' ====================
+  Package("REST API\n(hand-written + codegen)") {
+    Rectangle("compose/rest\nmodules, records, pages,\ncharts, attachments,\nresource_versions, mcp)")
+    Rectangle("automation/rest\nworkflows, rule_chains,\nprompts, skills, ai_steps)")
+    Rectangle("system/rest\nusers, roles, settings,\nsmtp, notifications)")
+    Rectangle("anomaly/rest\nfindings, risks)")
+    Rectangle("discovery/rest\nsearch endpoints)")
+  }
+
+  ' ====================
+  ' Request Builders
+  ' ====================
+  Package("request\nBuilders + Validators") {
+    Rectangle("compose/request\nmodule/record/page filters")
+    Rectangle("automation/request\nworkflow/rulechain validation")
+    Rectangle("system/request\nuser/role validation")
+  }
+}
+
+' ========================
+' Relationships
+' ========================
+
+' Workflow internal
+Rel(automation, workflow_db, "CRUD workflows")
+Rel(automation, rule_chain_db, "CRUD rule chains")
+Rel(automation, session_manager, "start/pause/restore")
+Rel(automation, workflow_runner, "execute")
+Rel(automation, rule_chain_runner, "execute")
+Rel(automation, node_catalog, "node types")
+
+' Workflow runner -> nodes
+Rel(workflow_runner, http_node, "REST calls")
+Rel(workflow_runner, script_node, "JS eval")
+Rel(workflow_runner, webhook_node, "incoming")
+Rel(workflow_runner, delay_node, "wait")
+Rel(workflow_runner, rule_chain_node, "nested chain")
+Rel(workflow_runner, workflow_node, "nested workflow")
+
+' AI Steps
+Rel(workflow_runner, ai_steps, "AI nodes")
+Rel(ai_steps, agent_registry, "run on registry")
+Rel(ai_steps, budget, "check + charge")
+Rel(ai_steps, call_trace, "record trace")
+Rel(ai_steps, prompt_library, "@prompt: refs")
+Rel(ai_steps, skill_system, "load skills")
+
+' AI Steps internal
+Rel(aiAsk, aiRunCalls, "deferConfirm -> approve")
+Rel(aiExtract, aiRunCalls, "structured result")
+Rel(aiClassify, aiRunCalls, "classification")
+Rel(aiTool, aiRunCalls, "tool calls")
+Rel(aiRagSearch, prompt_library, "search prompts")
+
+' Versioning
+Rel(workflow_runner, workflow_versions, "save version")
+Rel(session_manager, session_restore, "persist/restore")
+
+' Anomaly
+Rel(anomaly, scanner, "detect")
+Rel(scanner, finding_db, "upsertFinding")
+Rel(scanner, risk_engine, "assess")
+Rel(risk_engine, events, "onAssessed/onEscalated")
+Rel(scanner, events, "onCreate/onReopen")
+
+' Discovery
+Rel(discovery, vector_store, "HNSW index")
+Rel(discovery, embeddings, "vectorize")
+Rel(discovery, search_api, "query")
+
+' Federation
+Rel(federation, sync_engine, "sync data")
+Rel(sync_engine, replication, "rules")
+
+' API Layer
+Rel(compose/rest, compose, "routes")
+Rel(automation/rest, automation, "routes")
+Rel(system/rest, system, "routes")
+Rel(anomaly/rest, anomaly, "routes")
+Rel(discovery/rest, discovery, "routes")
+
+' Request builders
+Rel(compose/rest, compose/request, "validate")
+Rel(automation/rest, automation/request, "validate")
+Rel(system/rest, system/request, "validate")
+
+' Cross-module
+Rel(automation, eventbus, "workflow events")
+Rel(anomaly, eventbus, "anomaly events")
+Rel(compose, messagebus, "async consumers")
+
+@enduml

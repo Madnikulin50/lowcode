@@ -1,8 +1,8 @@
-title: Corteza AI assistant
-description: Ask anything about your Corteza Base records
-clear-chat: Clear chat
+title: ИИ-ассистент LowCoooode
+description: Спросите что угодно о записях вашей LowCoooode Base
+clear-chat: Очистить чат
 
-welcome-title: Welcome to Corteza AI assistant
-welcome-message: Start by asking a question about your records
+welcome-title: Добро пожаловать в ИИ-ассистент LowCoooode
+welcome-message: Начните с вопроса о ваших записях
 
-input-placeholder: Ask a question... (Shift+Enter for new line)
+input-placeholder: Задайте вопрос… (Shift+Enter — новая строка)

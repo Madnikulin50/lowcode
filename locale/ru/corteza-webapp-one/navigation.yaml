@@ -4,9 +4,12 @@ chart: Диаграммы
 configuration: Конфигурация
 help:
   documentation: Документация
-  feedback: Send feedback
+  userDocs: Документация пользователя
+  apiDocs: Документация API
+  architecture: Архитектура
+  feedback: Отправить отзыв
   forum: Справка
-  version: 'Version:'
+  version: 'Версия:'
 module: Модули
 more: Еще
 namespace: Пространства
@@ -27,5 +30,5 @@ themes:
 
 extendSession:
   labels:
-    extend: Extend Session
-    warning: You will be logged out in {{ countdownTime }} seconds
+    extend: Продлить сеанс
+    warning: You will be logged out in {{ countdownTime }} секунд

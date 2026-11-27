@@ -80,3 +80,7 @@ extendSession:
   labels:
     extend: Extend Session
     warning: You will be logged out in {{ countdownTime }} seconds
+list:
+  title: Workflows
+sidebar:
+  noResults: No results

@@ -1,0 +1,32 @@
+site:
+  title: Corteza Docs
+  url: https://docs.cortezaproject.org
+  start_page: corteza-docs::index.adoc
+  robots: allow
+
+content:
+  sources:
+    - url: ./
+      branches: HEAD
+      start_path: src/
+
+ui:
+  bundle:
+    url: https://gitlab.com/antora/antora-ui-default/-/jobs/artifacts/master/raw/build/ui-bundle.zip?job=bundle-stable
+    snapshot: true
+  supplemental_files: ./antora/ui
+
+output:
+  clean: true
+  dir: dist
+
+asciidoc:
+  attributes:
+    experimental: true
+    doctype: book
+    collapsible: true
+    kroki-fetch-diagram: true
+  extensions:
+    - asciidoctor-kroki
+    - ./lib/annotation-preprocessor/index.js
+    - ./lib/collapsible-block-tree-processor.js

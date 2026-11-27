@@ -1,66 +1,66 @@
-title: Integration Gateway
+title: Шлюз интеграции
 list:
   export: Экспорт
-  title: Routes
-  new: New Route
+  title: Маршруты
+  new: Новый маршрут
   permissions: Права доступа
-  profiler: Profiler
+  profiler: Профайлер
   yaml: YAML
-  loading: Loading routes
+  loading: Загрузка маршрутов
   filterForm:
     query:
-      label: Filter route list
-      placeholder: Filter routes by name
+      label: Фильтр route list
+      placeholder: Фильтр routes by name
     excluded:
-      label: Without
+      label: Без
     inclusive:
-      label: Including
+      label: Включая
     exclusive:
-      label: Only
+      label: Только
     deleted:
-      label: deleted routes
+      label: удалённые маршруты
     handle:
-      placeholder: Filter endpoints by path
-  delete: Delete
-  undelete: Undelete
+      placeholder: Фильтр endpoints by path
+  delete: Удалить
+  undelete: Восстановить
 
   columns:
-    endpoint: Endpoint
+    endpoint: Конечная точка
     createdAt: Создано
-    enabled: Enabled
-    method: Method
+    enabled: Включено
+    method: Метод
     actions: ''
-    state: State
+    state: Состояние
   rows:
     filters:
-      deleted: Deleted
+      deleted: Удаленные
 
 settings:
-  title: Settings
+  title: Настройки
   profiler:
-    label: Profiler
-    enabled: Enabled
-    global: Enabled globally
+    label: Профайлер
+    enabled: Включено
+    global: Включено globally
   proxy:
-    label: Proxy
-    follow: Follow redirects
+    label: Прокси
+    follow: Следовать перенаправлениям
 
 editor:
   title: Изменить route
-  new: New Route
+  new: Новый маршрут
   permissions: Права доступа
 
   info:
-    title: Basic information
+    title: Основная информация
 
     id: ID
-    endpoint: Endpoint
-    method: Method
+    endpoint: Конечная точка
+    method: Метод
     description: Описание
-    enabled: Enabled
+    enabled: Включено
 
-    delete: Delete
-    undelete: Undelete
+    delete: Удалить
+    undelete: Восстановить
     deletedAt: Время удаления
 
     updatedAt: Время обновления
@@ -68,52 +68,52 @@ editor:
 
     createdBy: Создал
 
-    tooltip: Endpoint must begin with a slash "/" and can not contain any special characters except for the underscore "_" and hyphen "-"
+    tooltip: "Конечная точка должна начинаться со слэша «/» и не может содержать спецсимволы, кроме подчёркивания «_» и дефиса «-»"
     validation:
-      slash: Endpoint must begin with a slash "/"
-      minLength: Endpoint must contain at least one character
-      invalidCharacters: Endpoint contains invalid characters
+      slash: Конечная точка должна начинаться со слэша «/»
+      minLength: Конечная точка должна содержать хотя бы один символ
+      invalidCharacters: Конечная точка содержит недопустимые символы
 
   filters:
-    title: Filter list
-    enabled: Enabled
-    disabled: Disabled
-    add: Add
-    addFilter: Add filter
-    addHeader: Add header
-    params: Params
-    filterListEmpty: Filter list is empty!
+    title: Фильтр list
+    enabled: Включено
+    disabled: Отключено
+    add: Добавить
+    addFilter: Добавить фильтр
+    addHeader: Добавить заголовок
+    params: Параметры
+    filterListEmpty: Фильтр list is empty!
 
     modal:
-      title: Query parameters verifier
+      title: Проверка параметров запроса
       ok: Сохранить и закрыть
 
     step_title:
-      prefilter: Prefiltering
-      processer: Processing
-      postfilter: Postfiltering
+      prefilter: Предварительная фильтрация
+      processer: Обработка
+      postfilter: Финальная фильтрация
 
     list:
-      remove: Remove
+      remove: Удалить
       filters: Фильтры
-      status: Status
-      actions: Actions
-      active: Active
-      noFilters: No filters
+      status: Статус
+      actions: Действия
+      active: Активен
+      noFilters: Нет фильтров
 
     labels:
       expr: Выражение
       location: URL
-      workflow: Workflow
-      status: HTTP Status
-      jsfunc: Function
-      input: Input
-      header: Headers
+      workflow: Процесс
+      status: HTTP Статус
+      jsfunc: Функция
+      input: Ввод
+      header: Заголовки
       name: Имя
       value: Значение
 
     httpStatus:
-      none: No Status
+      none: No Статус
       '300': 300 - Multiple Choices
       '301': 301 - Moved Permanently
       '302': 302 - Found
@@ -123,7 +123,7 @@ editor:
       '308': 308 - Permanent Redirect
 
     placeholders:
-      workflow: Select a workflow
+      workflow: Выберите процесс
 
     help:
       expression:
@@ -131,49 +131,49 @@ editor:
         link: Документация
 
 profiler:
-  label: Profiler
-  title: Integration Gateway Profiler
-  refreshingIn: Refreshing in {{seconds}}s
+  label: Профайлер
+  title: Профайлер шлюза интеграции
+  refreshingIn: "Обновление через {{seconds}}с"
   description:
-    globalEnabled: Showing routes for all incoming requests
-    globalDisabled: Showing only registered routes with profiler prefilter
+    globalEnabled: Показаны маршруты для всех входящих запросов
+    globalDisabled: Показаны только зарегистрированные маршруты с префильтром профайлера
   purge:
-    all: Purge requests for all routes
-    this: Purge requests for this route
+    all: Очистить запросы всех маршрутов
+    this: Очистить запросы этого маршрута
 
   hit:
-    title: Request Details
+    title: Детали запроса
     general:
       label: Основные
-      id: Request ID
-      route: Request Route
-      URL: Request URL
-      method: Request Method
-      statusCode: Status Code
-      headers: Request Headers
-      remoteAddress: Remote Address
-      duration: Duration
-      start: Start
-      end: End
-      openRoute: Open Route
+      id: ID запроса
+      route: Маршрут запроса
+      URL: URL запроса
+      method: Метод запроса
+      statusCode: Статус Code
+      headers: Заголовки запроса
+      remoteAddress: Удалённый адрес
+      duration: Длительность
+      start: Начало
+      end: Конец
+      openRoute: Открыть маршрут
     headers:
-      label: Headers
+      label: Заголовки
     body:
-      label: Body
+      label: Тело
 
   columns:
     actions: ''
-    path: Route
+    path: Маршрут
     count: Количество
-    content_length: Content Length
-    http_method: Method
-    http_status_code: Status Code
-    size_min: Size (min)
-    size_max: Size (max)
-    size_avg: Size (avg)
-    time_min: Time (min)
-    time_max: Time (max)
-    time_avg: Time (avg)
-    time_start: Start time
-    time_finish: Finish time
-    time_duration: Duration
+    content_length: Размер содержимого
+    http_method: Метод
+    http_status_code: Статус Code
+    size_min: Размер (мин)
+    size_max: Размер (макс)
+    size_avg: Размер (средн)
+    time_min: Время (мин)
+    time_max: Время (макс)
+    time_avg: Время (средн)
+    time_start: Время начала
+    time_finish: Время завершения
+    time_duration: Длительность

@@ -1,0 +1,20 @@
+= Multi-Image MySQL
+:page-aliases: 2024.9@online-deployment/multi-mysql.adoc, 2024.9@online-deployment/single-mysql.adoc
+:page-noindex: true
+
+[NOTE]
+====
+*DevNote*: Describe this configuration; how many/what services it runs and things like that.
+====
+
+.`docker-compose.yaml`
+[source,yaml]
+----
+include::example$deploy/prod-mysql/docker-compose.yaml[]
+----
+
+.`.env`
+[source,env]
+----
+include::example$deploy/prod-mysql/env-example.txt[]
+----

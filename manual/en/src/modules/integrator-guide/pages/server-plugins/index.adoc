@@ -1,0 +1,9 @@
+include::ROOT:partial$variables.adoc[]
+
+= Server plugins
+
+[IMPORTANT]
+====
+*Deprecation warning:* Plugin support has been deprecated in {PRODUCT_NAME} _2022.9_.
+This section of documentation will be removed in {PRODUCT_NAME} _2023.3_.
+====

@@ -1,0 +1,122 @@
+break:
+  label: Прервать
+  short: Прервать
+  tooltip: Останавливает выполнение итератора и продолжает workflow
+content:
+  label: Контент
+  short: Контент
+  tooltip: Блок контента для текстовых примечаний
+  configurator:
+    ok: Ок
+    urlPlaceholder: https://example.tld
+continue:
+  label: Продолжить
+  short: Продолжить
+  tooltip: Прерывает текущую итерацию и переходит к следующей
+debug:
+  label: Отладка
+  short: Отладка
+  tooltip: "Записывает текущий контекст workflow в серверные логи, если включена отладка"
+delay:
+  label: Задержка
+  short: Задержка
+  tooltip: Приостанавливает выполнение workflow
+error:
+  label: Ошибка
+  short: Ошибка
+  tooltip: "Выбрасывает ошибку и останавливает выполнение workflow, также блокирует сохранение записей для before-триггеров"
+error-handler:
+  label: Обработчик ошибок
+  short: Обработчик ошибок
+  tooltip: Продолжает workflow с этого шага при возникновении ошибки
+expressions:
+  configurator:
+    add-expression: + Add Выражение
+    expression: Выражение
+    expression-placeholder: Выражение...
+    target: Назначение
+  label: Выражения
+  short: Выражения
+  tooltip: Определяет и изменяет переменные контекста
+function:
+  configurator:
+    arguments: Аргументы
+    constant: Константа
+    expression: Выражение
+    name: Имя
+    option-select: Выберите опцию
+    result: Результат
+    results: Результаты
+    target: Назначение
+    add-result: + Добавить результат
+    search-workflow: Найти процесс
+    select-function: Выберите функцию
+    type: Тип
+    type*: "Тип*"
+  label: Функция
+  short: Функция
+  tooltip: Выполняет выбранную предопределённую функцию
+exec-workflow:
+  label: Execute Процесс
+  short: Процесс
+  tooltip: Выполняет процесс и сопоставляет переменные его контекста с текущим
+gatewayExclusive:
+  label: Шлюз (исключающий)
+  short: Шлюз
+  tooltip: Процесс execution can continue on first path that fits condition
+gatewayInclusive:
+  label: Шлюз (включающий)
+  short: Шлюз
+  tooltip: Процесс execution can continue on all paths that fit condition
+gatewayParallel:
+  label: Шлюз (развилка/слияние)
+  short: Шлюз
+  tooltip: Разделяет выполнение workflow на два параллельных пути или объединяет несколько путей в один
+gateway:
+  configurator:
+    condition: Условие
+    two-paths: Шлюз должен быть источником как минимум двух путей
+iterator:
+  label: Итератор
+  short: Итератор
+  tooltip: Перебирает элементы
+prompt:
+  label: Запрос
+  short: Запрос
+  tooltip: Запрашивает пользователя и ожидает ввода
+swimlane:
+  label: Дорожка
+  short: Дорожка
+  tooltip: Визуально группирует шаги
+termination:
+  label: Завершение (конец)
+  short: Завершение
+  tooltip: Завершает выполнение workflow
+trigger:
+  configurator:
+    add: + Добавить
+    add-constraints: + Добавить ограничения
+    constraints: Ограничения
+    no-constraints: Без ограничений
+    event*: "Событие*"
+    failed-fetch-event-types: Не удалось загрузить типы событий
+    initial-scope: Начальный контекст
+    equal: Равно
+    not-equal: Не равно
+    like: Содержит
+    not-like: Не содержит
+    operator: Оператор
+    resource: Ресурс
+    resource*: "Ресурс*"
+    select-constraint-type: Выберите тип ограничения
+    select-operator: Выберите оператор
+    select-event-type: Выберите тип события
+    select-resource-type: Выберите тип ресурса
+  label: Триггер (старт)
+  short: Триггер
+  tooltip: Запускает выполнение workflow по настройкам
+tooltip:
+  configure-step: Настроить шаг
+path:
+  label: Путь
+  short: Путь

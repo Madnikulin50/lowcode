@@ -1,0 +1,118 @@
+label:
+  single: Процесс
+  plural: Процессы
+  label: Метка
+subworkflow: Подпроцесс
+searchPlaceholder: Поиск workflows
+add: Добавить workflow
+noItems: Workflow'ы не найдены
+columns:
+  name: Название
+  handle: Дескриптор
+  description: Описание
+  enabled: Статус
+  createdAt: Создан
+  actions: Действия
+edit:
+  title: Процесс
+  createTitle: Новый workflow
+  generalSettings: Основные настройки
+  classicMode: Классический редактор
+  name:
+    label: Название
+    placeholder: Название workflow (например «Согласование заявки»)
+  handle:
+    label: Дескриптор
+    placeholder: Уникальный идентификатор (a-z, 0-9, _, -)
+  description:
+    label: Описание
+    placeholder: Краткое описание
+  enabled:
+    label: Включён
+    description: Когда включён, workflow может быть запущен
+  trace:
+    label: Трассировка
+    description: Когда включена, каждый шаг логируется для отладки
+  delete: Удалить workflow
+notification:
+  created: Workflow создан
+  updated: Workflow обновлён
+  deleted: Workflow удалён
+  cloned: Workflow скопирован
+  createFailed: Не удалось создать workflow
+  updateFailed: Не удалось обновить workflow
+  deleteFailed: Не удалось удалить workflow
+  cloneFailed: Не удалось скопировать workflow
+  loadFailed: Не удалось загрузить workflow
+  listFailed: Не удалось загрузить workflow'ы
+  trigger-paths-changed: Триггеры изменились, проверьте настройку шагов
+  save-workflow: Сначала сохраните процесс, чтобы запустить тест
+  failed-test: Тест не пройден
+  resolve-issues: Устраните проблемы, чтобы запустить тест процесса
+  initial-scope-load-failed: Не удалось загрузить начальный контекст
+  event-type-not-found: Тип события не найден
+  started-test: Запуск теста процесса
+  test-in-progress: Тест выполняется
+  workflow-test-completed: Тест процесса завершён
+  test-completed: Тест завершён
+  trace-unavailable: Трассировка недоступна
+  error: Ошибка
+  imported-workflow: Процесс импортирован
+  import-failed: Импорт не удался
+  failed-fetch-functions: Не удалось загрузить функции
+  event-type-fetch-failed: Не удалось загрузить типы событий
+  failed-fetch-triggers: Не удалось загрузить триггеры
+  failed-fetch-workflows: Не удалось загрузить процессы
+  failed-load-file: Не удалось загрузить файл
+editor:
+  auto-initialize-empty-variable: "Переменные, которые не удалось загрузить, будут автоматически инициализированы пустыми"
+  back: Назад
+  click-to-save: "Нажмите здесь, чтобы сохранить"
+  deferred: Отложено
+  delete: Удалить
+  deleted: Удаленные
+  detected-changes: "Обнаружены изменения "
+  detected-issues: Обнаружены проблемы
+  disabled: Отключено
+  help: Справка
+  handle: (Дескриптор)
+  id: "ID:"
+  id-parenthesis: " (ID)"
+  initial-scope: Начальный контекст
+  input-ids-or-handles: "Начальный контекст передаётся в workflow при запуске. Чтобы загрузить доступные переменные, укажите связанные ID/Handle ниже"
+  issues: Проблемы
+  load-and-configure: Загрузить и настроить
+  modify-initial-scope-if-no-variables-are-loaded: "Если вы не хотите загружать переменные, нажмите «Настроить», чтобы изменить начальный контекст перед запуском workflow"
+  open-webapp-on-prompt-use: "ВНИМАНИЕ: если в workflow используются запросы, убедитесь, что соответствующее веб-приложение открыто. Иначе workflow завершится по таймауту"
+  reset: Сбросить
+  run-as: "Запуск от имени:"
+  run-workflow: Run Процесс
+  required-namespace: Пространство required
+  required-namespace-and-module: Пространство and Module required
+  save: Сохранить
+  saving: Сохранение
+  spinning: Ожидание
+  test-in-progress: "Выполняется тест. Если в workflow есть шаги Prompt или Delay, он может ожидать их завершения"
+  unsupported-browser: "Браузер не поддерживается!"
+  undelete: Восстановить
+  workflow-configuration: Процесс Конфигурация
+  editor: Редактор
+enabled: Включён
+disabled: Выключен
+filter:
+  namespace:
+    label: Пространство
+    placeholder: Выберите пространство
+  module:
+    placeholder: Выберите модуль
+    template: 'Модуль: {{handle}}'
+import:
+  label: Импорт
+  json: Импорт JSON
+  reassign-run-as: 'Внимание: свойство «Запуск от имени» не импортируется — назначьте его заново'
+bpmn:
+  compile: Скомпилировать в workflow
+  hint: Отредактируйте диаграмму BPMN; шаги и переходы сопоставляются шагам workflow.
+  steps: Шаги
+  paths: Переходы
+  previewOnly: Режим предпросмотра BPMN

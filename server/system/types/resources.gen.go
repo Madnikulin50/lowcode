@@ -1,9 +1,9 @@
 package types
 
-// This file is auto-generated.
+// This file is auto-generated version 2.
 //
 // Changes to this file may cause incorrect behavior and will be lost if
-// the code is regenerated.
+// the code is regenerated from <no value>
 //
 
 const (
@@ -33,5 +33,8 @@ const (
 	DalConnectionResourceType             = "corteza::system:dal-connection"
 	DalSensitivityLevelResourceType       = "corteza::system:dal-sensitivity-level"
 	DalSchemaAlterationResourceType       = "corteza::system:dal-schema-alteration"
+	VaultItemResourceType                 = "corteza::system:vault-item"
+	VaultShareResourceType                = "corteza::system:vault-share"
+	VaultItemVersionResourceType          = "corteza::system:vault-item-version"
 	ComponentResourceType                 = "corteza::system"
 )

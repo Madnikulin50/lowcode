@@ -1,0 +1,31 @@
+configuration: Конфигурация
+edge: Связь
+general:
+  label: Основные
+labels:
+  label: Метки
+name:
+  label: Имя *
+  placeholder: Процесс name
+handle:
+  label: Дескриптор
+  placeholder: дескриптор (a - z, 0 - 9, underscore, dash)
+  invalid-handle-characters: "Не менее 2 символов. Только буквы, цифры, подчёркивания и точки. Должен заканчиваться буквой или цифрой"
+description:
+  label: Описание
+  placeholder: "Опишите, что делает этот процесс"
+target: Назначение
+tooltip:
+  run-workflow: Запустить процесс
+  configure-step: Настроить шаг
+run-as:
+  label: Запуск от имени
+  placeholder: "Пользователь, который выполнит процесс"
+  description: "Если не задано, процесс выполняется от имени пользователя, который его запустил"
+sub-workflow:
+  label: Подпроцесс
+  description: У подпроцессов не может быть включённых триггеров
+delay:
+  duration:
+    label: Длительность
+    description: 'Введите длительность (например, «5s», «10m», «1h30m») или выражение'

@@ -1,14 +1,14 @@
-title: Filter
+title: Фильтр
 
 types:
-  title: Types
-  namespace: Namespace
+  title: Типы
+  namespace: Пространство
   module: Модуль
-  user: User
-  record: Record
+  user: Пользователь
+  record: Запись
 
 aggregation-groups:
   modules: Модули
   namespaces: Пространства
 
-reset: Reset
+reset: Сбросить

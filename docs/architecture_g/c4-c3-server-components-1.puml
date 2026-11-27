@@ -1,0 +1,161 @@
+@startuml C4 - Level 3: Server Components (Part 1)
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 15
+}
+
+title C4 Level 3: Server Components — Core & Compose
+
+' ========================
+' Container
+' ========================
+Package("PnP-Lowcode Server\nGo 1.26 + go-chi/chi v5") {
+
+  ' ====================
+  ' HTTP Layer
+  ' ====================
+  Rectangle("HTTP Server\n(go-chi/chi v5)", as http_server)
+  Rectangle("API Gateway\n(apigw)\nфильтрация, rate limiting,\nпрофилирование", as api_gateway)
+  Rectangle("Auth Middleware\n(RBAC + JWT)\nпроверка токенов,\nroles, permissions", as auth_middleware)
+
+  ' ====================
+  ' System Module
+  ' ====================
+  Package("system\nУправление системой") {
+    Rectangle("Users\nCRUD, groups, profiles")
+    Rectangle("Roles & RBAC\nroles, permissions,\nrole inheritance")
+    Rectangle("Settings\nsystem configuration")
+    Rectangle("SMTP\nemail settings")
+    Rectangle("Notifications\npush/email alerts")
+    Rectangle("Labels\nmetadata tags")
+    Rectangle("Locales\ni18n translations")
+    Rectangle("Data Privacy\nGDPR operations")
+    Rectangle("Action Log\naudit trail")
+  }
+
+  ' ====================
+  ' Auth Module
+  ' ====================
+  Package("auth\nАутентификация") {
+    Rectangle("OAuth2\nclient + token service")
+    Rectangle("OIDC\nOpenID Connect")
+    Rectangle("SAML 2.0\nenterprise SSO")
+    Rectangle("SCIM 2.0\nuser provisioning")
+    Rectangle("JWT\naccess + refresh tokens")
+    Rectangle("Sessions\nsession management")
+    Rectangle("External Login\ngoth providers")
+  }
+
+  ' ====================
+  ' Compose Module (Low-Code Engine)
+  ' ====================
+  Package("compose\nLow-Code Engine") {
+    Rectangle("Namespaces\nmulti-tenancy")
+    Rectangle("Modules\nCRUD schema, fields,\nvalidations")
+    Rectangle("Records\nCRUD operations,\nfield values")
+    Rectangle("Pages\npage layouts, blocks")
+    Rectangle("Charts\nvisualizations")
+    Rectangle("Attachments\nfile uploads, versions")
+    Rectangle("Page Blocks\n18+ типов блоков:\nCard, Navigation,\nRecordList, RecordEditor,\nReport, Progress,\nTabs, Metric, ChartBase\nGeometry, IFrame, etc.")
+    Rectangle("Automation Buttons\ntrigger actions on events")
+    Rectangle("Record Revisions\nrollback per record")
+    Rectangle("Resource Versions\n200 версий на ресурс")
+    Rectangle("Record Drafts\n200 на пользователя,\n1MB each")
+    Rectangle("MCP Handlers\nstatic + dynamic tools\nCRUD + module records")
+    Rectangle("Chat Tools\n18 static + per-module\ndynamic tools\nдля AI-ассистента")
+  }
+
+  ' ====================
+  ' Infrastructure Layer
+  ' ====================
+  Package("infrastructure\nОбщий слой") {
+    Rectangle("eventbus\nIn-memory pub/sub\nconstraint matching")
+    Rectangle("messagebus\nRabbitMQ/Kafka\nasync messaging")
+    Rectangle("RBAC Engine\nfunction expressions,\nresource permissions")
+    Rectangle("objstore\nFilesystem / MinIO / DB\n(pluggable storage)")
+    Rectangle("datasources\nMulti-DB: PG, MySQL,\nMSSQL, SQLite, CH")
+    Rectangle("jsruntime\nGoja JS engine\nexpression evaluation)")
+    Rectangle("vault\nsecrets management")
+    Rectangle("Corredor\ngRPC code execution\nsandboxed, TLS mTLS")
+    Rectangle("Prompt Library\nversioned prompts\n@prompt:handle@version)")
+  }
+
+  ' ====================
+  ' Code Generation
+  ' ====================
+  Package("codegen\nГенерация кода") {
+    Rectangle("codegen (Go)\ntypes, stores, models\nиз YAML-definitions")
+    Rectangle("codegen-legacy\n*_handler.yaml ->\n*_handler.gen.go\ntypes.yaml -> type_set.gen.go")
+  }
+}
+
+' ========================
+' Relationships
+' ========================
+
+' External -> HTTP
+Rel(user, http_server, "HTTP/REST\n+ WebSocket")
+Rel(admin, http_server, "HTTP/REST\n+ SSE streaming")
+
+' HTTP -> Middleware
+Rel(http_server, api_gateway, "request pipeline")
+Rel(api_gateway, auth_middleware, "check token + RBAC")
+
+' Middleware -> Modules
+Rel(auth_middleware, system, "user/role lookup")
+Rel(auth_middleware, auth, "token validation")
+
+' System internal
+Rel(system, settings, "read config")
+Rel(system, notifications, "send alerts")
+Rel(system, action_log, "audit trail")
+Rel(system, data_privacy, "GDPR ops")
+
+' Auth internal
+Rel(auth, oauth2, "token mgmt")
+Rel(auth, oidc, "identity")
+Rel(auth, saml, "SSO")
+Rel(auth, scim, "provisioning")
+Rel(auth, jwt, "sign/verify")
+Rel(auth, sessions, "manage")
+Rel(auth, external_login, "goth providers")
+
+' Compose internal
+Rel(compose, namespaces, "multi-tenancy")
+Rel(compose, modules, "schema")
+Rel(compose, records, "CRUD")
+Rel(compose, pages, "layouts")
+Rel(compose, charts, "visualizations")
+Rel(compose, attachments, "file mgmt")
+Rel(compose, page_blocks, "render blocks")
+Rel(compose, automation_buttons, "trigger actions")
+Rel(compose, record_revisions, "rollback")
+Rel(compose, resource_versions, "version history")
+Rel(compose, record_drafts, "drafts")
+Rel(compose, mcp_handlers, "MCP tools")
+Rel(compose, chat_tools, "chat tools")
+
+' Infrastructure internal
+Rel(eventbus, messagebus, "sync -> async")
+Rel(objstore, datasources, "pluggable")
+Rel(jsruntime, corredor, "code exec")
+
+' Cross-module
+Rel(system, eventbus, "anonymize events")
+Rel(compose, eventbus, "module/record events")
+Rel(compose, messagebus, "async consumers")
+Rel(compose, objstore, "attachments")
+Rel(compose, rbac, "permission checks")
+Rel(compose, datasources, "multi-DB")
+Rel(compose, jsruntime, "expression eval")
+Rel(compose, prompt_library, "@prompt: refs")
+Rel(mcp_handlers, chat_tools, "shared tools")
+
+' Codegen
+Rel(codegen, system, "generates")
+Rel(codegen, compose, "generates")
+Rel(codegen, automation, "generates")
+
+@enduml

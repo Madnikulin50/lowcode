@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ru" data-color-mode="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Скрипты автоматизации &mdash; Документация</title>
+<link rel="stylesheet" href="/static/docs.css">
+<link rel="stylesheet" href="/static/docs-override.css">
+<script src="/static/sidebar.js"></script></head>
+<body>
+<header class="topbar">
+<button type="button" class="menu-btn" id="docs-menu" aria-label="Меню"><span></span></button>
+<div class="header-inner"><a href="/">Документация</a></div>
+<button type="button" class="theme-btn" id="docs-theme" aria-label="Тема"></button>
+</header>
+<div class="layout">
+<nav class="sidebar"><ul><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Modules</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Developer Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Documentation</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/developer-guide/pages/documentation/examples/getting-started.html">Getting Started</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/index.html">Examples</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/no-jank.html">No Jank</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/sample-feature.html">Sample Feature</a></li></ul></li><li><a href="/modules/developer-guide/pages/documentation/annotations.html">Annotations</a></li><li><a href="/modules/developer-guide/pages/documentation/changelog.html">Changelog</a></li><li><a href="/modules/developer-guide/pages/documentation/codegen.html">Codegen</a></li><li><a href="/modules/developer-guide/pages/documentation/conventions.html">Conventions</a></li><li><a href="/modules/developer-guide/pages/documentation/dev.html">Dev</a></li><li><a href="/modules/developer-guide/pages/documentation/index.html">Documentation</a></li><li><a href="/modules/developer-guide/pages/documentation/writing-guidelines.html">Writing Guidelines</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Js</span><ul><li><a href="/modules/developer-guide/pages/lowcode-js/index.html">LowCoooode Js</a></li><li><a href="/modules/developer-guide/pages/lowcode-js/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Server</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/access-control/index.html">Access Control</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Expressions</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/expressions/types.html">Types</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Api</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/data_sync__exposed_records.html">Data Sync  Exposed Records</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/index.html">Api</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_create_a.html">Node Create A</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_create_b.html">Node Create B</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_complete.html">Node Handshake Complete</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_confirm.html">Node Handshake Confirm</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_init.html">Node Handshake Init</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_request.html">Node Handshake Request</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__add_module_to_federation.html">Structure Sync  Add Module To Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__change_sharing_fields.html">Structure Sync  Change Sharing Fields</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__get_module_federation_mapping.html">Structure Sync  Get Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_exposed_module.html">Structure Sync  List Exposed Module</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_shared_module.html">Structure Sync  List Shared Module</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_shared_modules.html">Structure Sync  List Shared Modules</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__origin_changes.html">Structure Sync  Origin Changes</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__remove_module_federation.html">Structure Sync  Remove Module Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__remove_module_federation_mapping.html">Structure Sync  Remove Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__set_module_federation_mapping.html">Structure Sync  Set Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__sync_shared_module.html">Structure Sync  Sync Shared Module</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Diagrams</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/data-sync-destination.html">Data Sync Destination</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/data-sync-origin.html">Data Sync Origin</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-full.html">Node Pairing Full</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-handshake.html">Node Pairing Handshake</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-identification.html">Node Pairing Identification</a></li></ul></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/dev-notes.html">Dev Notes</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/glossary.html">Glossary</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/index.html">Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/node-pair.html">Node Pair</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/node-sync.html">Node Sync</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/security-logging.html">Security Logging</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Workflows</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/workflows/index.html">Workflows</a></li></ul></li><li><a href="/modules/developer-guide/pages/lowcode-server/api.html">Api</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/auth.html">Auth</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/codegen.html">Codegen</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/i18n.html">I18N</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/index.html">LowCoooode Server</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/messagebus.html">Messagebus</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/resource-labels.html">Resource Labels</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/sink.html">Sink</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/store.html">Store</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Vue</span><ul><li><a href="/modules/developer-guide/pages/lowcode-vue/authentication.html">Authentication</a></li><li><a href="/modules/developer-guide/pages/lowcode-vue/index.html">LowCoooode Vue</a></li><li><a href="/modules/developer-guide/pages/lowcode-vue/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Release Cycle</span><ul><li><a href="/modules/developer-guide/pages/release-cycle/core-repos.html">Core Repos</a></li><li><a href="/modules/developer-guide/pages/release-cycle/docs.html">Docs</a></li><li><a href="/modules/developer-guide/pages/release-cycle/index.html">Release Cycle</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Web Applications</span><ul><li><a href="/modules/developer-guide/pages/web-applications/c3.html">C3</a></li><li><a href="/modules/developer-guide/pages/web-applications/i18n.html">I18N</a></li><li><a href="/modules/developer-guide/pages/web-applications/index.html">Web Applications</a></li><li><a href="/modules/developer-guide/pages/web-applications/record-list-filtering.html">Record List Filtering</a></li><li><a href="/modules/developer-guide/pages/web-applications/structure.html">Structure</a></li></ul></li><li><a href="/modules/developer-guide/pages/index.html">Pages</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Documentation</span><ul><li><a href="/modules/developer-guide/partials/documentation/annotation-cropped.html">Annotation Cropped</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-danger.html">Annotation Danger</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-note.html">Annotation Note</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-padding.html">Annotation Padding</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-success.html">Annotation Success</a></li><li><a href="/modules/developer-guide/partials/documentation/focus-annotation.html">Focus Annotation</a></li><li><a href="/modules/developer-guide/partials/documentation/focus.html">Focus</a></li></ul></li></ul></li><li><a href="/modules/developer-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Devops Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li><a href="/modules/devops-guide/pages/access-control/index.html">Access Control</a></li><li><a href="/modules/devops-guide/pages/access-control/optimize-rbac-system-resource-usage.html">Optimize Rbac System Resource Usage</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Discovery</span><ul><li><a href="/modules/devops-guide/pages/discovery/index.html">Discovery</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Cli</span><ul><li><a href="/modules/devops-guide/pages/examples/cli/record-import.html">Record Import</a></li><li><a href="/modules/devops-guide/pages/examples/cli/resource-translation-import.html">Resource Translation Import</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Deploy Offline</span><ul><li><a href="/modules/devops-guide/pages/examples/deploy-offline/index.html">Deploy Offline</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-offline/multi-mysql.html">Multi Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-offline/single-sqlite-inmem.html">Single Sqlite Inmem</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Deploy Online</span><ul><li><a href="/modules/devops-guide/pages/examples/deploy-online/index.html">Deploy Online</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-discovery-pgsql.html">Multi Discovery Pgsql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-mysql.html">Multi Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-pgsql.html">Multi Pgsql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/single-mysql.html">Single Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/single-pgsql.html">Single Pgsql</a></li></ul></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>I18N</span><ul><li><a href="/modules/devops-guide/pages/i18n/index.html">I18N</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Installing Sass</span><ul><li><a href="/modules/devops-guide/pages/installing-sass/index.html">Installing Sass</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Maintenance</span><ul><li><a href="/modules/devops-guide/pages/maintenance/backups.html">Backups</a></li><li><a href="/modules/devops-guide/pages/maintenance/database-password.html">Database Password</a></li><li><a href="/modules/devops-guide/pages/maintenance/sql-snippets.html">Sql Snippets</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Miscellaneous</span><ul><li><a href="/modules/devops-guide/pages/miscellaneous/benchmark-classic.html">Benchmark Classic</a></li><li><a href="/modules/devops-guide/pages/miscellaneous/benchmark-dedicated.html">Benchmark Dedicated</a></li><li><a href="/modules/devops-guide/pages/miscellaneous/containerized-storage.html">Containerized Storage</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Configuration</span><ul><li><a href="/modules/devops-guide/pages/references/configuration/corredor.html">Corredor</a></li><li><a href="/modules/devops-guide/pages/references/configuration/server.html">Server</a></li></ul></li><li><a href="/modules/devops-guide/pages/references/cli-reference.html">Cli Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Plugins</span><ul><li><a href="/modules/devops-guide/pages/server-plugins/index.html">Server Plugins</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Troubleshooting</span><ul><li><a href="/modules/devops-guide/pages/troubleshooting/health-check.html">Health Check</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/index.html">Troubleshooting</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/logging.html">Logging</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/web-console.html">Web Console</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Upgrade</span><ul><li><a href="/modules/devops-guide/pages/upgrade/202003.html">202003</a></li><li><a href="/modules/devops-guide/pages/upgrade/202009.html">202009</a></li><li><a href="/modules/devops-guide/pages/upgrade/202012.html">202012</a></li><li><a href="/modules/devops-guide/pages/upgrade/202103.html">202103</a></li><li><a href="/modules/devops-guide/pages/upgrade/202109.html">202109</a></li><li><a href="/modules/devops-guide/pages/upgrade/202209.html">202209</a></li><li><a href="/modules/devops-guide/pages/upgrade/202303.html">202303</a></li><li><a href="/modules/devops-guide/pages/upgrade/2024096.html">2024096</a></li><li><a href="/modules/devops-guide/pages/upgrade/index.html">Upgrade</a></li></ul></li><li><a href="/modules/devops-guide/pages/email-relay.html">Email Relay</a></li><li><a href="/modules/devops-guide/pages/index.html">Pages</a></li><li><a href="/modules/devops-guide/pages/pdf-renderer.html">Pdf Renderer</a></li><li><a href="/modules/devops-guide/pages/sink-route.html">Sink Route</a></li><li><a href="/modules/devops-guide/pages/system-requirements.html">System Requirements</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Warnings</span><ul><li><a href="/modules/devops-guide/partials/warnings/sqlite.html">Sqlite</a></li></ul></li></ul></li><li><a href="/modules/devops-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>End User Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Case Management</span><ul><li><a href="/modules/end-user-guide/pages/case-management/accounts.html">Accounts</a></li><li><a href="/modules/end-user-guide/pages/case-management/cases.html">Cases</a></li><li><a href="/modules/end-user-guide/pages/case-management/contacts.html">Contacts</a></li><li><a href="/modules/end-user-guide/pages/case-management/dashboards.html">Dashboards</a></li><li><a href="/modules/end-user-guide/pages/case-management/departments.html">Departments</a></li><li><a href="/modules/end-user-guide/pages/case-management/entitlement-templates.html">Entitlement Templates</a></li><li><a href="/modules/end-user-guide/pages/case-management/entitlements.html">Entitlements</a></li><li><a href="/modules/end-user-guide/pages/case-management/home.html">Home</a></li><li><a href="/modules/end-user-guide/pages/case-management/index.html">Case Management</a></li><li><a href="/modules/end-user-guide/pages/case-management/knowledge-base.html">Knowledge Base</a></li><li><a href="/modules/end-user-guide/pages/case-management/products.html">Products</a></li><li><a href="/modules/end-user-guide/pages/case-management/settings.html">Settings</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Crm</span><ul><li><a href="/modules/end-user-guide/pages/crm/accounts.html">Accounts</a></li><li><a href="/modules/end-user-guide/pages/crm/campaigns.html">Campaigns</a></li><li><a href="/modules/end-user-guide/pages/crm/cases.html">Cases</a></li><li><a href="/modules/end-user-guide/pages/crm/dashboards.html">Dashboards</a></li><li><a href="/modules/end-user-guide/pages/crm/events.html">Events</a></li><li><a href="/modules/end-user-guide/pages/crm/home.html">Home</a></li><li><a href="/modules/end-user-guide/pages/crm/index.html">Crm</a></li><li><a href="/modules/end-user-guide/pages/crm/leads.html">Leads</a></li><li><a href="/modules/end-user-guide/pages/crm/opportunities.html">Opportunities</a></li><li><a href="/modules/end-user-guide/pages/crm/products.html">Products</a></li><li><a href="/modules/end-user-guide/pages/crm/quotes.html">Quotes</a></li><li><a href="/modules/end-user-guide/pages/crm/settings.html">Settings</a></li><li><a href="/modules/end-user-guide/pages/crm/tasks.html">Tasks</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Data Privacy</span><ul><li><a href="/modules/end-user-guide/pages/data-privacy/data-privacy-console.html">Data Privacy Console</a></li><li><a href="/modules/end-user-guide/pages/data-privacy/data-privacy-officer.html">Data Privacy Officer</a></li><li><a href="/modules/end-user-guide/pages/data-privacy/index.html">Data Privacy</a></li></ul></li><li><a href="/modules/end-user-guide/pages/getting-started.html">Getting Started</a></li><li><a href="/modules/end-user-guide/pages/index.html">Pages</a></li><li><a href="/modules/end-user-guide/pages/interface.html">Interface</a></li><li><a href="/modules/end-user-guide/pages/records.html">Records</a></li></ul></li><li><a href="/modules/end-user-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>External</span><ul><li><a href="/modules/external/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Generated</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Automation</span><ul><li><a href="/modules/generated/partials/access-control/automation/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/automation/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/automation/resource.workflow.gen.html">Resource.Workflow.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Compose</span><ul><li><a href="/modules/generated/partials/access-control/compose/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.chart.gen.html">Resource.Chart.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.module-field.gen.html">Resource.Module Field.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.module.gen.html">Resource.Module.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.namespace.gen.html">Resource.Namespace.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.page-layout.gen.html">Resource.Page Layout.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.page.gen.html">Resource.Page.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.record.gen.html">Resource.Record.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li><a href="/modules/generated/partials/access-control/federation/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.exposed-module.gen.html">Resource.Exposed Module.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.node.gen.html">Resource.Node.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.shared-module.gen.html">Resource.Shared Module.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/generated/partials/access-control/system/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.apigw-route.gen.html">Resource.Apigw Route.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.application.gen.html">Resource.Application.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.auth-client.gen.html">Resource.Auth Client.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.dal-connection.gen.html">Resource.Dal Connection.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.data-privacy-request.gen.html">Resource.Data Privacy Request.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.queue.gen.html">Resource.Queue.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.report.gen.html">Resource.Report.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.role.gen.html">Resource.Role.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.template.gen.html">Resource.Template.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.user.gen.html">Resource.User.Gen</a></li></ul></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Benchmarks</span><ul><li><a href="/modules/generated/partials/benchmarks/bench-classic-benchmark-intro.html">Bench Classic Benchmark Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-create-footnote.html">Bench Classic Crud Operations Crud Create Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-create-intro.html">Bench Classic Crud Operations Crud Create Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-delete-footnote.html">Bench Classic Crud Operations Crud Delete Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-delete-intro.html">Bench Classic Crud Operations Crud Delete Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-lookup-footnote.html">Bench Classic Crud Operations Crud Lookup Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-lookup-intro.html">Bench Classic Crud Operations Crud Lookup Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-update-footnote.html">Bench Classic Crud Operations Crud Update Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-update-intro.html">Bench Classic Crud Operations Crud Update Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter---sort-search-footnote.html">Bench Classic List Filter   Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter---sort-search-intro.html">Bench Classic List Filter   Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter-search-footnote.html">Bench Classic List Filter Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter-search-intro.html">Bench Classic List Filter Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-plain-search-footnote.html">Bench Classic List Plain Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-plain-search-intro.html">Bench Classic List Plain Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-sort-search-footnote.html">Bench Classic List Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-sort-search-intro.html">Bench Classic List Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic.gen.html">Bench Classic.Gen</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-benchmark-intro.html">Bench Dedicated Benchmark Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-create-footnote.html">Bench Dedicated Crud Operations Crud Create Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-create-intro.html">Bench Dedicated Crud Operations Crud Create Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-delete-footnote.html">Bench Dedicated Crud Operations Crud Delete Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-delete-intro.html">Bench Dedicated Crud Operations Crud Delete Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-lookup-footnote.html">Bench Dedicated Crud Operations Crud Lookup Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-lookup-intro.html">Bench Dedicated Crud Operations Crud Lookup Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-update-footnote.html">Bench Dedicated Crud Operations Crud Update Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-update-intro.html">Bench Dedicated Crud Operations Crud Update Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter---sort-search-footnote.html">Bench Dedicated List Filter   Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter---sort-search-intro.html">Bench Dedicated List Filter   Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter-search-footnote.html">Bench Dedicated List Filter Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter-search-intro.html">Bench Dedicated List Filter Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-plain-search-footnote.html">Bench Dedicated List Plain Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-plain-search-intro.html">Bench Dedicated List Plain Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-sort-search-footnote.html">Bench Dedicated List Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-sort-search-intro.html">Bench Dedicated List Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated.gen.html">Bench Dedicated.Gen</a></li><li><a href="/modules/generated/partials/benchmarks/variables.html">Variables</a></li></ul></li><li><a href="/modules/generated/partials/afunc.gen.html">Afunc.Gen</a></li><li><a href="/modules/generated/partials/env-options.gen.html">Env Options.Gen</a></li><li><a href="/modules/generated/partials/expr-types.gen.html">Expr Types.Gen</a></li><li><a href="/modules/generated/partials/resource-events.gen.html">Resource Events.Gen</a></li></ul></li></ul></li><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Integrator Guide</span><ul><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Accessing LowCoooode</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/system/index.html">System</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/system/sending-emails.html">Sending Emails</a></li></ul></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-attachments.html">Compose Attachments</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-records-bulk.html">Compose Records Bulk</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-records.html">Compose Records</a></li></ul></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/api-clients.html">Api Clients</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/index.html">Accessing LowCoooode</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/pagination.html">Pagination</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/ql.html">Ql</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Api Gw</span><ul><li><a href="/modules/integrator-guide/pages/api-gw/index.html">Api Gw</a></li><li><a href="/modules/integrator-guide/pages/api-gw/javascript-processing.html">Javascript Processing</a></li><li><a href="/modules/integrator-guide/pages/api-gw/profiler.html">Profiler</a></li><li><a href="/modules/integrator-guide/pages/api-gw/workflow-processing.html">Workflow Processing</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Authentication</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Authenticate External</span><ul><li><a href="/modules/integrator-guide/pages/authentication/authenticate-external/index.html">Authenticate External</a></li><li><a href="/modules/integrator-guide/pages/authentication/authenticate-external/with-lowcode.html">With LowCoooode</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>External</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Saml</span><ul><li><a href="/modules/integrator-guide/pages/authentication/external/saml/azure.html">Azure</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/saml/index.html">Saml</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/saml/okta.html">Okta</a></li></ul></li><li><a href="/modules/integrator-guide/pages/authentication/external/facebook.html">Facebook</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/github.html">Github</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/google.html">Google</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/index.html">External</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/linkedin.html">Linkedin</a></li></ul></li><li><a href="/modules/integrator-guide/pages/authentication/index.html">Authentication</a></li><li><a href="/modules/integrator-guide/pages/authentication/mfa.html">Mfa</a></li><li><a href="/modules/integrator-guide/pages/authentication/personalization.html">Personalization</a></li><li><a href="/modules/integrator-guide/pages/authentication/session-duration.html">Session Duration</a></li></ul></li><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Automation</span><ul><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Automation Scripts</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/examples/explicit-server-script.html">Explicit Server Script</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/examples/local-setup.html">Local Setup</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Resource Constraints</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Compose</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/module.html">Module</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/namespace.html">Namespace</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/page.html">Page</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/record.html">Record</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Messaging</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/channel-member.html">Channel Member</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/channel.html">Channel</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/command.html">Command</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/message.html">Message</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/application.html">Application</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/mail.html">Mail</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/role.html">Role</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/sink.html">Sink</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/user.html">User</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/index.html">Resource Constraints</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-events.html">Resource Events</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Samples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Client Scripts</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/explicit-notify.html">Explicit Notify</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/implicit-prefill.html">Implicit Prefill</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/index.html">Client Scripts</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Scripts</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/explicit-send-email.html">Explicit Send Email</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/implicit-send-email.html">Implicit Send Email</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/implicit-value-update.html">Implicit Value Update</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/index.html">Server Scripts</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Triggers</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/triggers/index.html">Triggers</a></li></ul></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/corredor-helpers.html">Corredor Helpers</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/debugging.html">Debugging</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/deploying.html">Deploying</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/edit-built-in-scripts.html">Edit Built In Scripts</a></li><li active><a href="/modules/integrator-guide/pages/automation/automation-scripts/index.html">Automation Scripts</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/node-modules.html">Node Modules</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/testing.html">Testing</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Workflows</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/attaching-files.html">Attaching Files</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/draft-examples.html">Draft Examples</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/dynamic-config.html">Dynamic Config</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/email-attachment.html">Email Attachment</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/execution-timeout.html">Execution Timeout</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/gw-parse-payload.html">Gw Parse Payload</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/integration-gateway-file-upload.html">Integration Gateway File Upload</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/interval.html">Interval</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/messagebus-read-write.html">Messagebus Read Write</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/notifications.html">Notifications</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/parallelism.html">Parallelism</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/record.html">Record</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/template-rendering.html">Template Rendering</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/timestamp.html">Timestamp</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Scaling</span><ul><li><a href="/modules/integrator-guide/pages/automation/workflows/scaling/sub-workflows.html">Sub Workflows</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/workflows/automation-scripts.html">Automation Scripts</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/best-practices.html">Best Practices</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/email-send.html">Email Send</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/execution-lifecycle.html">Execution Lifecycle</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/func-reference.html">Func Reference</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/index.html">Workflows</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/record-selection.html">Record Selection</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/scope-in-depth.html">Scope In Depth</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/style-guide.html">Style Guide</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/testing-debugging.html">Testing Debugging</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/types.html">Types</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/execution-flow-details.html">Execution Flow Details</a></li><li><a href="/modules/integrator-guide/pages/automation/index.html">Automation</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Compose Configuration</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/compose-configuration/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/examples/record-filtering-nested.html">Record Filtering Nested</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Samples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Page Blocks</span><ul><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/index.html">Page Blocks</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/metrics.html">Metrics</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/record-lists.html">Record Lists</a></li></ul></li></ul></li><li><a href="/modules/integrator-guide/pages/compose-configuration/aggregate-modules.html">Aggregate Modules</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/connector-modules.html">Connector Modules</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/duplication-detection.html">Duplication Detection</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/etl-jobs.html">Etl Jobs</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/field-expr.html">Field Expr</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/field-types.html">Field Types</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/import-export.html">Import Export</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/index.html">Compose Configuration</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/page-blocks.html">Page Blocks</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/page-layouts.html">Page Layouts</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/pages-rag.html">Pages Rag</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-modal.html">Record Modal</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-revisions.html">Record Revisions</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-storage.html">Record Storage</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/rule-chains.html">Rule Chains</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/workflows.html">Workflows</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Dal Connections</span><ul><li><a href="/modules/integrator-guide/pages/dal-connections/connection-management.html">Connection Management</a></li><li><a href="/modules/integrator-guide/pages/dal-connections/index.html">Dal Connections</a></li><li><a href="/modules/integrator-guide/pages/dal-connections/troubleshooting.html">Troubleshooting</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Data Privacy</span><ul><li><a href="/modules/integrator-guide/pages/data-privacy/sensitivity-levels.html">Sensitivity Levels</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Discovery</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/discovery/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/discovery/examples/limit-namespace.html">Limit Namespace</a></li></ul></li><li><a href="/modules/integrator-guide/pages/discovery/index.html">Discovery</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Expr</span><ul><li><a href="/modules/integrator-guide/pages/expr/datetime-formatting.html">Datetime Formatting</a></li><li><a href="/modules/integrator-guide/pages/expr/fnc-reference.html">Fnc Reference</a></li><li><a href="/modules/integrator-guide/pages/expr/index.html">Expr</a></li><li><a href="/modules/integrator-guide/pages/expr/string-formatting.html">String Formatting</a></li><li><a href="/modules/integrator-guide/pages/expr/type-reference.html">Type Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li><a href="/modules/integrator-guide/pages/federation/index.html">Federation</a></li><li><a href="/modules/integrator-guide/pages/federation/nodes.html">Nodes</a></li><li><a href="/modules/integrator-guide/pages/federation/share-data.html">Share Data</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>I18N</span><ul><li><a href="/modules/integrator-guide/pages/i18n/index.html">I18N</a></li><li><a href="/modules/integrator-guide/pages/i18n/resource.html">Resource</a></li><li><a href="/modules/integrator-guide/pages/i18n/static.html">Static</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Studio</span><ul><li><a href="/modules/integrator-guide/pages/lowcode-studio/index.html">LowCoooode Studio</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Provisioning</span><ul><li><a href="/modules/integrator-guide/pages/provisioning/index.html">Provisioning</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Reporting</span><ul><li><a href="/modules/integrator-guide/pages/reporting/expr-reference.html">Expr Reference</a></li><li><a href="/modules/integrator-guide/pages/reporting/index.html">Reporting</a></li><li><a href="/modules/integrator-guide/pages/reporting/prefilter.html">Prefilter</a></li><li><a href="/modules/integrator-guide/pages/reporting/presort.html">Presort</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Security Model</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/security-model/examples/examples-contextual.html">Examples Contextual</a></li><li><a href="/modules/integrator-guide/pages/security-model/examples/index.html">Examples</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li><a href="/modules/integrator-guide/pages/security-model/references/contextual-role-parameters.html">Contextual Role Parameters</a></li><li><a href="/modules/integrator-guide/pages/security-model/references/operations.html">Operations</a></li></ul></li><li><a href="/modules/integrator-guide/pages/security-model/index.html">Security Model</a></li><li><a href="/modules/integrator-guide/pages/security-model/permissions-evaluation.html">Permissions Evaluation</a></li><li><a href="/modules/integrator-guide/pages/security-model/roles.html">Roles</a></li><li><a href="/modules/integrator-guide/pages/security-model/user-groups.html">User Groups</a></li><li><a href="/modules/integrator-guide/pages/security-model/users.html">Users</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Plugins</span><ul><li><a href="/modules/integrator-guide/pages/server-plugins/index.html">Server Plugins</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Templates</span><ul><li><a href="/modules/integrator-guide/pages/templates/index.html">Templates</a></li><li><a href="/modules/integrator-guide/pages/templates/variables.html">Variables</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Troubleshooting</span><ul><li><a href="/modules/integrator-guide/pages/troubleshooting/logging.html">Logging</a></li><li><a href="/modules/integrator-guide/pages/troubleshooting/stale-data.html">Stale Data</a></li></ul></li><li><a href="/modules/integrator-guide/pages/create-application.html">Create Application</a></li><li><a href="/modules/integrator-guide/pages/index.html">Pages</a></li><li><a href="/modules/integrator-guide/pages/miscellaneous.html">Miscellaneous</a></li><li><a href="/modules/integrator-guide/pages/terminology.html">Terminology</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Expr</span><ul><li><a href="/modules/integrator-guide/partials/expr/fnc-ac.html">Fnc Ac</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-array.html">Fnc Array</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-datetime.html">Fnc Datetime</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-kv.html">Fnc Kv</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-num.html">Fnc Num</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-string.html">Fnc String</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-type.html">Fnc Type</a></li><li><a href="/modules/integrator-guide/partials/expr/type-reference.html">Type Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Generated</span><ul><li><a href="/modules/integrator-guide/partials/generated/resource-events.gen.html">Resource Events.Gen</a></li></ul></li><li><a href="/modules/integrator-guide/partials/api-example-note.html">Api Example Note</a></li><li><a href="/modules/integrator-guide/partials/dal-model-ident-placeholders.html">Dal Model Ident Placeholders</a></li><li><a href="/modules/integrator-guide/partials/fs-client.html">Fs Client</a></li><li><a href="/modules/integrator-guide/partials/fs-server.html">Fs Server</a></li><li><a href="/modules/integrator-guide/partials/handle-constraints.html">Handle Constraints</a></li><li><a href="/modules/integrator-guide/partials/security.html">Security</a></li><li><a href="/modules/integrator-guide/partials/system-overview.html">System Overview</a></li><li><a href="/modules/integrator-guide/partials/terminology.html">Terminology</a></li></ul></li><li><a href="/modules/integrator-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Root</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Changelog</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>202109</span><ul><li><a href="/modules/ROOT/pages/changelog/202109/00.html">00</a></li><li><a href="/modules/ROOT/pages/changelog/202109/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202109/02.html">02</a></li><li><a href="/modules/ROOT/pages/changelog/202109/03.html">03</a></li><li><a href="/modules/ROOT/pages/changelog/202109/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202109/05.html">05</a></li><li><a href="/modules/ROOT/pages/changelog/202109/06.html">06</a></li><li><a href="/modules/ROOT/pages/changelog/202109/07.html">07</a></li><li><a href="/modules/ROOT/pages/changelog/202109/08.html">08</a></li><li><a href="/modules/ROOT/pages/changelog/202109/09.html">09</a></li><li><a href="/modules/ROOT/pages/changelog/202109/10.html">10</a></li><li><a href="/modules/ROOT/pages/changelog/202109/11.html">11</a></li><li><a href="/modules/ROOT/pages/changelog/202109/12.html">12</a></li><li><a href="/modules/ROOT/pages/changelog/202109/index.html">202109</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202203</span><ul><li><a href="/modules/ROOT/pages/changelog/202203/00.html">00</a></li><li><a href="/modules/ROOT/pages/changelog/202203/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202203/02.html">02</a></li><li><a href="/modules/ROOT/pages/changelog/202203/03.html">03</a></li><li><a href="/modules/ROOT/pages/changelog/202203/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202203/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202203/index.html">202203</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202209</span><ul><li><a href="/modules/ROOT/pages/changelog/202209/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202209/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202209/05.html">05</a></li><li><a href="/modules/ROOT/pages/changelog/202209/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/08.html">08</a></li><li><a href="/modules/ROOT/pages/changelog/202209/09.gen.html">09.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/index.html">202209</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202303</span><ul><li><a href="/modules/ROOT/pages/changelog/202303/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/index.html">202303</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202309</span><ul><li><a href="/modules/ROOT/pages/changelog/202309/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/index.html">202309</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202409</span><ul><li><a href="/modules/ROOT/pages/changelog/202409/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/09.gen.html">09.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/10.gen.html">10.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/index.html">202409</a></li></ul></li><li><a href="/modules/ROOT/pages/changelog/202103.html">202103</a></li><li><a href="/modules/ROOT/pages/changelog/index.html">Changelog</a></li></ul></li><li><a href="/modules/ROOT/pages/index.html">Pages</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Setup</span><ul><li><a href="/modules/ROOT/partials/setup/containerized-db.html">Containerized Db</a></li></ul></li><li><a href="/modules/ROOT/partials/icons.html">Icons</a></li><li><a href="/modules/ROOT/partials/variables.html">Variables</a></li></ul></li><li><a href="/modules/ROOT/nav.html">Nav</a></li></ul></li></ul></li></ul></nav>
+<main class="content"><article class="page-card"><h1>Скрипты автоматизации</h1>
+
+<p>Скрипт автоматизации (далее — скрипт) — это фрагмент кода, который позволяет реализовать пользовательскую бизнес-логику.</p>
+<p>Скрипты автоматизации написаны на чистом JavaScript с поддержкой node-пакетов.</p>
+
+<div class="admonition important">
+<p>Начиная с <a href="/modules/ROOT/pages/changelog/202103.html">202103</a>, с появлением рабочих процессов скрипты автоматизации отключены по умолчанию.</p>
+
+
+<p>Посмотрите наши примеры (menu:Low-Code Platform Developer Guide[Automation scripts,Samples]) и <a href="#sample-project,пример проекта">sample-project,пример проекта</a>, чтобы начать.</p>
+
+<div class="admonition tip">
+<p>Проверьте, можно ли реализовать вашу логику с помощью <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/workflows/index.html">Workflows</a>.</p>
+<p>Рабочий процесс способен <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/workflows/automation-scripts.html">выполнять скрипты автоматизации</a></p>
+
+
+<p>Существует две категории скриптов автоматизации: <strong>серверные скрипты</strong> и <strong>клиентские скрипты</strong>.</p>
+
+<p>[cols=&quot;1a,5a&quot;]</p>
+<p>|===</p>
+<p>| [#automation-scripts-server]#<a href="#automation-scripts-server,Серверные скрипты">automation-scripts-server,Серверные скрипты</a>#</p>
+<p>| Серверные скрипты выполняются на <strong>сервере Corredor LowCoooode</strong>.</p>
+
+<p>.Используйте серверные скрипты, когда:</p>
+<ul><li>вы работаете с <strong>чувствительными данными</strong>,</li>
+<li>вы взаимодействуете с <strong>внешними API</strong>,</li>
+<li><strong>прерывание скрипта пользователем должно быть невозможным</strong>.</li>
+</ul>
+<p>.Примеры использования:</p>
+<ul><li><strong>создание дополнительных записей</strong> на основе текущих данных,</li>
+<li><strong>отправка email-уведомлений</strong>,</li>
+<li>выполнение <strong>статистического анализа</strong>.</li>
+</ul>
+<p>| [#automation-scripts-client]#<a href="#automation-scripts-client,Клиентские скрипты">automation-scripts-client,Клиентские скрипты</a>#</p>
+<p>| Клиентские скрипты выполняются в браузере клиента (пользовательском агенте).</p>
+
+<p>.Используйте клиентские скрипты, когда:</p>
+<ul><li>вам нужно <strong>взаимодействовать с пользователем</strong>,</li>
+<li>вы выполняете <strong>проверку данных</strong>,</li>
+<li>вы <strong>вставляете</strong> значения по умолчанию.</li>
+</ul>
+<p>.Примеры использования:</p>
+<ul><li><strong>запросить у пользователя</strong> подтверждение отправки формы,</li>
+<li><strong>проверить форму</strong>, отправленную пользователем,</li>
+<li><strong>перенаправить пользователя</strong> после отправки формы,</li>
+<li>открыть внешнюю веб-страницу.</li>
+</ul>
+<div class="admonition important">
+<p>Клиентские скрипты менее безопасны, так как выполняются в браузере пользователя.</p>
+<p>Любые встроенные учётные данные легко доступны, выполнение легко прервать.</p>
+
+<p>|===</p>
+
+<p>Какой из них использовать?</p>
+<p>Если вам нужно взаимодействовать с пользователем (показать уведомление, запросить подтверждение), используйте <strong>клиентские скрипты</strong>, в остальных случаях — <strong>серверные скрипты</strong>.</p>
+
+<h2>Структура файлов</h2>
+
+<p>Чтобы начать писать скрипты автоматизации, сначала необходимо определить соответствующую структуру файлов.</p>
+
+<p>.Три основные части:</p>
+<p>1. <code>package.json</code> определяет метаданные, а также ваши зависимости.</p>
+<p>1. <code>/server-scripts</code> содержит набор скриптов автоматизации, которые выполняются на сервере Corredor.</p>
+<p>1. <code>/client-scripts</code> содержит набор скриптов автоматизации, которые будут выполняться внутри веб-приложения.</p>
+<p>** Каждый подкаталог внутри <code>/client-scripts</code> определяет бандл.</p>
+<p>Когда веб-приложение загружается, оно получает бандл, назначенный ему (это делается автоматически).</p>
+
+<p>Как <code>/server-scripts</code>, так и <code>/client-scripts</code> предполагают, что все файлы внутри — это скрипты автоматизации с корректными сигнатурами.</p>
+<p>При определении файла со служебными функциями переместите его в <code>/shared</code> или определите <code>/util</code> (или аналогичный) в корне проекта.</p>
+
+
+<p>.Пример структуры файлов, содержащей все доступные части:</p>
+<pre><code>
+</code></pre>
+<p>package.json</p>
+<p>...</p>
+<p>/server-scripts</p>
+<p>...</p>
+<p>/client-scripts</p>
+<p>/admin</p>
+<p>...</p>
+<p>/compose</p>
+<p>...</p>
+<p>/shared</p>
+<p>...</p>
+
+<p><code>...</code> означает, что вы можете структурировать файлы по своему усмотрению.</p>
+<p>Мы рекомендуем группировать скрипты автоматизации по их содержанию; например, скрипты, работающие с лидами, должны находиться в каталоге <code>/Lead</code>.</p>
+
+<p><code>/admin</code> и <code>/compose</code> содержат скрипты, специфичные для каждого веб-приложения (как обсуждалось ранее).</p>
+
+<p><code>/shared</code> содержит код, который клиентские скрипты могут переиспользовать.</p>
+
+<h2>Скрипт автоматизации</h2>
+
+<div class="admonition caution">
+<p>В одном файле можно определить только один скрипт автоматизации.</p>
+
+
+<p>.Так выглядит корректный скрипт автоматизации:</p>
+<pre><code>
+</code></pre>
+<p>{</p>
+<p>label: &#x27;...&#x27;,</p>
+
+<p>description: &#x27;...&#x27;,</p>
+
+<p>security: {...},</p>
+
+<p>triggers: (t) {...},</p>
+
+<p>exec: (args, ctx) {...};</p>
+<p>}</p>
+
+<p>.Вы можете использовать этот шаблон для большинства случаев использования:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>label: &quot;label goes here&quot;,</p>
+<p>description: &quot;description goes here&quot;,</p>
+
+<p>triggers ({ before, after, on, at }) {</p>
+<p>return before(&#x27;event goes here&#x27;)</p>
+<p>.where(&#x27;constraint goes here&#x27;)</p>
+<p>},</p>
+
+<p>async exec(args, ctx) {</p>
+<p>},</p>
+<p>}</p>
+
+
+<div class="admonition note">
+<p>См. <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/samples/server-scripts/index.html">примеры серверных скриптов</a> и <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/samples/client-scripts/index.html">примеры клиентских скриптов</a> для подробностей.</p>
+
+
+<h3>Аргументы выполнения</h3>
+
+<p>Аргументы выполнения (параметр <code>args</code> функции <code>exec</code>) содержат основные данные, с которыми может работать ваша логика.</p>
+<p>Данные различаются в зависимости от события, которое запустило скрипт автоматизации.</p>
+<p>Например, события, связанные с пользователем, определяют, какой пользователь задействован, а события, связанные с записью, определяют задействованную запись и модуль.</p>
+
+<div class="admonition note">
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/references/resource-events.html">Resource Events</a> за полным справочником данных, которые предоставляет каждое событие.</p>
+
+
+<div class="admonition important">
+<p>Аргументы клиентского скрипта передаются через <em>ссылки</em> на исходные объекты, то есть <em>любое изменение</em> параметра аргумента <em>отражается</em> на исходном объекте.</p>
+
+<p>Аргументы серверного скрипта передаются <em>копией</em> исходного объекта, то есть изменения <em>не отражаются</em> на исходном объекте.</p>
+
+
+<p>&lt;a id=&quot;execution-context&quot;&gt;&lt;/a&gt;</p>
+<h3>Контекст выполнения</h3>
+
+<p>Контекст выполнения (параметр <code>ctx</code> функции <code>exec</code>) содержит контекстную информацию и утилиты, которые можно использовать во время выполнения скрипта.</p>
+
+<p>.Параметры контекста выполнения:</p>
+<p>[cols=&quot;1m,5a&quot;]</p>
+<p>|===</p>
+<p>| [#context-console]#<a href="#context-console,ctx.console">context-console,ctx.console</a>#</p>
+<p>|</p>
+<p>Параметр <code>console</code> определяет логгер.</p>
+
+<div class="admonition note">
+<p>При выполнении клиентских скриптов это встроенный <code>window.console</code>; при выполнении серверных скриптов это логгер <code>Pino</code>.</p>
+
+
+<p>| [#context-log]#<a href="#context-log,ctx.log">context-log,ctx.log</a>#</p>
+<p>|</p>
+<p><code>ctx.log</code> — это псевдоним для <a href="#context-console,<code>ctx.console</code>">context-console,<code>ctx.console</code></a></p>
+
+<p>| [#context-authuser]#<a href="#context-authuser,ctx.$authUser">context-authuser,ctx.$authUser</a>#</p>
+<p>|</p>
+<p><code>$authUser</code> — это ссылка на <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/index.md#involing-user">вызывающего пользователя</a>.</p>
+
+<p>| [#context-systemapi]#<a href="#context-systemapi,ctx.SystemAPI">context-systemapi,ctx.SystemAPI</a>#</p>
+<p>|</p>
+<p><code>SystemAPI</code> — клиент API LowCoooode.</p>
+
+<p>| [#context-composeapi]#<a href="#context-composeapi,ctx.ComposeAPI">context-composeapi,ctx.ComposeAPI</a>#</p>
+<p>|</p>
+<p><code>ComposeAPI</code> — клиент API Low Code LowCoooode.</p>
+
+<p>| [#context-system]#<a href="#context-system,ctx.System">context-system,ctx.System</a>#</p>
+<p>|</p>
+<p><code>System</code> определяет набор вспомогательных методов для работы с основной системой</p>
+
+<p>| [#context-compose]#<a href="#context-compose,ctx.Compose">context-compose,ctx.Compose</a>#</p>
+<p>|</p>
+<p><code>Compose</code> определяет набор вспомогательных методов для работы с ресурсами Low Code LowCoooode.</p>
+
+<p>| [#context-composeui]#<a href="#context-composeui,ctx.ComposeUI">context-composeui,ctx.ComposeUI</a>#</p>
+<p>|</p>
+<p><code>ComposeUI</code> определяет набор вспомогательных методов для работы с пользовательским интерфейсом Low Code LowCoooode.</p>
+
+<p>| [#context-frontendbaseurl]#<a href="#context-frontendbaseurl,ctx.frontendBaseURL">context-frontendbaseurl,ctx.frontendBaseURL</a>#</p>
+<p>|</p>
+<p><code>frontendBaseURL</code> определяет базовый URL-адрес, по которому работают фронтенд-веб-приложения.</p>
+<p>Это полезно при генерации URL-адресов, указывающих на приложения LowCoooode (например, ссылка на только что созданный лид).</p>
+
+<p>|===</p>
+
+<h3>Результат выполнения</h3>
+
+<p>Обратитесь к подразделу <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/execution-flow-details.html">детали потока выполнения</a> за сведениями о том, как результат выполнения влияет на систему.</p>
+
+<pre><code>
+</code></pre>
+<div class="admonition note">
+<p><em>DevNote</em> задокументируйте итераторы и их особую ошибку <code>Aborted</code></p>
+
+<p>exec (args, ctx) {</p>
+<p>throw new Error(&#x27;Aborted&#x27;)</p>
+<p>// OR</p>
+<p>return false</p>
+<p>}</p>
+<p>----</p>
+
+
+<p>[cols=&quot;2s,5a&quot;]</p>
+<p>|===</p>
+<p>| [#exec-result-terminate]#<a href="#exec-result-terminate,Выполнение прекращается">exec-result-terminate,Выполнение прекращается</a>#</p>
+<p>|</p>
+<p>Скрипт автоматизации <strong>прекращается</strong> при возникновении ошибки.</p>
+<p>Это обычно приводит к прекращению исходной операции.</p>
+
+<p>.Пример:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>trigger (t) {...}</p>
+
+<p>exec (args, ctx) {</p>
+<p>throw new Error(&#x27;Oh no, something went wrong&#x27;)</p>
+<p>}</p>
+<p>}</p>
+
+<p>| [#exec-result-unknown]#<a href="#exec-result-unknown,Выполнение успешно">exec-result-unknown,Выполнение успешно</a>#</p>
+<p>|</p>
+<p>Во всех остальных случаях скрипт автоматизации <strong>успешен</strong>.</p>
+<p>Возвращаемое значение является нулевым значением, если это <code>null</code> или <code>undefined</code>.</p>
+
+<p>.Пример:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>trigger (t) {...}</p>
+
+<p>exec ({ $record }, ctx) {</p>
+<p>return $record</p>
+<p>}</p>
+<p>}</p>
+<p>|===</p>
+
+<h2>Триггеры автоматизации</h2>
+
+<p>Триггеры автоматизации (далее — триггеры) управляют временем выполнения конкретного скрипта автоматизации.</p>
+<pre><code>
+</code></pre>
+<div class="admonition important">
+<p>Триггеры автоматизации вычисляются в изолированном контексте, который не допускает внешних данных (переменных или импортов).</p>
+
+<p>.Это не будет работать:</p>
+<p>const MOD_NAME = &#x27;Contact&#x27;</p>
+
+<p>export default {</p>
+<p>triggers ({ on }) {</p>
+<p>return on(&#x27;manual&#x27;)</p>
+<p>.for(MOD_NAME) // 👈 we&#x27;re referencing the constant here</p>
+<p>},</p>
+<p>exec (args, ctx) {...},</p>
+<p>}</p>
+<p>----</p>
+
+
+<p>.Три основные части триггера:</p>
+<p>1. событие, которое определяет, на какие системные события реагирует триггер,</p>
+<p>1. <a href="#trigger-define-resource,ресурс">trigger-define-resource,ресурс</a>, который определяет, для какого системного ресурса срабатывает триггер,</p>
+<p>1. <a href="#trigger-define-constraint,ограничение">trigger-define-constraint,ограничение</a>, которое определяет, как должно выглядеть событие, чтобы триггер сработал.</p>
+
+<p>.Доступные типы триггеров:</p>
+<p>[cols=&quot;1a,5a&quot;]</p>
+<p>|===</p>
+<p>| [#trigger-type-explicit]#<a href="#trigger-type-explicit,Явный">trigger-type-explicit,Явный</a>#</p>
+<p>| Они <strong>явно запускаются</strong> нажатием <strong>кнопки</strong>.</p>
+
+<p>Используйте явные триггеры, когда хотите <strong>вручную инициировать действие</strong>, например поток аутентификации OAuth, перенаправление на внешний ресурс или экспорт данных.</p>
+
+<p>| [#trigger-type-implicit]#<a href="#trigger-type-implicit,Неявный">trigger-type-implicit,Неявный</a>#</p>
+<p>| Они <strong>запускаются неявно</strong> на основе <strong>системных событий</strong>.</p>
+
+<p>Используйте неявные триггеры, когда хотите, чтобы действие <strong>выполнялось автоматически</strong> при запуске другим действием или процессом; например, отправка email при регистрации нового пользователя или добавление записи в журнал изменений при изменении содержимого.</p>
+
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/references/resource-events.html">ресурсам и событиям</a> за полным списком событий, которые можно слушать.</p>
+
+<p>| [#trigger-type-deferred]#<a href="#trigger-type-deferred,Отложенный">trigger-type-deferred,Отложенный</a>#</p>
+<p>|</p>
+<div class="admonition important">
+<p>Отложенные триггеры можно использовать только в серверных скриптах, и они требуют явного контекста безопасности.</p>
+
+
+<p>Система запускает их <strong>в определённый момент в будущем</strong>; либо <strong>периодически</strong> (определяется <strong>cron-выражениями</strong>), либо <strong>по метке времени</strong> (используется формат <strong>ISO 8601</strong>, <code>YYYY-MM-DDThh:mm:ssZ</code>).</p>
+
+
+<p>Используйте отложенные триггеры, когда хотите, чтобы действие <strong>периодически повторялось</strong> или <strong>выполнялось в определённый момент в будущем</strong>. Примерами такого использования являются повторяющиеся платежи или отправка праздничных рассылок вашим подписчикам.</p>
+
+<div class="admonition note">
+<p>Планировщик срабатывает <em>раз в минуту</em>, поэтому это максимальная точность, которую поддерживает LowCoooode.</p>
+
+
+<p>| [#trigger-type-sink]#<a href="#trigger-type-sink,Приёмник (sink">trigger-type-sink,Приёмник (sink)</a>)#</p>
+<p>|</p>
+<div class="admonition important">
+<p>Триггеры приёмника можно использовать только в серверных скриптах, и они требуют явного контекста безопасности.</p>
+
+<p>Они запускаются системой <strong>при получении запроса</strong>; либо <strong>HTTP</strong>, либо <strong>email</strong>.</p>
+
+<p>Используйте триггеры приёмника, когда хотите <strong>отвечать на запросы</strong>; например <strong>вебхуки для внешних сервисов</strong> или <strong>пользовательские API-эндпоинты</strong>, например <strong>сбор данных из внешних форм</strong>, <strong>отслеживание изменений внешних документов</strong> и <strong>приём платежей</strong>.</p>
+
+<div class="admonition note">
+<p>Рекомендуется по возможности использовать интерфейс REST API.</p>
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;trigger-define-resource&quot;&gt;&lt;/a&gt;</p>
+<h3>Определение ресурса</h3>
+
+<p>Чтобы определить, для какого ресурса должен срабатывать триггер (например, модуль, пользователь, роль), мы используем метод <code>.for(&#x27;resource:goes:here&#x27;)</code>.</p>
+
+<p>.Пример указания ресурса:</p>
+<pre><code>
+</code></pre>
+<p>triggers ({ before }) {</p>
+<p>return before(&#x27;create&#x27;, &#x27;update&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>},</p>
+
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/references/resource-events.html">ресурсам и событиям</a> за полным списком доступных ресурсов и поддерживаемых событий.</p>
+
+<p>&lt;a id=&quot;trigger-define-constraint&quot;&gt;&lt;/a&gt;</p>
+<h3>Определение ограничения</h3>
+
+<div class="admonition note">
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/automation/automation-scripts/automation/automation-scripts/references/resource-constraints/index.html">ограничениям ресурсов</a> за списком доступных свойств ограничений для каждого ресурса.</p>
+
+
+<p>Чтобы определить, как должно выглядеть событие (например, название модуля, email пользователя, handle роли), мы используем метод <code>.where(property, operator, value)</code> или его вариант.</p>
+
+<p>.Подробнее:</p>
+<ul><li>При передаче двух аргументов первый задаёт <strong>свойство</strong>, а второй — <strong>значение</strong>.</li>
+</ul><p>Используется оператор <a href="#constraint-operator-eq,равенства по умолчанию">constraint-operator-eq,равенства по умолчанию</a>.</p>
+<ul><li>При передаче трёх аргументов первый задаёт <strong>свойство</strong>, второй — оператор сравнения <a href="#trigger-comparison-operators,оператор">trigger-comparison-operators,оператор</a>, а третий — <strong>значение</strong>.</li>
+</ul>
+<p>.Пример объединения ограничений в цепочку:</p>
+<pre><code>
+</code></pre>
+<p>triggers ({ before }) {</p>
+<p>return before(&#x27;create&#x27;, &#x27;update&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>.where(&#x27;module&#x27;, &#x27;Lead&#x27;)</p>
+<p>.where(&#x27;namespace&#x27;, &#x27;crm&#x27;)</p>
+<p>},</p>
+
+<p>&lt;a id=&quot;trigger-comparison-operators&quot;&gt;&lt;/a&gt;</p>
+<p>.Доступные операторы сравнения:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+<p>| [#constraint-operator-eq]#<a href="#constraint-operator-eq,Равно (по умолчанию">constraint-operator-eq,Равно (по умолчанию)</a>)#</p>
+<p>|</p>
+<ul><li><code>eq</code></li>
+<li><code>=</code></li>
+<li><code>==</code></li>
+<li><code>===</code></li>
+</ul>
+<p>| [#constraint-operator-neq]#<a href="#constraint-operator-neq,Не равно">constraint-operator-neq,Не равно</a>#</p>
+<p>|</p>
+<ul><li><code>not eq</code></li>
+<li><code>ne</code></li>
+<li><code>!=</code></li>
+<li><code>!==</code></li>
+</ul>
+<p>| [#constraint-operator-prt]#<a href="#constraint-operator-prt,Частичное совпадение">constraint-operator-prt,Частичное совпадение</a>#</p>
+<p>|</p>
+<ul><li><code>like</code></li>
+</ul>
+<p>.Поддерживаемые подстановочные знаки:</p>
+<ul><li><strong>один или несколько символов</strong>: <code>%</code>, <code>*</code>,</li>
+<li><strong>один символ</strong>: <code>_</code>, <code>?</code>.</li>
+</ul>
+<p>| [#constraint-operator-nprt]#<a href="#constraint-operator-nprt,Частичное несовпадение">constraint-operator-nprt,Частичное несовпадение</a>#</p>
+<p>|</p>
+<ul><li><code>not like</code></li>
+</ul>
+<p>.Поддерживаемые подстановочные знаки:</p>
+<ul><li><strong>один или несколько символов</strong>: <code>%</code>, <code>*</code>,</li>
+<li><strong>один символ</strong>: <code>_</code>, <code>?</code>.</li>
+</ul>
+<p>| [#constraint-operator-regex]#<a href="#constraint-operator-regex,Совпадение по регулярному выражению">constraint-operator-regex,Совпадение по регулярному выражению</a>#</p>
+<p>|</p>
+<ul><li><code>~</code></li>
+</ul>
+<p>| [#constraint-operator-nregex]#<a href="#constraint-operator-nregex,Несовпадение по регулярному выражению">constraint-operator-nregex,Несовпадение по регулярному выражению</a>#</p>
+<p>|</p>
+<ul><li><code>!~</code></li>
+</ul>
+<p>|===</p>
+
+<h3>Соглашения</h3>
+
+<p>[cols=&quot;2s,5a&quot;]</p>
+<p>|===</p>
+<p>| [#trigger-destructuring]#<a href="#trigger-destructuring,Используйте деструктуризацию объектов">trigger-destructuring,Используйте деструктуризацию объектов</a>#</p>
+<p>|</p>
+<p>Деструктуризация объектов помогает сократить код.</p>
+
+<p>.Пример:</p>
+<pre><code>
+</code></pre>
+<p>triggers (t) {</p>
+<p>return t.after(&#x27;create&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>.where(&#x27;module&#x27;, &#x27;super<em>secret</em>module&#x27;)</p>
+<p>},</p>
+
+<p>triggers ({ after }) { // 👈 this thing</p>
+<p>return after(&#x27;create&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>.where(&#x27;module&#x27;, &#x27;super<em>secret</em>module&#x27;)</p>
+<p>},</p>
+
+<p>| [#constrained-constraints]#<a href="#constrained-constraints,Используйте ограничения">constrained-constraints,Используйте ограничения</a>#</p>
+<p>|</p>
+<p>Нестрогие ограничения могут привести к нежелательным побочным эффектам, например к запуску скрипта при создании записи в другом пространстве имён.</p>
+
+<p>.Пример:</p>
+<pre><code>
+</code></pre>
+<p>triggers (t) {</p>
+<p>return t.after(&#x27;create&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>.where(&#x27;module&#x27;, &#x27;super<em>secret</em>module&#x27;)</p>
+<p>},</p>
+
+<p>triggers ({ after }) {</p>
+<p>return after(&#x27;create&#x27;)</p>
+<p>.for(&#x27;compose:record&#x27;)</p>
+<p>.where(&#x27;module&#x27;, &#x27;super<em>secret</em>module&#x27;)</p>
+<p>.where(&#x27;namespace&#x27;, &#x27;super<em>secret</em>namespace&#x27;) // 👈 this thing</p>
+<p>},</p>
+
+
+<p>|===</p>
+
+<h2>Контекст безопасности</h2>
+
+<p>&lt;a id=&quot;involing-user&quot;&gt;&lt;/a&gt;</p>
+<h3>Вызывающий пользователь</h3>
+
+<div class="admonition important">
+<p><em>Отложенные</em> и <em>sink</em>-скрипты требуют указать контекст безопасности, так как вызывающий пользователь неизвестен.</p>
+
+
+<p>Вызывающий пользователь — это человек, который выполняет действие, запускающее выполнение скрипта.</p>
+<p>Например, вы нажимаете кнопку, поэтому вы и являетесь вызывающим пользователем.</p>
+
+<p>Указав вызывающего пользователя, скрипт автоматизации может получить доступ к некоторым ресурсам, к которым фактический вызывающий пользователь может не иметь доступа, например к личной информации клиентов.</p>
+
+<div class="admonition caution">
+<p>Вы можете установить вызывающего пользователя только для серверных скриптов.</p>
+
+
+<p>.Пример определения вызывающего пользователя:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>trigger (t) {...}</p>
+
+<p>security: &#x27;some-user-identifier-here&#x27;,</p>
+
+<p>exec (args, ctx) {...}</p>
+<p>}</p>
+
+<p>В качестве идентификатора пользователя можно использовать handle, email или ID пользователя.</p>
+<p>Мы рекомендуем использовать email или handle.</p>
+
+<div class="admonition tip">
+<p>Хорошей практикой является создание нового системного пользователя, целью которого является выполнение скриптов, где бы это ни требовалось.</p>
+
+
+<h3>Разрешение и запрет выполнения скриптов</h3>
+
+<p>Контекст безопасности позволяет предотвратить выполнение конкретных операций конкретными пользователями. Каждому пользователю назначается роль, определяющая степень контроля, с которой он может работать.</p>
+<p>Например, вы можете запретить обычным пользователям подписывать документы или отправлять коммерческие предложения.</p>
+
+<p>.Используйте эти свойства при определении контекста:</p>
+<ul><li><code>allow</code> определяет, каким ролям разрешён доступ к скрипту автоматизации,</li>
+<li><code>deny</code> определяет, каким ролям запрещён доступ к скрипту автоматизации,</li>
+</ul>
+<div class="admonition important">
+<p>Это доступно только для явных скриптов.</p>
+<p>Для всех остальных типов скриптов это игнорируется</p>
+
+
+<p>.Пример разрешения доступа:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>trigger (t) {...}</p>
+
+<p>security: {</p>
+<p>allow: [&#x27;administrator&#x27;, &#x27;superuser&#x27;],</p>
+<p>},</p>
+
+<p>exec (args, ctx) {...}</p>
+<p>}</p>
+
+<p>.Пример запрета доступа:</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>trigger (t) {...}</p>
+
+<p>security: {</p>
+<p>deny: [&#x27;client&#x27;, &#x27;lead&#x27;],</p>
+<p>},</p>
+
+<p>exec (args, ctx) {...}</p>
+<p>}</p>
+
+<p>&lt;a id=&quot;sample-project&quot;&gt;&lt;/a&gt;</p>
+<h2>Пример настройки</h2>
+
+<p>.Структура файлов (исходные коды приведены ниже):</p>
+<pre><code>
+</code></pre>
+<p>/ .gitignore</p>
+<p>/ .eslintrc.js</p>
+<p>/ .mocharc.js</p>
+<p>/ package.json</p>
+
+<p>/ server-scripts</p>
+<p>/ Sample.js</p>
+<p>/ Sample.test.js</p>
+<p>/ ...</p>
+<p>/ client-scripts</p>
+<p>/ ....</p>
+
+<p>.gitignore:</p>
+<pre><code>
+</code></pre>
+<p>.vscode</p>
+<p>node_modules</p>
+<p>.nyc_output</p>
+<p>coverage</p>
+<p>yarn-error.log</p>
+
+
+<p>.eslintrc.js:</p>
+<pre><code>
+</code></pre>
+<p>module.exports = {</p>
+<p>root: false,</p>
+<p>env: {</p>
+<p>node: true,</p>
+<p>es6: true,</p>
+<p>},</p>
+<p>extends: [</p>
+<p>&#x27;standard&#x27;,</p>
+<p>],</p>
+<p>}</p>
+
+
+<p>.mocharc.js:</p>
+<pre><code>
+</code></pre>
+<p>module.exports = {</p>
+<p>require: [</p>
+<p>&#x27;esm&#x27;,</p>
+<p>],</p>
+<p>&#x27;full-trace&#x27;: true,</p>
+<p>bail: true,</p>
+<p>recursive: true,</p>
+<p>extension: [&#x27;.test.js&#x27;],</p>
+<p>spec: [</p>
+<p>&#x27;client-scripts/<strong>*/</strong>.test.js&#x27;,</p>
+<p>&#x27;server-scripts/<strong>*/</strong>.test.js&#x27;,</p>
+<p>],</p>
+<p>&#x27;watch-files&#x27;: [ &#x27;src/**&#x27; ],</p>
+<p>}</p>
+
+
+<p>.package.json:</p>
+<pre><code>
+</code></pre>
+<p>{</p>
+<p>&quot;scripts&quot;: {</p>
+<p>&quot;lint&quot;: &quot;eslint {server-scripts,client-scripts}/<strong><em>/</strong> --ignore-pattern </em>.test.js&quot;,</p>
+<p>&quot;test:unit&quot;: &quot;mocha&quot;,</p>
+<p>&quot;test:unit:cc&quot;: &quot;nyc mocha&quot;</p>
+<p>},</p>
+<p>&quot;devDependencies&quot;: {</p>
+<p>&quot;chai&quot;: &quot;^4.2.0&quot;,</p>
+<p>&quot;eslint&quot;: &quot;^6.8.0&quot;,</p>
+<p>&quot;eslint-config-standard&quot;: &quot;^14.1.0&quot;,</p>
+<p>&quot;eslint-plugin-import&quot;: &quot;^2.18.2&quot;,</p>
+<p>&quot;eslint-plugin-node&quot;: &quot;^10.0.0&quot;,</p>
+<p>&quot;eslint-plugin-promise&quot;: &quot;^4.2.1&quot;,</p>
+<p>&quot;eslint-plugin-standard&quot;: &quot;^4.0.1&quot;,</p>
+<p>&quot;esm&quot;: &quot;^3.2.25&quot;,</p>
+<p>&quot;mocha&quot;: &quot;^7.0.1&quot;,</p>
+<p>&quot;nyc&quot;: &quot;^14.1.1&quot;,</p>
+<p>&quot;sinon&quot;: &quot;^8.1.1&quot;</p>
+<p>},</p>
+<p>&quot;nyc&quot;: {</p>
+<p>&quot;all&quot;: true,</p>
+<p>&quot;reporter&quot;: [</p>
+<p>&quot;lcov&quot;,</p>
+<p>&quot;text&quot;</p>
+<p>],</p>
+<p>&quot;include&quot;: [</p>
+<p>&quot;client-scripts/<strong>*/</strong>.js&quot;,</p>
+<p>&quot;server-scripts/<strong>*/</strong>.js&quot;</p>
+<p>],</p>
+<p>&quot;exclude&quot;: [</p>
+<p>&quot;<strong>*/</strong>.test.js&quot;</p>
+<p>],</p>
+<p>&quot;check-coverage&quot;: true,</p>
+<p>&quot;per-file&quot;: true,</p>
+<p>&quot;branches&quot;: 0,</p>
+<p>&quot;lines&quot;: 0,</p>
+<p>&quot;functions&quot;: 0,</p>
+<p>&quot;statements&quot;: 0</p>
+<p>}</p>
+<p>}</p>
+
+
+<p>.Sample.js</p>
+<pre><code>
+</code></pre>
+<p>export default {</p>
+<p>/<em> istanbul ignore next </em>/</p>
+<p>trigger ({ before }) {</p>
+<p>return before(&#x27;create&#x27;)</p>
+<p>},</p>
+
+<p>exec () {</p>
+<p>return &#x27;Hello World!&#x27;</p>
+<p>}</p>
+<p>}</p>
+
+
+<pre><code>
+</code></pre>
+<div class="admonition tip">
+<p>Обратите внимание на следующую часть:</p>
+
+<p>// vv this line here vv</p>
+<p>/<em> istanbul ignore next </em>/</p>
+<p>trigger ({ before }) {</p>
+<p>return before(&#x27;create&#x27;)</p>
+<p>},</p>
+<p>----</p>
+
+<p><code>istanbul ignore next</code> исключает следующую функцию из отчёта о покрытии.</p>
+
+
+<p>.Sample.test.js</p>
+<pre><code>
+</code></pre>
+<p>import { expect } from &#x27;chai&#x27;</p>
+<p>import Sample from &#x27;./Sample&#x27;</p>
+
+<p>describe(__filename, () =&gt; {</p>
+<p>describe(&#x27;Sample exec result&#x27;, () =&gt; {</p>
+<p>it(&#x27;should return a string&#x27;, () =&gt; {</p>
+<p>expect(Sample.exec()).to.eq(&quot;HelloWorld&quot;)</p>
+<p>})</p>
+<p>})</p>
+<p>})</p>
+
+
+<p>.Приведённый выше <code>package.json</code> определяет три скрипта:</p>
+<ul><li><code>lint</code> проверяет код в соответствии со стандартом ES6 по умолчанию (может быть настроен; см. <a href="https://eslint.org/docs/rules/">здесь</a>),</li>
+<li><code>test:unit</code> запускает модульные тесты, определённые в файлах <code>.test.js</code> (может быть настроен в файле <code>.mocharc.js</code>),</li>
+<li><code>test:unit:cc</code> запускает модульные тесты с покрытием кода.</li>
+</ul>
+<pre><code>
+</code></pre>
+<div class="admonition note">
+<p>Отчёт о покрытии кода генерируется в каталог <code>coverage</code>.</p>
+<p>Для HTML-отчёта просмотрите каталог <code>coverage/lcov-report</code>.</p>
+
+<p>Обычно для этого используется пакет https://www.npmjs.com/package/http-server[http-server], но достаточно и простого «Открыть в &lt;название браузера&gt;».</p>
+
+<p><code>http-server coverage/lcov-report</code></p>
+<p>----</p>
+</article></main>
+</div>
+<div class="sidebar-backdrop" id="docs-backdrop"></div>
+</body></html>

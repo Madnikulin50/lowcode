@@ -1,6 +1,6 @@
 ui:
-  save: Сохранить changes
-  cancel: Cancel
+  save: Сохранить изменения
+  cancel: Отменить
   set-for: Установить права доступа для {{target}}
   loading: Загрузка прав доступа
   label: Права доступа
@@ -8,7 +8,7 @@ ui:
   notification:
     save:
       success: Права доступа saved
-      failed: Failed to save permissions
+      failed: Не удалось сохранить права доступа
 
   edit:
     title: Изменить права доступа
@@ -17,10 +17,10 @@ ui:
 
   evaluate:
     title: Вычислить права доступа
-    description: Evaluate applied permissions
+    description: Оценить применённые права
 
   add:
-    label: Add
+    label: Добавить
     title: Вычислить права доступа
     save: Сохранить и закрыть
     role:
@@ -32,8 +32,8 @@ ui:
 
   tooltip:
     unknown-context:
-      user: Can not evaluate permission for a user with contextual role on a non-specific resource
-      role: Can not evaluate permission for contextual role on a non-specific resource
+      user: Невозможно оценить право для пользователя с контекстной ролью на неспецифичном ресурсе
+      role: Невозможно оценить право для контекстной роли на неспецифичном ресурсе
 
   access:
     allow: Разрешено
@@ -43,23 +43,23 @@ ui:
 resources:
   system:
     report:
-      all: all reports
-      specific: report "{{target}}"
+      all: все отчёты
+      specific: "отчёт «{{target}}»"
       tooltip: Отчет permissions
       operations:
         delete:
           description: ""
-          specific: Delete report "{{target}}"
-          title: Delete any report
+          specific: "Удалить отчёт «{{target}}»"
+          title: Удалить любой отчёт
         read:
           description: ""
-          specific: Read report "{{target}}"
-          title: Read any report
+          specific: "Читать отчёт «{{target}}»"
+          title: Читать любой отчёт
         run:
           description: ""
-          specific: Run report "{{target}}"
-          title: Run any report
+          specific: "Выполнить отчёт «{{target}}»"
+          title: Выполнить любой отчёт
         update:
           description: ""
-          specific: Update report "{{target}}"
-          title: Update any report
+          specific: "Обновить отчёт «{{target}}»"
+          title: Обновить любой отчёт

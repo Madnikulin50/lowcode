@@ -1,0 +1,10 @@
+include::ROOT:partial$variables.adoc[]
+
+= Data Types
+
+[CAUTION]
+====
+Certain variable types can not be initialized directly by expressions, they need to be initialized by a function.
+====
+
+The documentation has been moved under xref:expr/type-reference.adoc[menu:Expressions[type reference]].

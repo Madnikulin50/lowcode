@@ -1,0 +1,12 @@
+datasource: Источник данных
+label: Метка
+none: Отсутствует
+prefilter: Предварительный фильтр
+scenario-name: 'Название сценария…'
+scenarios:
+  label: Сценарии
+  save: Сохранить сценарии
+pick-scenario: Выберите сценарий
+values: Значения
+tooltip:
+  configure-scenarios: Настроить сценарии

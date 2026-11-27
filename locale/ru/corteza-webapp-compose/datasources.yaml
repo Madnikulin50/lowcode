@@ -1,0 +1,26 @@
+
+add: Добавить
+aggregate: Агрегировать
+compose-records: Записи Compose
+datasource-name: 'Имя источника данных...'
+expression: Выражение
+group-by: Группировать по
+label: Метка
+module: Модуль
+name-required: Имя *
+name: Имя
+namespace: Пространство
+new:
+  label: Новая метка
+  name: Новое имя
+none: Отсутствует
+prefilter: Предварительный фильтр
+primary:
+  column: Главная колонка
+  source: Основной модуль
+secondary:
+  column: Вспомогательная колонка
+  source: Вспомогательный модуль
+source: Источник
+url: URL источника
+csv: CSV-файл

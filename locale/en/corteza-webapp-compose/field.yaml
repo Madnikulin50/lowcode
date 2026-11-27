@@ -5,6 +5,14 @@ defaultValue: Default value
 required-field: This field is required
 not-configurable: Cannot change settings that affect data storage
 kind:
+  secret:
+    label: Secret (encrypted)
+    placeholder: Enter new secret
+    show: Show
+    hide: Hide
+    reveal: Load current value
+    unchangedHint: Value unchanged (empty input keeps the current secret)
+    empty: (not set)
   bool:
     checkedValueLabel: Value when checked
     checkedValuePlaceholder: Yes
@@ -48,7 +56,18 @@ kind:
         enable:
           label: Enable Webcam Capture
           footnote: Use the webcam to capture a picture and upload it
+      versioning:
+        label: "Keep versions of files"
+        footnote: "Each file gets a New version button and a history; older versions can be downloaded and made current."
+        maxVersionsLabel: "Versions to keep"
+        maxVersionsFootnote: "When there are more, the oldest are deleted with their content (the one in use is never deleted). 0 keeps all."
       mimetypesLabel: File type allow list
+      storageDriverLabel: Storage location
+      storageDriverFootnote: Where uploaded file content is actually saved
+      storageDriverDefault: System default
+      storageDriverDb: Database
+      storageDriverPlain: Local disk
+      storageDriverMinio: S3 (Minio)
       modeFootnote: How files are represented in page blocks
       modeLabel: View mode
       showName: Hide file name
@@ -67,6 +86,16 @@ kind:
       px: px
       clickToView: Click to view file
       description: 'Add unit after value to set it. For example: 50px or 50%'
+    versions:
+      upload: "New version"
+      history: "History"
+      title: "File versions"
+      current: "current"
+      download: "Download"
+      makeCurrent: "Make current"
+      uploaded: "Version {{ version }} uploaded; save the record to keep it"
+      uploadFailed: "Failed to upload the version"
+      loadFailed: "Failed to load the file versions"
   number:
     exampleFormat: Format
     exampleInput: Input
@@ -144,6 +173,7 @@ kind:
     options:
       value: Value
       label: Label
+      badgeGradient: Gradient badge
       style:
         textColor: Text color
         backgroundColor: Background color
@@ -167,6 +197,41 @@ kind:
     label: String
     multiLine: Multi line
     richText: Use Rich Text Editor
+    displayType:
+      label: Value display type
+      description: In JSON mode the field value is parsed as JSON and can be rendered in different ways.
+      text: Text
+      json: JSON
+    json:
+      invalid: Invalid JSON
+      key: Key
+      value: Value
+      remove: Remove
+      empty: Nothing to display
+      add: Add item
+      layout:
+        label: JSON view
+        chips: Chip list
+        table: Table
+        kv: Key-value
+        pretty: Formatted JSON
+      template:
+        label: Display template
+        placeholder: '{name}: {value}'
+        description: 'Template string where {key} inserts the value from the JSON object.'
+      fields:
+        label: Displayed fields
+        placeholder: id, name, status
+        description: Comma-separated JSON keys — only these are shown, in the given order.
+      variantField:
+        label: Style variant field
+        placeholder: status
+        description: The value of this key picks the row or chip color from the variant table below.
+      variants:
+        label: Style variants
+        match: Value
+        color: Color
+        add: Add variant
   url:
     example: 'Example URL: https://example.com'
     label: URL

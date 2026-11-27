@@ -1,0 +1,305 @@
+include::ROOT:partial$variables.adoc[]
+
+= Expressions
+
+{PRODUCT_NAME} defines an expression language which is used when defining xref:compose-configuration/index.adoc#field-expressions[field expressions], xref:automation/workflows/index.adoc[workflow steps], as well as xref:security-model/index.adoc#role-type-ctx[contextual roles].
+
+[NOTE]
+====
+We use https://github.com/PaesslerAG/gval[Gval] as the expression evaluation engine.
+Refer to the official documentation for technical details.
+====
+
+== Syntax
+
+.The most basic form of an expression would follow the following pattern:
+[source]
+----
+<variable|constant|function> <operator> <variable|constant|function>
+----
+
+[NOTE]
+====
+In later texts, we alias the above string and its variations with `expression`.
+====
+
+.To exemplify:
+[source]
+----
+lead.values.totalCost / 10
+----
+
+You can expand the expression by applying additional constructs such as addition and division.
+
+.To exemplify:
+[source]
+----
+average(min(lead.values.a, lead.values.b), abs(lead.values.c))
+----
+
+== Variables
+
+The expression engine does *not* allow you to define custom variables within the expression itself.
+All variables are defined by the system in which the expression is being executed.
+
+The available variables are either documented in the system's user interface or in dedicated documentation pages.
+
+== Objects
+
+Objects allow you to encapsulate different bits of information into a single variable, such as a user, role, or record.
+
+The primitive object-like data types include xref:expr/type-reference.adoc#datatype-kv[`KV`] and xref:expr/type-reference.adoc#datatype-kvv[`KVV`]; other component defined object-like data types can be found xref:expr/type-reference.adoc#object-reference[here].
+
+.In the simplest form, an object is defined as the below example shows:
+[source]
+----
+{
+  "username": "testUser",
+  "email": "test@mail.tld"
+}
+----
+
+.If you would like to reference the entire object, you should reference the variable; for example:
+[source]
+----
+newUser // results with { "username": "testUser", "email": "test@mail.tld" }
+----
+
+.If you would like to reference specific properties of the object, you should use a selector; for example:
+[source]
+----
+newUser.username // results with "testUser"
+newUser["username"] // results with "testUser"
+----
+
+[NOTE]
+====
+An object selector can use either the `["<selector>"]` or the `.<selector>` notation.
+====
+
+=== Missing Properties
+
+Accessing missing (non-existing) properties results in an error:
+
+[source]
+----
+myKV = { "a": "value-of-a" }
+myB = myKV.b // throws an error: unknown parameter myKV.b
+----
+
+.Use the https://en.wikipedia.org/wiki/%3F:[ternary operator] to make a simple one-line test expression.
+[source]
+----
+myB = has(myKV, "b") ? myKV.b : "b does not exist"
+----
+
+.Deeper structures can also be checked in a similar way.
+[source]
+----
+deepKV = { "a": { "b": 42 } }
+myB = has(deepKV, "a") && has(deepKV.a, "b") ? deepKV.a.b : "a.b does not exist"
+----
+
+=== Missing Record Values
+
+Record values can be accessed in the same way as object and other key-value types.
+The underlying selector mechanism on record values performs extra checks and allows selection (reading) of unset values as long as the module field exists.
+
+[source]
+----
+// Accessing defined fields on a record
+hit1 = myRecord.values.existingFieldWithValueSet
+hit2 = myRecord.values.existingFieldWithoutAValue
+
+// Accessing undefined fields on a record
+miss = myRecord.values.unknownField // will raise an error: "unknown parameter myRecord.values.unknownField"
+----
+
+.Use the https://en.wikipedia.org/wiki/Null_coalescing_operator[null coalescing operator] to make a simple one-line test expression for unset fields.
+[source]
+----
+failsafe = myRecord.values.existingFieldWithoutAValue ?? 'value was not yet set'
+----
+
+== Arrays
+
+Arrays allow you to encapsulate a series of values into a single variable such as a list of leads or contacts you would like to create.
+
+xref:expr/type-reference.adoc#datatype-array[`Array`] is the only native array data type.
+An array can contain any data type, including another array.
+
+[TIP]
+====
+Nested arrays allow you to define a multidimensional matrix.
+====
+
+.In the simplest form, an array is defined as the below example shows:
+[source]
+----
+[{
+  "username": "testUser1",
+  "email": "test+1@mail.tld"
+}, {
+  "username": "testUser2",
+  "email": "test+2@mail.tld"
+}]
+----
+
+.If you would like to reference the entire array, you should reference the variable; for example:
+[source]
+----
+newUsers // results with [{ "username": "testUser1", "email": "test+1@mail.tld" }, { "username": "testUser2", "email": "test+2@mail.tld" }]
+----
+
+.If you would like to reference specific elements of the array, you should use a selector; for example:
+[source]
+----
+newUser[0] // results with { "username": "testUser1", "email": "test+1@mail.tld" }
+newUser[1] // results with { "username": "testUser2", "email": "test+2@mail.tld" }
+----
+
+.If you wanted to access a property of the object that is inside an array, you should add an object selector:
+[source]
+----
+newUser[0]["email"] // results with "test+1@mail.tld"
+----
+
+[NOTE]
+====
+An array selector can only use the `[]` notation.
+====
+
+== Operators
+
+[cols="2m,5a"]
+|===
+| [#expr-op-arithmetic]#<<expr-op-arithmetic,Arithmetic>>#
+|
+* `+` (addition)
+* `-` (subtraction)
+* `*` (multiplication)
+* `**` (power of)
+* `/` (division)
+* `%` (modulo)
+
+| [#expr-op-comparison]#<<expr-op-comparison,Comparison>>#
+|
+* `<` (less then)
+* `<=` (less or equal then)
+* `>` (greater then)
+* `>=` (greater or equal then)
+* `==` (equal)
+* `!=` (not equal)
+
+.String comparison only:
+* `=~` (equal regular expression)
+* `!~` (not equal regular expression)
+
+| [#expr-op-boolean-algebra]#<<expr-op-boolean-algebra,Boolean algebra>>#
+|
+* `&&` (and)
+* `\|\|` (or)
+* `!` (not)
+
+| [#expr-op-bit-operations]#<<expr-op-bit-operations,Bit operations>>#
+|
+* `<<` (shift)
+* `>>` (un shift)
+* `&` (bitwise and)
+* `\|` (bitwise or)
+
+| [#ternary-cond-operations]#<<ternary-cond-operations,Ternary conditional>>#
+|
+* `?:` (ternary: `a?b:c` if-a-then-b-else-c)
+* `??` (null coalescing operator: `a??b` if-a-is-not-null-then-a-else-b)
+
+|===
+
+=== Order of Execution
+
+Expressions follow "the usual order" of execution where the order is initially based on *operator precedence* where the operators with equal precedence are executed *left to right*.
+
+To exemplify; the order of execution for the expression of `a + b + (c + d * e)` would be:
+
+. `d * e` (`x1`)
+. `c + x1` (`x2`)
+. `a + b` (`x3`)
+. `x3 + x2`
+
+The execution order may be controlled by enclosing parts of the expression within brackets `()`.
+
+=== Operator Precedence
+
+[cols="1m,3a,5a"]
+|===
+| 0
+| Left to right
+|
+* `()`
+* `[]`
+* `.`
+
+| 1 (unary)
+| Right to left
+|
+* `+`
+* `-`
+* `!`
+
+| 2
+| Left to right
+|
+* `*`
+* `**`
+* `/`
+* `%`
+
+| 3
+| Left to right
+|
+* `+`
+* `-`
+
+| 4
+| Left to right
+|
+* `<<`
+* `>>`
+
+| 5
+| Left to right
+|
+* `<`
+* `<=`
+* `>`
+* `>=`
+
+| 6
+| Left to right
+|
+* `==`
+* `!=`
+* `=~`
+* `!~`
+
+| 7
+| Left to right
+|
+* `&`
+
+| 8
+| Left to right
+|
+* `\|`
+
+| 9
+| Left to right
+|
+* `&&`
+
+| 10
+| Left to right
+|
+* `\|\|`
+
+|===

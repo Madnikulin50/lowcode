@@ -1,0 +1,324 @@
+// Порт reader_validation.py: инкрементальные программные проверки источников.
+// Никогда не часть provider-запроса.
+package three
+
+import (
+	"time"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/prep"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/vor"
+)
+
+// ReaderValidationVersion — порт VERSION.
+const ReaderValidationVersion = "INZH-READER-VALIDATION-2026.11-06.1"
+
+type sourceCheckEntry struct {
+	key     string
+	numeric pyx.M
+	name    pyx.M
+}
+
+// SourceChecks — порт SourceChecks.
+type SourceChecks struct {
+	runner     *RoleExecutor
+	pageHashes map[pyx.RefKey]string
+	cache      map[string]*sourceCheckEntry
+	pages      map[pyx.RefKey]pyx.M
+	checked    int
+	reused     int
+	inherited  int
+	elapsedMs  int64
+	updates    []pyx.M
+}
+
+// NewSourceChecks — конструктор; parent — результат родителя для restore.
+func NewSourceChecks(runner *RoleExecutor, prepared pyx.M, parent pyx.M) *SourceChecks {
+	sc := &SourceChecks{runner: runner, pageHashes: map[pyx.RefKey]string{},
+		cache: map[string]*sourceCheckEntry{}, pages: map[pyx.RefKey]pyx.M{}}
+	for _, p := range pyx.GetL(prepared, "pages") {
+		pm, _ := p.(pyx.M)
+		if pm != nil {
+			sc.pageHashes[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] = pyx.GetS(pm, "pagePdfSha256")
+		}
+	}
+	if parent != nil {
+		sc.restore(parent)
+	}
+	return sc
+}
+
+// Key — порт key().
+func (sc *SourceChecks) Key(entity pyx.M, answers pyx.L) string {
+	refs := []pyx.L{}
+	seen := map[pyx.RefKey]bool{}
+	for _, r := range pyx.GetL(entity, "sourceRefs") {
+		rm, _ := r.(pyx.M)
+		if rm == nil {
+			continue
+		}
+		k := pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}
+		if !seen[k] {
+			seen[k] = true
+			refs = append(refs, pyx.L{k.FileID, k.Page})
+		}
+	}
+	for i := 1; i < len(refs); i++ {
+		for j := i; j > 0 && (refs[j][0].(string) < refs[j-1][0].(string) ||
+			(refs[j][0].(string) == refs[j-1][0].(string) && refs[j][1].(int64) < refs[j-1][1].(int64))); j-- {
+			refs[j], refs[j-1] = refs[j-1], refs[j]
+		}
+	}
+	entityAnswers := pyx.L{}
+	for _, a := range answers {
+		if pyx.GetS(a.(pyx.M), "entityId") == pyx.GetS(entity, "id") {
+			entityAnswers = append(entityAnswers, a)
+		}
+	}
+	pageKeys := pyx.L{}
+	for _, r := range refs {
+		k := pyx.RefKey{FileID: r[0].(string), Page: r[1].(int64)}
+		pageKeys = append(pageKeys, pyx.L{k.FileID, k.Page, sc.pageHashes[k]})
+	}
+	return Digest(pyx.L{ReaderValidationVersion, prep.PageReadingPolicy, entity, entityAnswers, pageKeys})
+}
+
+// restore — порт _restore().
+func (sc *SourceChecks) restore(parent pyx.M) {
+	numbers := pyx.GetM(parent, "numericSourceReview")
+	names := pyx.GetM(parent, "sourceNameReview")
+	if numbers == nil || names == nil {
+		return
+	}
+	if canonjson.MustCanonical(pyx.Get(parent, "pageReadingPolicy")) != canonjson.MustCanonical(prep.PageReadingPolicy) {
+		return
+	}
+	for _, r := range []pyx.M{numbers, names} {
+		rest := pyx.M{}
+		for k, v := range r {
+			if k != "sha256" {
+				rest[k] = v
+			}
+		}
+		if pyx.GetS(r, "sha256") != Digest(rest) {
+			return
+		}
+	}
+	for _, p := range pyx.GetL(pyx.GetM(parent, "cabinetProof"), "readingEvidence") {
+		pm, _ := p.(pyx.M)
+		if pm == nil {
+			continue
+		}
+		key := pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}
+		rest := pyx.M{}
+		for k, v := range pm {
+			if k != "sha256" {
+				rest[k] = v
+			}
+		}
+		if sc.pageHashes[key] == pyx.GetS(pm, "pagePdfSha256") && pyx.GetS(pm, "sha256") == Digest(rest) {
+			sc.pages[key] = pyx.DeepCopyM(pm)
+		}
+	}
+	metadata := pyx.GetM(parent, "readerValidation")
+	answers := pyx.GetL(parent, "parameterAnswers")
+	for _, e := range pyx.GetL(parent, "effectiveFacts") {
+		entity, _ := e.(pyx.M)
+		if entity == nil {
+			continue
+		}
+		refsOK := true
+		for _, r := range pyx.GetL(entity, "sourceRefs") {
+			rm, _ := r.(pyx.M)
+			if rm == nil {
+				continue
+			}
+			if _, ok := sc.pages[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}]; !ok {
+				refsOK = false
+			}
+		}
+		if !refsOK {
+			continue
+		}
+		key := sc.Key(entity, answers)
+		numeric := pyx.M{}
+		for k, v := range numbers {
+			if k != "sha256" {
+				numeric[k] = pyx.DeepCopy(v)
+			}
+		}
+		numericChecks := pyx.L{}
+		for _, c := range pyx.GetL(numeric, "checks") {
+			if pyx.GetS(c.(pyx.M), "entityId") == pyx.GetS(entity, "id") {
+				numericChecks = append(numericChecks, c)
+			}
+		}
+		numeric["checks"] = numericChecks
+		corrections := pyx.L{}
+		for _, c := range pyx.GetL(numeric, "proposedCorrections") {
+			if pyx.GetS(c.(pyx.M), "entityId") == pyx.GetS(entity, "id") {
+				corrections = append(corrections, c)
+			}
+		}
+		numeric["proposedCorrections"] = corrections
+		numeric["sha256"] = Digest(numeric)
+		name := pyx.M{}
+		for k, v := range names {
+			if k != "sha256" {
+				name[k] = pyx.DeepCopy(v)
+			}
+		}
+		nameChecks := pyx.L{}
+		for _, c := range pyx.GetL(name, "checks") {
+			if pyx.GetS(c.(pyx.M), "entityId") == pyx.GetS(entity, "id") {
+				nameChecks = append(nameChecks, c)
+			}
+		}
+		name["checks"] = nameChecks
+		name["sha256"] = Digest(name)
+		if pyx.GetS(metadata, "version") == ReaderValidationVersion &&
+			pyx.GetS(pyx.GetM(metadata, "entityInputs"), pyx.GetS(entity, "id")) == key {
+			sc.cache[pyx.GetS(entity, "id")] = &sourceCheckEntry{key, numeric, name}
+		} else {
+			// Локальная миграция старых чекпоинтов: воспроизвести проверки из
+			// сохранённого доказательства без чтения PDF.
+			pages := sc.entityPages(entity)
+			fresh := vor.NumericReviewResult(pyx.L{entity}, pages, answers)
+			freshName := vor.NameReview([]pyx.M{entity}, pages, fresh)
+			if canonjson.MustCanonical(fresh) == canonjson.MustCanonical(numeric) &&
+				canonjson.MustCanonical(freshName) == canonjson.MustCanonical(name) {
+				sc.cache[pyx.GetS(entity, "id")] = &sourceCheckEntry{key, fresh, freshName}
+			}
+		}
+	}
+	sc.inherited = len(sc.cache)
+}
+
+func (sc *SourceChecks) entityPages(entity pyx.M) pyx.L {
+	pages := pyx.L{}
+	for _, r := range pyx.GetL(entity, "sourceRefs") {
+		rm, _ := r.(pyx.M)
+		if rm == nil {
+			continue
+		}
+		if p := sc.pages[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}]; p != nil {
+			pages = append(pages, p)
+		}
+	}
+	return pages
+}
+
+// Update — порт update().
+func (sc *SourceChecks) Update(state pyx.M) pyx.M {
+	started := time.Now()
+	entities := toMList(pyx.GetL(state, "entities"))
+	answers := pyx.GetL(state, "parameterAnswers")
+	inputs := map[string]string{}
+	changed := []pyx.M{}
+	for _, e := range entities {
+		inputs[pyx.GetS(e, "id")] = sc.Key(e, answers)
+		if entry := sc.cache[pyx.GetS(e, "id")]; entry == nil || entry.key != inputs[pyx.GetS(e, "id")] {
+			changed = append(changed, e)
+		}
+	}
+	// Изменённая привязка на сохранённой компактной странице требует полного aid.
+	refs := pyx.L{}
+	seenRefs := map[pyx.RefKey]bool{}
+	for _, e := range changed {
+		for _, r := range pyx.GetL(e, "sourceRefs") {
+			rm, _ := r.(pyx.M)
+			if rm == nil {
+				continue
+			}
+			k := pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}
+			if !seenRefs[k] {
+				seenRefs[k] = true
+				refs = append(refs, pyx.M{"fileId": k.FileID, "page": k.Page, "region": nil})
+			}
+		}
+	}
+	if len(refs) > 0 {
+		for _, page := range sc.runner.PageEvidence(refs) {
+			pm := page.(pyx.M)
+			sc.pages[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] = pm
+		}
+	}
+	for _, entity := range changed {
+		pages := sc.entityPages(entity)
+		numeric := vor.NumericReviewResult(pyx.L{entity}, pages, answers)
+		sc.cache[pyx.GetS(entity, "id")] = &sourceCheckEntry{inputs[pyx.GetS(entity, "id")], numeric,
+			vor.NameReview([]pyx.M{entity}, pages, numeric)}
+	}
+	// Только текущие сущности (порт пересборки cache).
+	current := map[string]*sourceCheckEntry{}
+	for _, e := range entities {
+		if entry := sc.cache[pyx.GetS(e, "id")]; entry != nil {
+			current[pyx.GetS(e, "id")] = entry
+		}
+	}
+	sc.cache = current
+	numeric := vor.NumericReviewResult(pyx.L{}, pyx.L{}, pyx.L{})
+	names := vor.NameReview(nil, pyx.L{}, numeric)
+	numericChecks := pyx.L{}
+	corrections := pyx.L{}
+	nameChecks := pyx.L{}
+	for _, e := range entities {
+		entry := sc.cache[pyx.GetS(e, "id")]
+		numericChecks = append(numericChecks, pyx.GetL(entry.numeric, "checks")...)
+		corrections = append(corrections, pyx.GetL(entry.numeric, "proposedCorrections")...)
+		nameChecks = append(nameChecks, pyx.GetL(entry.name, "checks")...)
+	}
+	numeric["checks"] = numericChecks
+	numeric["proposedCorrections"] = corrections
+	names["checks"] = nameChecks
+	for _, report := range []pyx.M{numeric, names} {
+		delete(report, "sha256")
+		report["sha256"] = Digest(report)
+	}
+	used := pyx.L{}
+	seenUsed := map[pyx.RefKey]bool{}
+	for _, e := range entities {
+		for _, r := range pyx.GetL(e, "sourceRefs") {
+			rm, _ := r.(pyx.M)
+			if rm == nil {
+				continue
+			}
+			k := pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}
+			if !seenUsed[k] {
+				seenUsed[k] = true
+				if p := sc.pages[k]; p != nil {
+					used = append(used, p)
+				}
+			}
+		}
+	}
+	state["readingEvidence"] = used
+	state["numericSourceReview"] = numeric
+	state["sourceNameReview"] = names
+	sc.checked += len(changed)
+	sc.reused += len(entities) - len(changed)
+	sc.elapsedMs += time.Since(started).Milliseconds()
+	changedIDs := pyx.L{}
+	for _, e := range changed {
+		changedIDs = append(changedIDs, pyx.Get(e, "id"))
+	}
+	sc.updates = append(sc.updates, pyx.M{"checkedEntityIds": changedIDs,
+		"reusedEntities": int64(len(entities) - len(changed))})
+	inputMap := pyx.M{}
+	for id, key := range inputs {
+		inputMap[id] = key
+	}
+	return inputMap
+}
+
+// Report — порт report().
+func (sc *SourceChecks) Report() pyx.M {
+	entityInputs := pyx.M{}
+	for id, entry := range sc.cache {
+		entityInputs[id] = entry.key
+	}
+	return pyx.M{"version": ReaderValidationVersion, "checkedEntities": int64(sc.checked),
+		"reusedEntities": int64(sc.reused), "inheritedEntities": int64(sc.inherited),
+		"sourceCheckMs": sc.elapsedMs, "entityInputs": entityInputs}
+}

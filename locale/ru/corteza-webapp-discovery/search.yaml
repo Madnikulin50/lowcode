@@ -1,20 +1,20 @@
 notification:
-  search-error: There was problem getting search result
-input-placeholder: Enter search query
+  search-error: Не удалось получить результаты поиска
+input-placeholder: Введите поисковый запрос
 card:
-  button-text: Show more
-  type: Type
+  button-text: Показывать more
+  type: Тип
   handle: Дескриптор
-  namespace: Namespace
+  namespace: Пространство
   module: Модуль
-  user: User
+  user: Пользователь
   email: Почтовый адрес
-  record: Record
+  record: Запись
   fields: Поля
 range: Showing {{actual}} из {{all}} results
-discovering: Discovering
+discovering: Поиск
 no-results: Ничего не найдено
-show-more: Show more
-loading-more: Loading more
-show-map: Show map
-hide-map: Hide map
+show-more: Показывать more
+loading-more: Загрузка ещё
+show-map: Показывать map
+hide-map: Скрыть карту

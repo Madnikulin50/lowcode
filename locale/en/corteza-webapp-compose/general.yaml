@@ -18,6 +18,9 @@ label:
       list: "Charts - {{label}}"
       edit: "Edit Chart - {{label}}"
       create: Create Chart
+    riskFactors: "Risk factors - {{label}}"
+    workflows: "Workflows - {{label}}"
+    rulechains: "Rule chains - {{label}}"
   actions: Actions
   active: Active
   add: Add
@@ -38,6 +41,7 @@ label:
   close: Close
   create: Create
   createRecordFromDraft: Create Record from Draft
+  saveAsNewDraft: Save as new draft
   delete: Delete
   default: Default
   restore: Restore
@@ -146,7 +150,12 @@ reminder:
     count: Snooze count
 tooltip:
   dragAndDrop: Drag and drop to change order
+  recordCloneDenied: Not allowed to clone record
+  recordEditDenied: Not allowed to edit record
+  recordSaveDenied: Not allowed to save record
 fieldKinds:
+  Secret:
+    label: Secret (encrypted)
   Bool:
     label: Checkbox (Y/N)
   DateTime:
@@ -227,3 +236,41 @@ extendSession:
 
 changes_one: "{{count}} change"
 changes_other: "{{count}} changes"
+riskFactor:
+  searchPlaceholder: Search factors
+  noItems: No risk factors found
+  add: New factor
+  label:
+    single: risk factor
+    plural: risk factors
+  columns:
+    handle: Code
+    label: Name
+    scale: Scale
+    source: Source
+  edit:
+    delete: Delete factor
+  notification:
+    listFailed: Failed to load factors
+    deleted: Factor deleted
+    deleteFailed: Failed to delete factor
+values:
+  addValue: Add value
+builder:
+  symbol: Symbol
+icon:
+  search: Search icon
+  noMatch: No matches found
+AI: AI
+app:
+  configuration: Application configuration
+configuration:
+  comingSoon: This section is coming in a future release
+etl:
+  sources:
+    rest: REST API
+    mcp: MCP
+    smb: SMB
+  sourceConfig: Source configuration
+  title: ETL
+  confirmRun: Run the load now?

@@ -1,19 +1,19 @@
-title: Data Overview
+title: Обзор данных
 
 data-types:
   profile-information:
     title: Профиль Information
-    description: Your contact information, names, surname, nickname, profile picture
+    description: "Ваши контактные данные, имена, фамилия, никнейм, фото профиля"
   application-data:
-    title: Приложение Data
-    description: Your personal data stored in Corteza
+    title: Данные приложения
+    description: "Ваши персональные данные, хранящиеся в LowCoooode"
 
 application:
-  title: Приложение Data
+  title: Данные приложения
   connection:
-    label: Connection
-    placeholder: Select a Connection
-  no-data-available: No data available
+    label: Подключение
+    placeholder: Выберите подключение
+  no-data-available: Нет данных
   private-fields: Private Поля
-  request-correction: Request Correction
-  request-deletion: Request Deletion
+  request-correction: Запросить исправление
+  request-deletion: Запросить удаление

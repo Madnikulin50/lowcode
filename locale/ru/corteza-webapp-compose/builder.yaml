@@ -1,0 +1,89 @@
+add:
+  datasource: Добавить источник данных
+  display-element: Добавить элемент отображения
+available: Доступно
+block:
+  description: Описание блока
+  save: Сохранить блок
+  title: Заголовок блока
+  configuration: Конфигурация блока
+datasource:
+  label: Источник данных
+  types:
+    load:
+      label: Загрузка
+      data-from-resource: Загрузка данных из указанного ресурса
+    link:
+      label: Связь
+      load-datasources: Соединение загрузок на основе уникальной колонки. Load datasources with a unique column that links them together, such as a Compose record selector
+    join:
+      label: Соединение
+      load-datasources: "Соединяет два источника данных уникальной колонкой, например селектором записи Compose. Шаг соединения производит единый набор строк, в отличие от шага связывания"
+    aggregate:
+      label: Агрегация
+      load-datasource: "Агрегирует данные источника загрузки по значению колонки, например подсчитывает количество записей Accounts с одинаковым статусом"
+datasources:
+  label: Источники данных
+  save: Сохранить источник
+description: Описание
+display-elements:
+  types:
+    text: Текст
+    metric: Метрика
+    table: Таблица
+    chart: Диаграмма
+element: Элемент
+elements: Элементы
+filter-expression: Фильтрующее выражение
+general: Основные
+joined-datasource-handling: Обработка соединённых источников данных
+layout: Раскладка
+layout-options:
+  horizontal: Горизонтальное
+  vertical: Вертикальное
+limit: Лимит
+no-blocks-added: Блоки пока не добавлены
+or: ИЛИ
+pick-scenario: Выберите сценарий
+prefilter: Предварительный фильтр
+presort-order: Порядок предварительной сортировки
+report:
+  builder: Конструктор отчета
+  view: Просмотр отчета
+save-button: Сохранить
+scenarios:
+  label: Сценарии
+  save: Сохранить сценарии
+title: Заголовок
+tooltip:
+  edit:
+    report: Изменить отчет
+    block: Изменить блок
+  add:
+    displayElement: Добавить виджет
+  delete:
+    block: Удалить блок
+  configure-scenarios: Настройки сценариев
+  unsavedChanges: Несохраненные изменения
+available-columns: Доступные колонки
+selected-columns: Выбранные колонки
+no-columns-found: Не найдено ни одной колонки
+type-to-search: Введите запрос для поиска по колонкам
+selected: Выбрано
+select-all: Выбрать все
+unselect-all: Снять выделение
+value: Значение
+name: Имя
+unsaved-changes: Несохраненные изменения will be lost. Do you wish to leave the page?
+filter:
+  operators:
+    like: Содержит
+    notLike: Не содержит
+    contains: Содержит
+    notContains: Не содержит
+    equal: Равно
+    greaterThan: Больше чем
+    greaterThanEqualTo: Больше чем или равно
+    lessThanEqualTo: Меньше чем или равно
+    lessThan: Меньше чем
+    notEqual: Не равно

@@ -1,27 +1,43 @@
 editor:
-  title: Compose settings
+  title: Настройки Compose
+  list:
+    title: Список
   basic:
     attachments:
       max-size: Максимум size (MB)
-      page: Page attachments
-      record: Record attachments
-      icon: Icon attachments
-      namespace: Namespace attachments
+      page: Вложения на странице
+      record: Вложения в записи
+      icon: Вложения иконки
+      namespace: Вложение в пространстве
       type:
-        description: 'MIME types, separated with ",". Example: "text/plain,text/csv"'
-        whitelist: File type whitelist
-    title: Basic
+        description: 'MIME-типы через запятую. Пример: «text/plain,text/csv»'
+        whitelist: Белый список типов файлов
+      storage:
+        title: Хранилище вложений
+        default-driver: Хранилище по умолчанию
+        default-driver-description: Используется для загрузок, если поле модуля не задаёт своё место хранения
+        driver:
+          db: База данных
+          plain: Локальный диск
+          minio: S3 (Minio)
+    title: Основные
   ui:
-    title: User interface
+    title: Интерфейс пользователя
     sidebar:
-      title: Sidebar
-      hide-namespace-list: Hide list of namespaces
+      title: Боковая панель
+      density: Плотность боковой панели
+      densityOptions:
+        comfortable: Комфортная
+        compact: Компактная
+      hide-namespace-list: Скрыть список пространств
       hide-namespace-list-link: Hide link to list of все пространства
     record-toolbar:
-      title: Record Toolbar
-      hide-submit: Hide submit button
-      hide-delete: Hide delete button
-      hide-edit: Hide edit button
-      hide-new: Hide new button
-      hide-clone: Hide clone button
-      hide-back: Hide back link
+      title: Панель инструментов записи
+      hide-submit: Скрыть кнопку отправки
+      hide-delete: Скрыть кнопку удаления
+      hide-edit: Скрыть кнопку редактирования
+      hide-new: Скрыть кнопку создания
+      hide-clone: Скрыть кнопку копирования
+      hide-back: Скрыть ссылку «Назад»
+list:
+  title: Список

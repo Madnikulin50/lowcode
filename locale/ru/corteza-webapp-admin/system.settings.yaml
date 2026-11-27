@@ -1,153 +1,157 @@
 editor:
   title: Системные настройки
+  list:
+    title: Список
   auth:
-    title: Authentication
+    title: Аутентификация
     url: URL
     internal:
-      title: Internal
-      enabled: Internal authentication enabled
+      title: Внутренняя
+      enabled: Внутренняя аутентификация включена
       password-reset:
-        enabled: Password reset enabled
+        enabled: Сброс пароля включён
       password-constraints:
-        title: Password constraints
-        ignored-security: The system is configured to ignore password security constraints which is insecure on production deployments. If this is a production deployment, please contact your administrator to update the system configuration (the AUTH_PASSWORD_SECURITY .env variable).
-        min-length: Minimum length
-        min-length-description: Must be at least 8 characters
-        min-num-count: Minimum number of digits
-        min-num-count-description: The password must include the specified number of digits (disabled if set to 0)
-        min-special-count: Minimum number of special characters
-        min-special-count-description: The password must include the specified number of special characters (disabled if set to 0)
-        min-upper-case-length: Minimum number of upper case characters
-        min-upper-case-description: The password must include the specified number of upper case characters (disabled if set to 0)
-        min-lower-case-length: Minimum number of lower case characters
-        min-lower-case-description: The password must include the specified number of lower case characters (disabled if set to 0)
+        title: Требования к паролю
+        ignored-security: "Система настроена на игнорирование требований безопасности паролей, что небезопасно для production-окружений. Если это production, обратитесь к администратору для изменения конфигурации (переменная AUTH_PASSWORD_SECURITY в .env)."
+        min-length: Минимальная длина
+        min-length-description: Не менее 8 символов
+        min-num-count: Минимум цифр
+        min-num-count-description: Пароль должен содержать заданное число цифр (отключено при значении 0)
+        min-special-count: Минимум спецсимволов
+        min-special-count-description: Пароль должен содержать заданное число спецсимволов (отключено при значении 0)
+        min-upper-case-length: Минимум заглавных букв
+        min-upper-case-description: Пароль должен содержать заданное число заглавных букв (отключено при значении 0)
+        min-lower-case-length: Минимум строчных букв
+        min-lower-case-description: Пароль должен содержать заданное число строчных букв (отключено при значении 0)
       signup:
-        email-confirmation-required: Signup email confirmation required
-        enabled: Signup enabled
+        email-confirmation-required: Требуется подтверждение email при регистрации
+        enabled: Регистрация включена
         split-credentials-check:
-          description: 'Split login into two steps: collect the email input first and show the input for the password on the 2nd screen. Automatically forward user to external identity provider when user does not have his password set and there is only one IdP present'
-          label: Enable split-credentials check
+          description: 'Разделить вход на два шага: сначала запросить email, затем показать поле пароля. Автоматически перенаправлять пользователя на внешний провайдер идентификации, если у пользователя не задан пароль и настроен только один IdP'
+          label: Включить двухэтапный вход
       profile-avatar:
         enabled: Профиль avatar enabled
       send-user-invite-email:
-        title: Invite email
-        enabled: Send invite email on user creation
-        description: When enabled, this configuration sends an invite email to a newly created user via the CLI
+        title: Пригласительное письмо
+        enabled: Отправлять пригласительное письмо при создании пользователя
+        description: "Когда включено, конфигурация отправляет пригласительное письмо новому пользователю через CLI"
         expires:
-          label: Valid for
-          description: How long will the invite token be valid before it expires
+          label: Действует
+          description: Как долго пригласительный токен остаётся действительным
     mail:
-      title: Authentication email sender mail
-      from-address: Sender's address
-      from-name: Sender's name
-      validate-email: Please enter valid email address
+      title: Отправитель писем аутентификации
+      from-address: Адрес отправителя
+      from-name: Имя отправителя
+      validate-email: Введите корректный адрес электронной почты
     mfa:
-      title: Multi-factor authentication
+      title: Многофакторная аутентификация
       TOTP:
-        enabled: Enable TOTP (time-based one-time password via mobile app)
-        enforced: Require all users to use TOTP
+        enabled: Включить TOTP (одноразовый пароль на основе времени из мобильного приложения)
+        enforced: Требовать TOTP от всех пользователей
         issuer:
-          description: Issuer name will be sent to authenticator app when user configures it
-          label: Issuer
+          description: Имя издателя передаётся в приложение-аутентификатор при настройке
+          label: Издатель
       emailOTP:
-        enabled: Enable email OTP (one-time password sent to email)
-        enforced: Require all users to use email OTP
+        enabled: Включить одноразовые пароли по email
+        enforced: Требовать одноразовые пароли по email от всех пользователей
         expires:
-          description: How long will password be valid before it expires
-          label: Valid for
+          description: Как долго пароль остаётся действительным
+          label: Действует
     auto-logout:
-      title: Auto logout
+      title: Автоматический выход
       enabled:
-        label: Enabled
-        description: Automatically log out users after a certain period of inactivity
+        label: Включено
+        description: Автоматически выходить из системы после периода бездействия
       timeout:
-        label: Timeout
-        description: The period of inactivity in seconds before a user is logged out
+        label: Таймаут
+        description: Период бездействия в секундах до выхода пользователя из системы
 
   external:
-    title: External Authentication Providers
-    enabled: Enable external authentication
+    title: Внешние провайдеры аутентификации
+    enabled: Включить внешнюю аутентификацию
 
     table:
       header:
-        enabled: Enabled
-        provider: Provider
-        info: Issuer, client ID
+        enabled: Включено
+        provider: Провайдер
+        info: "Издатель, client ID"
 
     standard:
-      enabled: Enabled
-      apiAccess: Api access
-      clientKey: Client key
-      clientSecret: Secret
+      enabled: Включено
+      apiAccess: Доступ к API
+      clientKey: Ключ клиента
+      clientSecret: Секрет
 
     oidc:
-      add: Add an OIDC provider
-      enabled: Enabled
+      add: Добавить OIDC-провайдера
+      enabled: Включено
       handle: Дескриптор
       title: OpenID Connect
-      issuer: OIDC Issuer URL
-      issuerHint: Where to find the /.well-known/openid-configuration (without the /.well-known/openid-configuration part)
-      clientKey: Client key
-      clientSecret: Secret
+      issuer: URL издателя OIDC
+      issuerHint: Где искать /.well-known/openid-configuration (без части /.well-known/openid-configuration)
+      clientKey: Ключ клиента
+      clientSecret: Секрет
       scope: Scope
-      scopePlaceholder: List out supported OAuth scope values
-      scopeHint: Use space delimited string
+      scopePlaceholder: Список поддерживаемых OAuth scope через пробел
+      scopeHint: Используйте строку с разделителями-пробелами
 
     saml:
-      enabled: Enabled
+      enabled: Включено
       title: SAML
       requests:
-        title: Requests
-        sign-requests: Sign requests
-        sign-method: Signature method
-        binding: Binding
+        title: Запросы
+        sign-requests: Подписывать запросы
+        sign-method: Метод подписи
+        binding: Привязка
         binding-redirect: HTTP Redirect
         binding-post: HTTP POST
       cert:
-        public: Public key
-        private: Private key
+        public: Публичный ключ
+        private: Закрытый ключ
       name: Имя
       certificate: Сертификатор
       idp:
-        title: Identity provider
+        title: Провайдер идентификации
         ident-handle: Дескриптор поля
         ident-identifier: Идентификатор поля
         ident-name: Имя поля
         url: URL
       desc:
-        name: IdP name used on the login screen (Login with <name>)
+        name: "Имя IdP на экране входа (Войти через <name>)"
         cert:
-          public: Content will be minimized
-          private: Content will be minimized
+          public: Содержимое будет свёрнуто
+          private: Содержимое будет свёрнуто
         requests:
-          sign-requests: Sign AuthNRequest and assertion
-          sign-method: Method to use on signed requests
-          binding: The type of HTTP binding to use on AuthNRequest, defaults to HTTP Redirect (GET)
+          sign-requests: Подписывать AuthNRequest и утверждение
+          sign-method: Метод подписи запросов
+          binding: "Тип HTTP-привязки для AuthNRequest, по умолчанию HTTP Redirect (GET)"
         idp:
-          url: Location of IdP metadata
-          ident-handle: Name of the IdP field used for filling Corteza user handle or nickname
-          ident-identifier: Name of the IdP field used for filling and matching Corteza user email
-          ident-name: Name of the IdP field used for filling Corteza user full name
+          url: Расположение метаданных IdP
+          ident-handle: Имя поля IdP для заполнения handle или никнейма пользователя LowCoooode
+          ident-identifier: Имя поля IdP для заполнения и сопоставления email пользователя LowCoooode
+          ident-name: Имя поля IdP для заполнения полного имени пользователя LowCoooode
 
 
     security:
-      title: Security
+      title: Безопасность
       prohibited-roles:
-        description: Roles from this list will be removed from security context when authenticates with this provider
-        label: Prohibited roles
+        description: Роли из этого списка будут удалены из контекста безопасности при аутентификации через этого провайдера
+        label: Запрещённые роли
       forced-roles:
-        description: Roles from this list will be always added to security context when authenticates with this provider
-        label: Forced roles
+        description: Роли из этого списка всегда будут добавлены в контекст безопасности при аутентификации через этого провайдера
+        label: Принудительные роли
       permitted-roles:
-        description: Only roles in this list will be added into security context when authenticates with this provider
-        label: Permitted roles
+        description: В контекст безопасности при аутентификации через этого провайдера будут добавлены только роли из этого списка
+        label: Разрешённые роли
 
   bgScreen:
-    title: Auth background screen
+    title: Фоновый экран входа
 
     image:
       uploader:
         label: Фон image
 
       editor:
-        label: Custom CSS
+        label: Пользовательский CSS
+list:
+  title: Список

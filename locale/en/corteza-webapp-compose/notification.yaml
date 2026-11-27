@@ -70,6 +70,7 @@ module:
   deleteFailed: Could not delete this module
   deleted: Module deleted
   loadFailed: Could not load module
+  fetch-failed: Failed to fetch module
   saveFailed: Could not save this module
   saved: Module saved
   columns:
@@ -87,6 +88,7 @@ module:
       success: Alteration dismissed
       error: Could not dismiss alteration
 namespace:
+  fetch-failed: Failed to fetch namespace
   application:
     createFailed: Could not create namespace application
     fetchFailed: Could not fetch namespace application
@@ -127,6 +129,7 @@ page:
   duplicateFailed: Could not duplicate block
   blockWaiting: There is a page block awaiting
   copyFailed: Could not copy page block {{reason}}
+  clipboardUnavailable: clipboard access is unavailable (requires HTTPS or localhost)
   invalidBlock: Not a valid page block
   page-layout:
     notFound:
@@ -160,8 +163,8 @@ record:
   bulkRecordUpdateSuccess: Successfully updated selected records
   restoreBulkFailed: Could not restore selected records
   restoreBulkSuccess: Successfully restored selected records
-  invalidOwnerVar: Can not use ${ownerID} variable in non-record pages
-  invalidRecordVar: Can not use ${record...} variable in non-record pages
+  invalidOwnerVar: The ownerID variable can not be used in non-record pages
+  invalidRecordVar: Record variables can not be used in non-record pages
   listLoadFailed: Could not load record list
   loadFailed: Could not load record
   countFailed: Failed to fetch number of avaiable records
@@ -195,3 +198,7 @@ sensitivity-level:
   fetch-failed: Failed to fetch sensitivity levels
 evaluate:
   failed: Failed to evaluate expression
+datasource:
+  describe-failed: Failed to fetch the datasource description
+page-layout:
+  listFailed: Failed to load page layouts

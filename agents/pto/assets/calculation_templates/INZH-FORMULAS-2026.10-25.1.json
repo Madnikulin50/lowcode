@@ -1,0 +1,217 @@
+{
+  "id": "okn-quantity-templates",
+  "version": "INZH-FORMULAS-2026.10-25.1",
+  "mode": "draft_quantities",
+  "title": "Типовые формулы ВОР: фасады и кровля",
+  "unitPolicy": "В первой версии единицы проверяются строго: м, м², м³, %, шт., кг, л. Неявного перевода мм/см в метры нет; несовпадение оставляет строку для уточнения.",
+  "limitations": [
+    "Шаблон задаёт арифметику, а не утверждает технологию или норму.",
+    "Выбор геометрии, базы площади и правила вычета обосновывается ПД или инженером.",
+    "Нет автоматического перевода площади в плане в площадь скатов.",
+    "Нет цен, ФОТ, нормативных процентов, коэффициентов запаса по умолчанию."
+  ],
+  "entries": [
+    {
+      "id": "MEASURED-QUANTITY",
+      "title": "Подтверждённое измеренное количество",
+      "expression": "quantity",
+      "outputUnit": "$quantity",
+      "parameters": [
+        {
+          "id": "quantity",
+          "label": "Измеренное количество",
+          "unit": "$quantity",
+          "minimum": "0"
+        }
+      ],
+      "conditions": [
+        "Величина подтверждена проектным источником или ответом инженера.",
+        "Проектная ВОР и предварительное КП не подменяют собственный расчёт."
+      ]
+    },
+    {
+      "id": "RECT-AREA",
+      "title": "Площадь прямоугольного участка",
+      "expression": "length*height",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "length",
+          "label": "Длина",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Высота или ширина",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Участок прямоугольный; размеры заданы в метрах.",
+        "Для ската нужны размеры на поверхности ската, а не только проекция в плане."
+      ]
+    },
+    {
+      "id": "TRIANGLE-AREA",
+      "title": "Площадь треугольного участка",
+      "expression": "base*height/2",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "base",
+          "label": "Основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Перпендикулярная высота",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Высота перпендикулярна основанию и относится к той же поверхности."
+      ]
+    },
+    {
+      "id": "TRAPEZOID-AREA",
+      "title": "Площадь трапециевидного участка",
+      "expression": "(base_a+base_b)*height/2",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "base_a",
+          "label": "Первое параллельное основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "base_b",
+          "label": "Второе параллельное основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Перпендикулярная высота",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Основания параллельны; размеры относятся к одной поверхности."
+      ]
+    },
+    {
+      "id": "NET-AREA",
+      "title": "Площадь после вычета проёмов",
+      "expression": "gross_area-opening_area",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "gross_area",
+          "label": "Исходная площадь",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "opening_area",
+          "label": "Подтверждённая площадь вычета",
+          "unit": "m2",
+          "minimum": "0"
+        }
+      ],
+      "conditions": [
+        "Вычет допустим для данной операции по ПД или решению инженера.",
+        "Не вычитать проёмы повторно из уже чистой площади."
+      ]
+    },
+    {
+      "id": "AREA-SHARE",
+      "title": "Площадь локального ремонта по принятой доле",
+      "expression": "area*percent/100",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "area",
+          "label": "Базовая площадь",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "percent",
+          "label": "Принятая доля, %",
+          "unit": "%",
+          "minimum": "0",
+          "maximum": "100"
+        }
+      ],
+      "conditions": [
+        "Доля имеет проектное или инженерное основание; универсальных 10% или 30% нет.",
+        "Предварительная доля КП не становится подтверждённой дефектностью."
+      ]
+    },
+    {
+      "id": "LAYER-VOLUME",
+      "title": "Объём слоя по площади и толщине",
+      "expression": "area*thickness",
+      "outputUnit": "m3",
+      "parameters": [
+        {
+          "id": "area",
+          "label": "Площадь слоя",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "thickness",
+          "label": "Толщина слоя",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Одинаковая подтверждённая толщина на всей выбранной площади.",
+        "Толщина задана в метрах; неоднородные участки считаются раздельно."
+      ]
+    },
+    {
+      "id": "PROCUREMENT-RESERVE",
+      "title": "Закупочное количество с отдельным запасом",
+      "expression": "quantity*(1+percent/100)",
+      "outputUnit": "$quantity",
+      "parameters": [
+        {
+          "id": "quantity",
+          "label": "Базовая потребность без запаса",
+          "unit": "$quantity",
+          "minimum": "0"
+        },
+        {
+          "id": "percent",
+          "label": "Обоснованный запас, %",
+          "unit": "%",
+          "minimum": "0",
+          "maximum": "100"
+        }
+      ],
+      "conditions": [
+        "Нужна связь с параметром проекта, принятым инженером без предварительного статуса.",
+        "Этот параметр явно не включает обработку и запас; процент имеет собственный источник.",
+        "Если обработка и запас включены или это неизвестно, повторное начисление запрещено."
+      ]
+    }
+  ],
+  "bundleSha256": "58cb97ffdbe041e8b52ca1952ddebc67314b801e8e9b4d1512fb6772006b66e1"
+}

@@ -1,55 +1,64 @@
 editor:
+  aiSteps:
+    title: Шаги ИИ
+    step: Шаг
+    tokens: токенов
+    attempts: попытки
+    tools: Инструменты
+    rejected: Отклонённые ответы
+    prompt: Запрос
+    response: Ответ
   info:
-    completedAt: Completed at
+    completedAt: Завершена
     createdAt: Время создания
     createdBy: Создал - ID
     createdByUserName: Создал - Name
-    delete: Delete
+    delete: Удалить
     deletedAt: Время удаления
-    suspendedAt: Suspended at
+    suspendedAt: Отключенные at
     error: Ошибка
-    eventType: Event type
+    eventType: Тип события
     id: ID
-    resourceType: Resource type
-    status: Status
-    title: Basic information
-    workflowID: WorkflowID
-    openWorkflow: Open workflow
-    cancel: Cancel session
-  title: Session
+    resourceType: Тип ресурса
+    status: Статус
+    title: Основная информация
+    workflowID: ID процесса
+    openWorkflow: Открыть процесс
+    cancel: Отменить session
+  title: Сессия
 list:
   columns:
     actions: ""
     createdAt: Создано At
-    eventType: Event type
-    sessionID: SessionID
-    state: State
-    status: Status
-    workflowID: WorkflowID
+    eventType: Тип события
+    sessionID: ID сессии
+    state: Состояние
+    status: Статус
+    workflowID: ID процесса
   filterForm:
     all:
       label: Все
     completed:
-      label: Completed
+      label: Завершённые
     excluded:
-      label: Without
+      label: Без
     exclusive:
-      label: Only
+      label: Только
     failed:
-      label: Failed
+      label: С ошибками
     inProgress:
-      label: completed sessions
+      label: незавершённые сессии
     inclusive:
-      label: Including
+      label: Включая
     prompted:
-      label: Prompted
+      label: С запросами
     sessions:
-      label: sessions
+      label: сессии
     started:
-      label: Started
+      label: Запущенные
     suspended:
-      label: Suspended
+      label: Отключенные
     canceled:
-      label: Canceled
-  loading: Loading sessions
-  title: Sessions
+      label: Отменённые
+  loading: Загрузка сессий
+  title: Сессии

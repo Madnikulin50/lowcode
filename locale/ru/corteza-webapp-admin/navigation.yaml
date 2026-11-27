@@ -1,49 +1,72 @@
-dashboard: Dashboard
+dashboard: Дашборд
+openApiDocs: Открыть отдельно
+search: Поиск
+noResults: Нет совпадений
+
+help:
+  documentation: Документация
+  userDocs: Документация пользователя
+  apiDocs: Документация API
+  architecture: Архитектура
+  feedback: Обратная связь
+  forum: Справка
+  version: "Версия:"
+
+groups:
+  userManagement: Управление пользователями
+  access: Доступ
+  platform: Платформа
+  integrations: Интеграции
 
 system:
-  group: System
+  group: Система
   items:
     users: Пользователи
-    usergroups: User Groups
-    actionlog: Action log
-    apigw: Integration Gateway
+    usergroups: Группы пользователей
+    actionlog: Журнал действий
+    apigw: Шлюз интеграции
     applications: Приложения
-    authclients: Auth Clients
-    connections: Connections
-    code-snippets: Code Snippets
-    sensitivityLevel: Sensitivity Levels
+    authclients: Клиенты аутентификации
+    connections: Соединения
+    code-snippets: Сниппеты кода
+    ai: ИИ
+    apidocs: Документация API
+    sensitivityLevel: Уровни чувствительности
     permissions: Права доступа
     queues: Messaging QueuesF
     roles: Роли
-    settings: Auth Settings
+    settings: Auth Настройки
     email: Почтовый адрес settings
-    stats: Stats
-    templates: Templates
+    stats: Статистика
+    templates: Шаблоны
 
 compose:
   group: Compose
   items:
     automation: Автоматизация
     permissions: Права доступа
-    settings: Settings
+    settings: Настройки
 
 automation:
   group: Автоматизация
   items:
     permissions: Права доступа
-    scripts: Corredor Scripts
-    sessions: Sessions
-    workflows: Workflows
+    scripts: Скрипты Corredor
+    sessions: Сессии
+    workflows: Процессы
+    ruleChains: Цепочки правил
+    prompts: Промпты
+    skills: Навыки
 
 federation:
-  group: Federation
+  group: Федерация
   items:
-    nodes: Nodes
+    nodes: Узлы
     permissions: Права доступа
 
 ui:
-  group: User interface
+  group: Интерфейс пользователя
   items:
-    theming: Theming
-    navigation: Navigation
-    location: Location
+    theming: Тема оформления
+    navigation: Навигация
+    location: Расположение

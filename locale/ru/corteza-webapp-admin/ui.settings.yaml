@@ -1,24 +1,29 @@
 editor:
-  title: User Interface Settings
+  title: User Interface Настройки
 
   corteza-studio:
-    title: Theming
-    colorPicker: Choose a color
-    sassNotInstalled: No dart-sass binaries were detected. For guidance on how to set it up, refer to
-    installSassDocs: docs here
-    custom-css: Custom CSS
+    title: Тема оформления
+    admin:
+      general:
+        label:
+          cancel: Отменить
+          saveAndClose: Сохранить и закрыть
+    colorPicker: Выберите цвет
+    sassNotInstalled: "Бинарные файлы dart-sass не найдены. Инструкция по установке:"
+    installSassDocs: документация здесь
+    custom-css: Пользовательский CSS
     mainLogo:
-      title: Main logo
+      title: Основной логотип
       uploader:
-        instructions: Click or drop main logo here to upload
-        uploading: Uploading main logo
+        instructions: Нажмите или перетащите сюда основной логотип для загрузки
+        uploading: Загрузка основного логотипа
     iconLogo:
-      title: Icon logo
+      title: Логотип-иконка
       uploader:
-        instructions: Click or drop icon logo image here to upload
-        uploading: Uploading icon logo
+        instructions: Нажмите или перетащите сюда изображение логотипа-иконки для загрузки
+        uploading: Загрузка логотипа-иконки
     label:
-      default: Default
+      default: По умолчанию
     tabs:
       general: Основные
       light: Светлая
@@ -26,61 +31,61 @@ editor:
     theme:
       variables:
         white:
-          label: White
-          description: Element background color
+          label: Белый
+          description: Цвет фона элементов
         black:
-          label: Black
-          description: Element text color
+          label: Чёрный
+          description: Цвет текста элементов
         primary:
           label: Главные
           description: Главные action buttons, links
         secondary:
-          label: Secondary
-          description: Disabled and placeholder text color
+          label: Вторичное
+          description: Цвет отключённого текста и подсказок
         success:
           label: Успех
-          description: Success notification color
+          description: Цвет уведомлений об успехе
         warning:
           label: Предупреждение
-          description: Warning notification color
+          description: Цвет предупреждающих уведомлений
         danger:
-          label: Danger
-          description: Error notification color
+          label: Опасность
+          description: Цвет уведомлений об ошибках
         light:
           label: Светлая
-          description: Secondary action buttons, table headers
+          description: Вторичное action buttons, table headers
         extra-light:
-          label: Extra light
-          description: Icon buttons, borders
+          label: Сверхсветлый
+          description: "Кнопки-иконки, рамки"
         body-bg:
-          label: Body background
-          description: Фон color of the application
+          label: Фон страницы
+          description: Цвет фона of the application
         sidebar-bg:
-          label: Sidebar background
-          description: Фон color of the sidebar
+          label: Фон боковой панели
+          description: Цвет фона of the sidebar
         topbar-bg:
-          label: Topbar background
-          description: Фон color of the topbar
+          label: Фон верхней панели
+          description: Цвет фона of the topbar
 
   topbar:
-    title: Topbar
+    title: Верхняя панель
     general: Основные
 
     search:
-      hide: Hide search
+      hide: Скрыть поиск
 
     app-selector:
-      hide: Hide app selector
+      hide: Скрыть селектор приложений
     help:
       title: Справка
-      hide: Hide help
-      hide-forum-link: Hide forum link
-      hide-documentation-link: Hide documentation link
-      hide-feedback-link: Hide feedback link
+      hide: Скрыть справку
+      hide-forum-link: Скрыть ссылку на форум
+      hide-documentation-link: Скрыть ссылку на документацию
+      hide-feedback-link: Скрыть ссылку на обратную связь
     profile:
       title: Профиль
-      hide: Hide profile
-      hide-profile-link: Hide profile link
+      hide: Скрыть профиль
+      hide-profile-link: Скрыть ссылку на профиль
       hide-change-password-link: Hide change password link
       hide-theme-selector: Hide theme selector
 
@@ -113,3 +118,20 @@ editor:
       apiKey:
         label: API Key
         placeholder: Enter your API key
+    map:
+      title: Карта
+      help: Источник тайлов и пределы масштаба для карт в compose и других приложениях.
+      tileSource:
+        label: Источник тайлов
+        description: Использовать онлайн-тайлы или локальный/офлайн-сервер
+      tileURL:
+        label: URL тайлов
+        description: Шаблон URL тайлов, например https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png
+      minZoom:
+        label: Минимальный масштаб
+      maxZoom:
+        label: Максимальный масштаб
+      attribution:
+        label: Атрибуция
+        description: Текст авторства, отображаемый на карте
+        placeholder: © OpenStreetMap contributors

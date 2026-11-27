@@ -1,0 +1,20 @@
+= Multi-Image PostgreSQL
+:page-aliases: 2024.9@online-deployment/multi-pgsql.adoc, 2024.9@online-deployment/single-pgsql.adoc
+:page-noindex: true
+
+[NOTE]
+====
+*DevNote*: Describe this configuration; how many/what services it runs and things like that.
+====
+
+.`docker-compose.yaml`
+[source,yaml]
+----
+include::example$deploy/prod-pgsql/docker-compose.yaml[]
+----
+
+.`.env`
+[source,env]
+----
+include::example$deploy/prod-pgsql/env-example.txt[]
+----
