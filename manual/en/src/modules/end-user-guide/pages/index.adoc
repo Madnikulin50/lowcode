@@ -1,0 +1,17 @@
+include::ROOT:partial$variables.adoc[]
+
+= Application End-User Guide
+:description: {PRODUCT_NAME} application end-user guide covers all aspects of using core {PRODUCT_NAME} applications. It's designed to to be easily understandable by non-techy people.
+:keywords: end-user, application end-user guide, crm, case management, application, {PRODUCT_NAME}
+
+The application end-user guide covers all of the applications that are built by the {PRODUCT_NAME} team.
+The guide teaches you how to use the applications without requiring any technical knowledge.
+
+[NOTE]
+====
+The landing page is under construction.
+====
+
+.References:
+* xref:crm/index.adoc[]
+* xref:case-management/index.adoc[]

@@ -1,0 +1,9 @@
+include::ROOT:partial$variables.adoc[]
+
+= Generating Code
+
+To generate documentation from YAML definitions (events, REST, and so on), use the YAML codegen:
+
+```bash
+make codegen-legacy && ~/go/bin/corteza-codegen -d ../path/to/docs/repo
+```

@@ -1,0 +1,146 @@
+include::ROOT:partial$icons.adoc[]
+
+= Parallelism
+:attachment-path: ../../../_attachments/automation/workflows/examples/
+:page-noindex: true
+
+This section provides some examples on how you should perform tasks in parallel.
+
+== Unconditional parallelism
+
+Unconditional parallelism should be used when two or more branches of execution should be done in parallel regardless of the state.
+
+To achieve this, use the *fork gateway* {ICON_WORKFLOW_GATEWAYPARALLEL} where each outbound branch defines one branch of parallel execution.
+
+[CAUTION]
+====
+If any of the branches defines the *termination step* {ICON_WORKFLOW_TERMINATION}, the entire workflow will be terminated.
+====
+
+.The screenshot outlines a basic example of unconditional parallel execution.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/parallelism/unconditional.png",
+    "alias": "automation-workflows-examples-parallelism-unconditional",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 244,
+    "y": 84,
+    "w": 683,
+    "h": 539
+  },
+    "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}parallelism/unconditional.json[here].
+
+== Unconditional parallel segment
+
+A parallel segment is where the workflow transitions from sequential execution into parallel execution and back into sequential execution.
+
+Unconditional parallelism should be used when two or more branches of execution should be done in parallel regardless of the state.
+
+To achieve this, use the *fork gateway* {ICON_WORKFLOW_GATEWAYPARALLEL} where each outbound branch defines one branch of parallel execution.
+Terminate the parallel segment by using the *join gateway* {ICON_WORKFLOW_GATEWAYPARALLEL}.
+
+[CAUTION]
+====
+If any of the branches defines the *termination step* {ICON_WORKFLOW_TERMINATION}, the entire workflow will be terminated.
+====
+
+.The screenshot outlines a basic example of unconditional parallel execution.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/parallelism/unconditional-segment.png",
+    "alias": "automation-workflows-examples-parallelism-unconditional-segment",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 321,
+    "y": 77,
+    "w": 683,
+    "h": 897
+  },
+    "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}parallelism/unconditional-segment.json[here].
+
+== Conditional parallelism
+
+conditional parallelism should be used when two or more branches of execution should be done in parallel regardless of the state.
+
+To achieve this, use the *fork gateway* {ICON_WORKFLOW_GATEWAYPARALLEL} where each outbound branch defines one branch of parallel execution.
+
+[CAUTION]
+====
+If any of the branches defines the *termination step* {ICON_WORKFLOW_TERMINATION}, the entire workflow will be terminated.
+====
+
+.The screenshot outlines a basic example of conditional parallel execution.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/parallelism/conditional.png",
+    "alias": "automation-workflows-examples-parallelism-conditional",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 320,
+    "y": 76,
+    "w": 683,
+    "h": 601
+  },
+  "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}parallelism/conditional.json[here].
+
+== Conditional parallel segment
+
+A parallel segment is where the workflow transitions from sequential execution into parallel execution and back into sequential execution.
+
+conditional parallelism should be used when two or more branches of execution should be done in parallel regardless of the state.
+
+To achieve this, use the *fork gateway* {ICON_WORKFLOW_GATEWAYPARALLEL} where each outbound branch defines one branch of parallel execution.
+Terminate the parallel segment by using the *join gateway* {ICON_WORKFLOW_GATEWAYPARALLEL}.
+
+[CAUTION]
+====
+If any of the branches defines the *termination step* {ICON_WORKFLOW_TERMINATION}, the entire workflow will be terminated.
+====
+
+.The screenshot outlines a basic example of conditional parallel execution.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/parallelism/conditional-segment.png",
+    "alias": "automation-workflows-examples-parallelism-conditional-segment",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 214,
+    "y": 57,
+    "w": 898,
+    "h": 870
+  },
+  "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}parallelism/conditional-segment.json[here].
+

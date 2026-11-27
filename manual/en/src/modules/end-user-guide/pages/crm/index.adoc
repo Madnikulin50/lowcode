@@ -1,0 +1,31 @@
+include::ROOT:partial$variables.adoc[]
+
+= {PRODUCT_NAME} CRM
+
+{PRODUCT_NAME} CRM is a *highly flexible*, *scalable* and *open source* Customer Relationship Management solution.
+
+:leveloffset: +1
+
+include::home.adoc[]
+
+include::leads.adoc[]
+
+include::accounts.adoc[]
+
+include::opportunities.adoc[]
+
+include::tasks.adoc[]
+
+include::campaigns.adoc[]
+
+include::quotes.adoc[]
+
+include::products.adoc[]
+
+include::dashboards.adoc[]
+
+include::cases.adoc[]
+
+include::events.adoc[]
+
+:leveloffset: -1

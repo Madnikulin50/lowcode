@@ -31,3 +31,18 @@ server/docs/architecture/
 agents/pto/_ref/
 agents/pto/bin/
 agents/pto/pto
+
+# Local build outputs and release tarballs.
+server/corteza
+server/bin/
+server/dist/
+
+# Runtime data (backups demo, raster caches) and test artifacts.
+var/
+server/tests/federation/var/
+
+# LibreOffice lock files.
+.~lock*#
+
+# Local AI-tooling session data (CDP scripts, plans).
+.workai/

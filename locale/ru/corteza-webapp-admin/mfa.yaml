@@ -1,0 +1,27 @@
+title: Многофакторная аутентификация
+emailOTP:
+  enabled-label: Включить одноразовые пароли по email
+  enabled:
+    text: Одноразовые пароли по email сейчас <strong>включены</strong> для всех пользователей
+  disabled:
+    text: Одноразовые пароли по email сейчас <strong>отключены</strong> для всех пользователей
+  enable:
+    label: Включить
+  disable:
+    label: Отключить
+  enforced: Требовать одноразовые пароли по email от всех пользователей
+  expires:
+    label: Действует
+    description: Как долго пароль остаётся действительным
+TOTP:
+  enabled-label: Включить TOTP (одноразовый пароль на основе времени из мобильного приложения)
+  enabled:
+    text: TOTP сейчас <strong>включён</strong> для всех пользователей
+  disabled:
+    text: TOTP сейчас <strong>отключён</strong> для всех пользователей
+  remove:
+    label: Удалить
+  enforced: Требовать TOTP от всех пользователей
+  issuer:
+    label: Издатель
+    description: Имя издателя передаётся в приложение-аутентификатор при настройке

@@ -1,0 +1,178 @@
+= Working with Records
+:attachment-path: ../../../_attachments/automation/workflows/examples/record/
+:page-noindex: true
+
+The section outlines some tips and tricks you can use when working with records.
+
+== Checking for existence
+
+In case where you wish to perform some task depending on the existence of records, you can use either of the following approaches.
+
+Both approaches are valid and there is no benefit between using one or the other.
+Decide based on your preferences/context.
+
+=== Approach A
+
+When searching for records, tick the `incTotal` option and assign the `total` result value to a variable.
+
+Inside the gateway, check if the `total` value is greater then `0`.
+
+.The screenshot outlines a basic example of checking for existence.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/record/existence-a.png",
+    "alias": "automation-workflows-examples-record-existence-a",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 200,
+    "y": 77,
+    "w": 611,
+    "h": 537
+  },
+    "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}existence-a.json[here].
+
+=== Approach B
+
+Inside the gateway, check if the `count(items)` value is greater then `0`.
+
+.The screenshot outlines a basic example of checking for existence.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/record/existence-b.png",
+    "alias": "automation-workflows-examples-record-existence-b",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 201,
+    "y": 77,
+    "w": 609,
+    "h": 535
+  },
+    "annotations": []
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}existence-b.json[here].
+
+== Create or update
+
+When creating the record you need to call the `compose record create` function, and when updating the record, you need to call the `compose record update` function.
+
+[NOTE]
+====
+Only the highlighted portion performs the create/update check; the rest is boilerplate to get it to the desired state.
+====
+
+If you need to call one or the other on-the-fly, you can use the following approach.
+You can use the `record.recordID != "0"` to determine if the record needs to be updated -- the default `recordID` value is `"0"`.
+
+.The screenshot outlines a basic example of checking for existence.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/record/create-update.png",
+    "alias": "automation-workflows-examples-record-create-update",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 386,
+    "y": 84,
+    "w": 684,
+    "h": 899
+  },
+  "annotations": [{
+    "kind": "box-note",
+    "x": 424,
+    "y": 766,
+    "w": 614,
+    "h": 184
+  }]
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}create-update.json[here].
+
+== Removing the value
+
+To remove some record value, use an expression step to set the value in question to an empty `Any`.
+
+.The screenshot outlines a basic example of removing record values.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/record/remove-value.png",
+    "alias": "automation-workflows-examples-record-remove-value",
+    "w": 1920,
+    "h": 1080
+  },
+ "view": {
+    "x": 892,
+    "y": 1,
+    "w": 1027,
+    "h": 405
+  },
+  "annotations": [{
+    "kind": "box-note",
+    "x": 1476,
+    "y": 303,
+    "w": 430,
+    "h": 15
+  }]
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}remove-value.json[here].
+
+== Handling missing values
+
+To use the default value in case the record value does not exist, you need to use the `??` operator.
+
+To exemplify, using `a ?? b` will return `a` if it exists or `b` if it does not.
+
+[NOTE]
+====
+The below example uses a variable as the default value.
+You can use a constant such as `"something string"` or `42`.
+====
+
+.The screenshot outlines a basic example of using default values.
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/examples/record/missing-value-default.png",
+    "alias": "automation-workflows-examples-record-missing-value-default",
+    "w": 1920,
+    "h": 1080
+  },
+  "view": {
+    "x": 892,
+    "y": 1,
+    "w": 1027,
+    "h": 840
+  },
+  "annotations": [{
+    "kind": "box-note",
+    "x": 1476,
+    "y": 304,
+    "w": 431,
+    "h": 494
+  }]
+}
+----
+
+You can find the source code for the workflow link:{attachment-path}missing-value-default.json[here].

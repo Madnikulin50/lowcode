@@ -1,0 +1,145 @@
+{
+  "meta": {
+    "releasedOn": "2024.06.14"
+  },
+
+  "added": [
+    {
+      "what": [
+        "the option to stack values of multiple number fields in {APP_NAME_REPORTER} chart."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1780"
+      ]
+    },
+    {
+      "what": [
+        "the option to clone a report in {APP_NAME_REPORTER}."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1748"
+      ]
+    },
+    {
+      "what": [
+        "the option to provide an `id` and `class` attributes to a page block in {APP_NAME_COMPOSE}.",
+        "These can be referenced in {PRODUCT_NAME} Studio for styling"
+      ],
+      "why": [
+        "to provide more ways for selecting and customizing a page block."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/3ccbda19e6af6967a80589bdc1cd53f5f5ceb786"
+      ]
+    },
+    {
+      "what": [
+        "the option to link a record page module field and record list module field in record configurator."
+      ],
+      "why": [
+        "to automatically populate fields when adding a related record."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/344d661acdadaacdcae22b18abc17a6e980850f3"
+      ]
+    },
+    {
+      "what": [
+        "the option to provide prefix, suffix, digit formatting, and accounting number format in charts and number module fields."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1820",
+        "https://github.com/cortezaproject/corteza/commit/c73b84369ded6a9a8b74da105ef004eb9b0d8dc1"
+      ]
+    }
+  ],
+
+  "changed": [
+    {
+      "what": [
+        "the topbar icon for redirecting the user to the list of applications to a button with text `Menu`."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/commit/ad95e6a3873bac1f3e690bc750fb75b7274a3808"
+      ]
+    }
+  ],
+
+  "fixed": [
+    {
+      "what": [
+        "list of filters partially hidden behind the left navigation when no buttons are shown in a record list."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/commit/719b4215de27bc830857dff16e61911148a28d64"
+      ]
+    },
+    {
+      "what": [
+        "not able to login via multi factor authentication because of an internal error in the multi factor authentication code."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1802"
+      ]
+    },
+    {
+      "what": [
+        "record list filter closing after deleting its last item."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/995459b11c144866be20ee3c90d5a44086f1a84a"
+      ]
+    },
+    {
+      "what": [
+        "chart tooltip not hiding after cursor is moved away from the chart."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/8e151e1ee2b53c22ef6dad4c105bc01254fd7cf8"
+      ]
+    },
+    {
+      "what": [
+        "module field unique value constraints not being respected when adding/modifying a record."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1434"
+      ]
+    },
+    {
+      "what": [
+        "false fetching of the value 20 from a record when using a workflow to retrieve an empty date time field."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/commit/fd7b018456c9d9ebdc900fce3312356bc56ee0b1"
+      ]
+    },
+    {
+      "what": [
+        "record toolbar buttons being disabled after the user tries to create a record without adding value to a required field."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/f3108cfb51a782b960b081dd4c370bca0e8c2fea"
+      ]
+    },
+    {
+      "what": [
+        "bottom part of page being cut off for iOS devices on all applications."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1520"
+      ]
+    }
+  ],
+
+  "removed": [
+    {
+      "what": [
+        "welcome tour in {APP_NAME_SHELL}."
+      ],
+      "refs": [
+        "https://github.com/cortezaproject/corteza/pull/1811/commits/c4f30b158d7f5cc3084769c9c33a72072e4eb5dd"
+      ]
+    }
+  ]
+}

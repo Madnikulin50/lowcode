@@ -1,0 +1,68 @@
+version: '3.5'
+
+services:
+  server:
+    image: cortezaproject/corteza:${VERSION}
+    env_file: [ .env ]
+    networks: [ proxy, internal ]
+    environment:
+      VIRTUAL_HOST:     ${DOMAIN}
+      LETSENCRYPT_HOST: ${DOMAIN}
+    volumes:
+      - data:/data
+    restart: on-failure
+
+  db:
+    image: postgres:13
+    networks: [ internal ]
+    restart: on-failure
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U corteza"], interval: 10s, timeout: 5s, retries: 5 }
+    environment:
+      POSTGRES_USER:     corteza
+      POSTGRES_PASSWORD: corteza
+
+  discovery:
+    image: cortezaproject/corteza-server-discovery:${VERSION}
+    env_file: [ .env ]
+    restart: always
+    depends_on:
+      - opensearch-node
+      - server
+    networks:
+      - proxy
+      - internal
+    environment:
+      VIRTUAL_HOST:     ${DOMAIN_DISCOVERY}
+      LETSENCRYPT_HOST: ${DOMAIN_DISCOVERY}
+      ES_ADDRESS: "https://opensearch-node:9200"
+      ES_USERNAME: "admin"
+      ES_PASSWORD:  "supersecurepassword75@!1A"
+      ES_SECURE: "false"
+      ES_INDEX_INTERVAL: 60
+      CORTEZA_SERVER_BASE_URL: "https://${DOMAIN}"
+      CORTEZA_SERVER_AUTH_URL: "https://${DOMAIN}/auth"
+    ports:
+      - "8888:80"
+
+  opensearch-node:
+    image: opensearchproject/opensearch:latest
+    networks:
+      - internal
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    environment:
+      - discovery.type=single-node
+      - plugins.security.ssl.http.enabled=true
+      - plugins.security.ssl.transport.enabled=true
+      - plugins.security.allow_default_init_securityindex=true
+      - plugins.security.disabled=false
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=supersecurepassword75@!1A
+
+volumes:
+  data:
+
+networks:
+  internal:
+  proxy:
+    external: true

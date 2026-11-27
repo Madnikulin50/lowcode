@@ -1,0 +1,31 @@
+= Examples
+
+:leveloffset: +1
+
+include::./email-attachment.adoc[]
+
+include::./gw-parse-payload.adoc[]
+
+include::./interval.adoc[]
+
+include::./template-rendering.adoc[]
+
+include::./timestamp.adoc[]
+
+include::./record.adoc[]
+
+include::./parallelism.adoc[]
+
+include::./dynamic-config.adoc[]
+
+include::./execution-timeout.adoc[]
+
+include::./messagebus-read-write.adoc[]
+
+include::./notifications.adoc[]
+
+include::./integration-gateway-file-upload.adoc[]
+
+include::./attaching-files.adoc[]
+
+:leveloffset: -1

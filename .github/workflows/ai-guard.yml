@@ -1,0 +1,74 @@
+name: "AI guard"
+
+# Периодическая и событийная проверка, что правки ИИ ничего не сломали.
+# Логика проверок и baseline описаны в docs/ai-guard.md.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  push:
+    branches:
+      - '20[0-9][0-9].[0-9].x'
+      - '20[0-9][0-9].[0-9].[0-9]'
+  schedule:
+    # Периодический прогон (по будням, 03:17 UTC): ловит деградацию,
+    # внесённую серией правок ИИ без открытого PR.
+    - cron: '17 3 * * 1-5'
+  workflow_dispatch:
+
+concurrency:
+  group: ai-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: 1.24.1
+  NODE_VERSION: 22
+
+jobs:
+  guard-changed:
+    name: "Guard (changed files)"
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # нужен merge-base для --ci
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: "Setup yarn"
+        run: npm install -g yarn
+      - name: "Server dependencies"
+        working-directory: server
+        run: go mod download
+      - name: "Lib dependencies"
+        run: |
+          for lib in js vue; do
+            (cd "client3/lib/$lib" && yarn install --non-interactive --no-progress) || exit 1
+          done
+      - name: "Run AI guard"
+        run: scripts/verify-ai.sh --ci
+
+  guard-periodic:
+    name: "Periodic tests"
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: "Setup yarn"
+        run: npm install -g yarn
+      - name: "Hygiene (tree-wide)"
+        run: scripts/verify-ai.sh --hygiene
+      - name: "Server unit tests"
+        working-directory: server
+        run: make test.unit
+      - name: "Lib tests"
+        run: |
+          for lib in js vue; do
+            (cd "client3/lib/$lib" && yarn install --non-interactive --no-progress && yarn test:unit) || exit 1
+          done

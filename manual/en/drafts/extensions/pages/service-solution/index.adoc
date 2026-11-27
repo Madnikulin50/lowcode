@@ -1,0 +1,12 @@
+= Case Management #built-in#
+:doctype: book
+
+The Case Management extension implements the *Case Management* application.
+
+Refer to the xref:case-management/index.adoc[*application end-user guide*] on how to *use the extension*.
+
+:leveloffset: +1
+
+include::config.adoc[]
+
+:leveloffset: -1

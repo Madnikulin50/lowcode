@@ -1,0 +1,8 @@
+header:
+  enabled: Включено
+  provider: Провайдер
+  info: Издатель, client ID
+oidc:
+  add: Добавить OIDC-провайдера
+saml:
+  title: SAML

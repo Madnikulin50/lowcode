@@ -1,0 +1,483 @@
+include::ROOT:partial$variables.adoc[]
+
+= DevOps Guide
+:page-aliases: 2024.9@prerequisites.adoc
+:description: Learn how to setup and maintain {PRODUCT_NAME}
+:keywords: Dev-Pps, DevOps, setup, configure, deploy, maintenance
+
+The DevOps guide covers the process of setting up, configuring, and maintaining your {PRODUCT_NAME} instance.
+
+This page attempts to provide simple instructions to setup an instance that should be used for most cases.
+More complex use cases and advanced readers should refer to additional DevOps guide sub pages.
+
+[IMPORTANT]
+====
+{PRODUCT_NAME} is compiled, developed, and tested for modern browsers.
+If you need to support older browsers, such as InternetExplorer, you need to build your images.
+Refer to xref:system-requirements.adoc[] for more details.
+====
+
+== Prerequisites
+
+[#docker]
+=== Docker
+
+To use our pre-built Docker images, you must have Docker setup and running on every system you wish to set up {PRODUCT_NAME}.
+You can follow https://docs.docker.com/get-docker/[the official documentation] to get it setup.
+
+Alternatively, you can download prebuilt sources from our https://releases.cortezaproject.org/files/[releases page] or you can build your own.
+
+[#docker-compose]
+=== Docker Compose
+
+Docker Compose makes your life easier when running multiple Docker images where each can be arbitrarily configured.
+You can follow https://docs.docker.com/compose/install/[the official documentation] to get it setup.
+
+[NOTE]
+====
+When using `.env` files, you need to explicitly specify this inside the `docker-compose.yaml` file, for example:
+
+[source,yaml]
+----
+version: '3.5'
+
+services:
+  server:
+    image: cortezaproject/corteza:${VERSION}
+    restart: always
+    env_file: [ .env ] # <- see here
+    depends_on: [ db ]
+    ports: [ "127.0.0.1:18084:80" ]
+
+  # ...
+----
+====
+
+== Architecture and Repository Overview
+
+=== {PRODUCT_NAME} Architecture
+
+.The diagram outlines different {PRODUCT_NAME} parts, their relation, and how they interact.
+[plantuml,data-sync-origin,svg,role=component data-zoomable]
+----
+@startuml
+component "Public Network" #E5412215 {
+  package "Web Applications" {
+    [Corteza Compose] as webappCompose
+    [Corteza Workflow] as webappWorkflow
+    [Corteza Admin] as webappAdmin
+    [Corteza Reporter] as webappReporter
+    [Corteza Discovery] as webappDiscovery
+
+    interface "REST API" as restW
+
+    webappCompose -down- restW
+    webappWorkflow -down- restW
+    webappAdmin -down- restW
+    webappReporter -down- restW
+    webappDiscovery -down- restW
+
+    interface "HTTP" as httpW
+
+    webappCompose -down- httpW
+    webappWorkflow -down- httpW
+    webappAdmin -down- httpW
+    webappReporter -down- httpW
+    webappDiscovery -down- httpW
+  }
+}
+
+component "Private Network" {
+  package "Corteza Server" {
+    interface "REST API" as rest
+    restW -down- rest
+
+    interface "HTTP" as authHTTP
+    httpW -down- authHTTP
+
+    [Corteza Services] as svc
+    rest -down- svc
+
+    [Corteza Auth] as auth
+    auth -right- svc
+    authHTTP -down- auth
+  }
+
+  package "Corteza Discovery Server" {
+    interface "REST API" as restD
+    svc -down- restD
+
+    interface "REST API" as restS
+    webappDiscovery -down- restS
+
+    [Indexer] as Indexer
+    restD -down- Indexer
+
+    [Searcher] as Searcher
+    restS -down- Searcher
+  }
+
+  package "Corteza Corredor Server" {
+    interface "GRPC" as grpc
+    [Automation Runner] as corredorRunner
+
+    svc -left- grpc
+    grpc -left- corredorRunner
+  }
+
+
+  package "Auxiliary Services" as aux {
+    component db [
+      Database
+      ....
+      MySQL, PostgreSQL,
+      ElasticSearch,
+      OpenSearch, ...
+    ]
+    component mta [
+      MTA
+      ....
+      Local, remote
+      SMTP server
+    ]
+    component objs [
+      Object Storage
+      ....
+      Local disc,
+      Min.io
+    ]
+    component logs [
+      Log Storage
+      ....
+      STDOUT,
+      ElasticSearch
+    ]
+    component errt [
+      Error Tracking
+      ....
+      STDOUT,
+      Sentry
+    ]
+  }
+
+  svc -down- db
+  svc -down- mta
+  svc -down- objs
+  svc -down- logs
+  svc -down- errt
+
+  Indexer -down- db
+  Searcher -down- db
+}
+@enduml
+----
+
+The web applications communicate with the server over the REST API and authenticate via the authentication server.
+
+{PRODUCT_NAME} {APP_NAME_DISCOVERY} additionally communicates with `corteza-server-discovery`.
+
+The server interacts with all internal auxiliary services such as the database, object storage, error and log tracking, automation runners, ...
+
+.Some of the auxiliary services include:
+* data federation,
+* data storage,
+* logger,
+* email sender.
+
+=== {PRODUCT_NAME} Repositories and Their Relation
+
+.The diagram outlines {PRODUCT_NAME} repositories and their relation in regards to the build pipeline.
+image::developer-guide:build-pipelines.png[role="data-zoomable"]
+
+.{PRODUCT_NAME} core repositories:
+. {GIT_MONOREPO_LINK}[`corteza`]: The monorepo containing the codebase for core {PRODUCT_NAME} features.
+. {GIT_REPO_LINK_PREFIX}-server-corredor[`corteza-server-corredor`]: {APP_AUTOMATION} automation runner.
+. {GIT_REPO_LINK_PREFIX}-docs[`corteza-docs`]: {PRODUCT_NAME} documentation.
+
+== System Configuration Files
+
+{PRODUCT_NAME} is configured via the environment (`.env`) file.
+It allows you to quickly deploy and configure how {PRODUCT_NAME} should behave on another system.
+
+Our examples are configured to work as is, but feel free to tweak the xref:references/configuration/server.adoc[server] and the xref:references/configuration/corredor.adoc[{APP_AUTOMATION} server] as you see fit.
+
+[NOTE]
+====
+The `.env` file is at the root of the project folder.
+In the context of Docker Compose, it is next to the `docker-compose.yaml` file.
+====
+
+The `.env` file performs *implicit Docker Compose configuration*, *variable substitution for Docker configurations*, and *service configurations*.
+
+You can use variables defined in the `.env` file inside your `docker-compose.yaml` files using `$\{VARIABLE_HERE}`.
+
+[#deploy-offline]
+== Offline Deployment
+
+Offline deployments run all services on the same network where the ports are bound to the host's network.
+
+[IMPORTANT]
+====
+Offline deployments are suitable only for local development and demos (environments that are not accessible from the outside).
+====
+
+This section provides a minimum setup with PostgreSQL as the persistent database storage.
+See xref:examples/deploy-offline/index.adoc[] for example offline deployment configurations.
+
+=== Setting up Your File Structure
+
+.Your file structure should look like this:
+[source]
+----
+📁 my-corteza
+  📄 .env
+  📄 docker-compose.yaml
+  📁 data <1>
+    📁 server <2>
+    📁 db <3>
+----
+<1> Make sure to change the owner to the Docker container (you can use `chown 1001:1001 data/db` and `chown 4242:4242 data/server`).
+Omit if you won't use persistent storage.
+<2> Here is where all of the server data is stored, for example uploaded attachments.
+<3> Here is where the database data is stored.
+
+=== Configure docker-compose.yaml
+
+.Your configuration should look like this:
+[source,yaml]
+----
+include::example$deploy/local-pgsql/docker-compose.yaml[]
+----
+
+[NOTE]
+====
+Supported PostgreSQL versions 13, 14, 15
+====
+
+=== Configure .env
+
+.Your configuration should look like this:
+[source,.env]
+----
+include::example$deploy/local-pgsql/env-example.txt[]
+----
+
+=== Running the Services
+
+In the root of your project (next to your `docker-compose.yaml` and `.env` files), run the docker compose (the execution can take a few seconds).
+The command (downloads and) runs all of the services configured in your `docker-compose.yaml` file.
+
+[source,bash]
+----
+docker-compose up -d
+----
+
+Check if everything started correctly by running `docker-compose ps`.
+The output should look like this:
+
+[source]
+----
+include::example$deploy/local-pgsql/output-ps.txt[]
+----
+
+See xref:troubleshooting/index.adoc[] if something went wrong or failed to start.
+
+=== Testing the Deploy
+
+. Direct your browser to http://localhost:18080 (change the port if you used a different port).
+You should be redirected to the authentication page (`/auth`).
+. Create your account through the sign-up form (the first created account is an administrator by default).
+. Check the server version http://localhost:18080/version.
+. Check the server's health http://localhost:18080/healthcheck.
+. Check the API documentation http://localhost:18080/api/docs/.
+
+[NOTE]
+====
+If you did not configure your SMTP settings, all sign-ups are marked as confirmed.
+====
+
+[#deploy-online]
+== Online Deployment
+
+[NOTE]
+====
+If you're using Nginx and the WebSocket connection is failing, refer to xref:troubleshooting/index.adoc#ws-nginx-connection-fail[menu:Maintenance[Troubleshooting]].
+====
+
+Online setups separate your services into two networks; internal and proxy.
+The internal network hides most of the system from the internet.
+This section provides a minimum setup with PostgreSQL as the persistent database storage with {APP_AUTOMATION} server enabled.
+
+[TIP]
+====
+You can use the same steps to configure multiple online deployments, for example a staging and a production environment.
+====
+
+See xref:examples/deploy-online/index.adoc[] for example online deployment configurations.
+
+=== Setting up Your File Structure
+
+.Your file structure should look like this:
+[source]
+----
+📁 my-proxy <1>
+  📄 docker-compose.yaml
+  📄 custom.conf <2>
+📁 my-corteza
+  📄 .env
+  📄 docker-compose.yaml
+  📁 data <3>
+    📁 server <4>
+    📁 db <5>
+----
+<1> Omit this if you're not planning on using Nginx reverse proxy or if it's already setup.
+<2> `custom.conf` must be placed next to the `docker-compose.yaml` file.
+<3> Make sure to change the owner to the Docker container (you can use `chown 1001:1001 data/db` and `chown 4242:4242 data/server`).
+Omit if you won't use persistent storage.
+<4> Here is where all of the server data is stored, such as uploaded attachments.
+<5> Here is where the database can store the data.
+
+=== Setting up Your Nginx Reverse Proxy
+
+⚠️ We are inside the `my-proxy` directory.
+
+This part automates the creation and renewal of Let's Encrypt TLS certificates, forward traffic to Docker containers and simplifies complicated firewall configurations.
+
+[CAUTION]
+====
+The following instructions assume that you don't have anything similar setup in your current environment.
+
+If you are using other means of providing traffic forwarding or SSL certificate handling, proceed with caution.
+====
+
+We will be using https://github.com/jwilder/nginx-proxy[Nginx Proxy] and https://github.com/JrCs/docker-letsencrypt-nginx-proxy-companion[LetsEncrypt Nginx Proxy Companion].
+If you wish to use or are using something else, feel free to skip this section.
+
+
+.Your `docker-compose.yaml` should look like this:
+[source,yaml]
+----
+include::example$deploy/prod-proxy-nginx/docker-compose.yaml[]
+----
+
+[NOTE]
+====
+Supported PostgreSQL versions 13, 14, 15
+====
+
+.Your `custom.conf` should look like this:
+[source,yaml]
+----
+include::example$deploy/prod-proxy-nginx/custom.conf[]
+----
+
+Inside your `my-proxy` directory, run `docker-compose up -d` (the execution can take a few seconds) to start the reverse proxy.
+
+Check if everything started correctly by running `docker-compose ps`.
+The output should look like this:
+
+[source]
+----
+include::example$deploy/prod-proxy-nginx/output-ps.txt[]
+----
+
+=== Configuring docker-compose.yaml
+
+⚠️ We are inside the `my-corteza` directory.
+
+[IMPORTANT]
+====
+Containers *must* be on the same network as `nginx-proxy` (in the examples, we're using a network named `proxy`).
+====
+
+.Your configuration should look like this:
+[source,yaml]
+----
+include::example$deploy/prod-pgsql/docker-compose.yaml[]
+----
+
+=== Configure .env
+
+⚠️ We are inside the `my-corteza` directory.
+
+.Your configuration should look like this:
+[source,.env]
+----
+include::example$deploy/prod-pgsql/env-example.txt[]
+----
+
+=== Running the Services
+
+Inside your `my-corteza` directory (next to your `docker-compose.yaml` and `.env` files), run the docker compose (the execution can take a few seconds).
+The command (downloads and) runs all of the services configured in your `docker-compose.yaml` file.
+
+[source,bash]
+----
+docker-compose up -d
+----
+
+Check whether everything started correctly by running `docker-compose ps`.
+The output should look like this:
+
+[source]
+----
+include::example$deploy/prod-pgsql/output-ps.txt[]
+----
+
+See xref:troubleshooting/index.adoc[] if something went wrong or failed to start.
+
+=== Testing the Deployment
+
+. Direct your browser to `http://your-demo.example.tld`.
+You will be redirected to the authentication page (`/auth`).
+. Create your account through the sign-up form (the first created account is an administrator by default).
+. Check the server version http://your-demo.example.tld/version
+. Check the server's health http://your-demo.example.tld/healthcheck
+. Check the API documentation http://your-demo.example.tld/api/docs/
+
+[#useful-commands]
+== Useful Commands
+
+.A list of useful Docker commands:
+[cols="2s,2m"]
+|===
+| [#docker-exec]#<<docker-exec,Run commands inside a container (started)>>#
+| docker exec -it <container name> help
+
+| [#docker-exec-stopped]#<<docker-exec-stopped,Run commands inside a container (not started)>>#
+| docker run -it --rm <container name> help
+|===
+
+.A list of useful Docker Compose commands:
+[cols="2s,2m"]
+|===
+| [#docker-compose-stop-rm]#<<docker-compose-stop-rm,Stop and remove containers along with their volumes without confirmation>>#
+| docker-compose rm --force --stop -v
+
+| [#docker-compose-logs-full]#<<docker-compose-logs-full,View logs for all running containers>>#
+| docker-compose logs --follow --tail 20
+
+| [#docker-compose-logs-specific]#<<docker-compose-logs-specific,View logs for a specific container>>#
+| docker-compose logs --follow --tail 20 <service name>
+
+| [#docker-compose-exec]#<<docker-compose-exec,Execute with Docker Compose>>#
+| docker-compose exec <service name> help
+
+| [#docker-compose-bash]#<<docker-compose-bash,Access bash in the container at `WORKDIR`>>#
+| docker-compose exec <service name> bash
+|===
+
+== Where to next
+
+.The sub-sections under menu:DevOps guide go into more details regarding specific topics, such as:
+* xref:maintenance/backups.adoc[performing backups],
+* xref:troubleshooting/index.adoc[troubleshooting issues],
+* opening additional automation capabilities with xref:email-relay.adoc[], xref:sink-route.adoc[], xref:pdf-renderer.adoc[], and
+* xref:i18n/index.adoc[].
+
+.To develop your own {APP_NAME_COMPOSE} applications, refer to the xref:integrator-guide:index.adoc[]:
+* xref:integrator-guide:authentication/index.adoc[] and xref:integrator-guide:security-model/index.adoc[],
+* xref:integrator-guide:i18n/index.adoc[internationalization],
+* xref:integrator-guide:accessing-corteza/index.adoc[interacting via the REST API],
+* xref:integrator-guide:compose-configuration/index.adoc[{APP_NAME_COMPOSE} configuration], and
+* xref:integrator-guide:automation/index.adoc[].

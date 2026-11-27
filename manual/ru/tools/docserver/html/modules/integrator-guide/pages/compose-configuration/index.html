@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="ru" data-color-mode="light">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конфигурация Low Code &mdash; Документация</title>
+<link rel="stylesheet" href="/static/docs.css">
+<link rel="stylesheet" href="/static/docs-override.css">
+<script src="/static/sidebar.js"></script></head>
+<body>
+<header class="topbar">
+<button type="button" class="menu-btn" id="docs-menu" aria-label="Меню"><span></span></button>
+<div class="header-inner"><a href="/">Документация</a></div>
+<button type="button" class="theme-btn" id="docs-theme" aria-label="Тема"></button>
+</header>
+<div class="layout">
+<nav class="sidebar"><ul><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Modules</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Developer Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Documentation</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/developer-guide/pages/documentation/examples/getting-started.html">Getting Started</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/index.html">Examples</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/no-jank.html">No Jank</a></li><li><a href="/modules/developer-guide/pages/documentation/examples/sample-feature.html">Sample Feature</a></li></ul></li><li><a href="/modules/developer-guide/pages/documentation/annotations.html">Annotations</a></li><li><a href="/modules/developer-guide/pages/documentation/changelog.html">Changelog</a></li><li><a href="/modules/developer-guide/pages/documentation/codegen.html">Codegen</a></li><li><a href="/modules/developer-guide/pages/documentation/conventions.html">Conventions</a></li><li><a href="/modules/developer-guide/pages/documentation/dev.html">Dev</a></li><li><a href="/modules/developer-guide/pages/documentation/index.html">Documentation</a></li><li><a href="/modules/developer-guide/pages/documentation/writing-guidelines.html">Writing Guidelines</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Js</span><ul><li><a href="/modules/developer-guide/pages/lowcode-js/index.html">LowCoooode Js</a></li><li><a href="/modules/developer-guide/pages/lowcode-js/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Server</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/access-control/index.html">Access Control</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Expressions</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/expressions/types.html">Types</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Api</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/data_sync__exposed_records.html">Data Sync  Exposed Records</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/index.html">Api</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_create_a.html">Node Create A</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_create_b.html">Node Create B</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_complete.html">Node Handshake Complete</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_confirm.html">Node Handshake Confirm</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_init.html">Node Handshake Init</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/node_handshake_request.html">Node Handshake Request</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__add_module_to_federation.html">Structure Sync  Add Module To Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__change_sharing_fields.html">Structure Sync  Change Sharing Fields</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__get_module_federation_mapping.html">Structure Sync  Get Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_exposed_module.html">Structure Sync  List Exposed Module</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_shared_module.html">Structure Sync  List Shared Module</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__list_shared_modules.html">Structure Sync  List Shared Modules</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__origin_changes.html">Structure Sync  Origin Changes</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__remove_module_federation.html">Structure Sync  Remove Module Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__remove_module_federation_mapping.html">Structure Sync  Remove Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__set_module_federation_mapping.html">Structure Sync  Set Module Federation Mapping</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/api/structure_sync__sync_shared_module.html">Structure Sync  Sync Shared Module</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Diagrams</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/data-sync-destination.html">Data Sync Destination</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/data-sync-origin.html">Data Sync Origin</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-full.html">Node Pairing Full</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-handshake.html">Node Pairing Handshake</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/diagrams/node-pairing-identification.html">Node Pairing Identification</a></li></ul></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/dev-notes.html">Dev Notes</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/glossary.html">Glossary</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/index.html">Federation</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/node-pair.html">Node Pair</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/node-sync.html">Node Sync</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/federation/security-logging.html">Security Logging</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Workflows</span><ul><li><a href="/modules/developer-guide/pages/lowcode-server/workflows/index.html">Workflows</a></li></ul></li><li><a href="/modules/developer-guide/pages/lowcode-server/api.html">Api</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/auth.html">Auth</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/codegen.html">Codegen</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/i18n.html">I18N</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/index.html">LowCoooode Server</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/messagebus.html">Messagebus</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/resource-labels.html">Resource Labels</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/sink.html">Sink</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/store.html">Store</a></li><li><a href="/modules/developer-guide/pages/lowcode-server/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Vue</span><ul><li><a href="/modules/developer-guide/pages/lowcode-vue/authentication.html">Authentication</a></li><li><a href="/modules/developer-guide/pages/lowcode-vue/index.html">LowCoooode Vue</a></li><li><a href="/modules/developer-guide/pages/lowcode-vue/structure.html">Structure</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Release Cycle</span><ul><li><a href="/modules/developer-guide/pages/release-cycle/core-repos.html">Core Repos</a></li><li><a href="/modules/developer-guide/pages/release-cycle/docs.html">Docs</a></li><li><a href="/modules/developer-guide/pages/release-cycle/index.html">Release Cycle</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Web Applications</span><ul><li><a href="/modules/developer-guide/pages/web-applications/c3.html">C3</a></li><li><a href="/modules/developer-guide/pages/web-applications/i18n.html">I18N</a></li><li><a href="/modules/developer-guide/pages/web-applications/index.html">Web Applications</a></li><li><a href="/modules/developer-guide/pages/web-applications/record-list-filtering.html">Record List Filtering</a></li><li><a href="/modules/developer-guide/pages/web-applications/structure.html">Structure</a></li></ul></li><li><a href="/modules/developer-guide/pages/index.html">Pages</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Documentation</span><ul><li><a href="/modules/developer-guide/partials/documentation/annotation-cropped.html">Annotation Cropped</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-danger.html">Annotation Danger</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-note.html">Annotation Note</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-padding.html">Annotation Padding</a></li><li><a href="/modules/developer-guide/partials/documentation/annotation-success.html">Annotation Success</a></li><li><a href="/modules/developer-guide/partials/documentation/focus-annotation.html">Focus Annotation</a></li><li><a href="/modules/developer-guide/partials/documentation/focus.html">Focus</a></li></ul></li></ul></li><li><a href="/modules/developer-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Devops Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li><a href="/modules/devops-guide/pages/access-control/index.html">Access Control</a></li><li><a href="/modules/devops-guide/pages/access-control/optimize-rbac-system-resource-usage.html">Optimize Rbac System Resource Usage</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Discovery</span><ul><li><a href="/modules/devops-guide/pages/discovery/index.html">Discovery</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Cli</span><ul><li><a href="/modules/devops-guide/pages/examples/cli/record-import.html">Record Import</a></li><li><a href="/modules/devops-guide/pages/examples/cli/resource-translation-import.html">Resource Translation Import</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Deploy Offline</span><ul><li><a href="/modules/devops-guide/pages/examples/deploy-offline/index.html">Deploy Offline</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-offline/multi-mysql.html">Multi Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-offline/single-sqlite-inmem.html">Single Sqlite Inmem</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Deploy Online</span><ul><li><a href="/modules/devops-guide/pages/examples/deploy-online/index.html">Deploy Online</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-discovery-pgsql.html">Multi Discovery Pgsql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-mysql.html">Multi Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/multi-pgsql.html">Multi Pgsql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/single-mysql.html">Single Mysql</a></li><li><a href="/modules/devops-guide/pages/examples/deploy-online/single-pgsql.html">Single Pgsql</a></li></ul></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>I18N</span><ul><li><a href="/modules/devops-guide/pages/i18n/index.html">I18N</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Installing Sass</span><ul><li><a href="/modules/devops-guide/pages/installing-sass/index.html">Installing Sass</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Maintenance</span><ul><li><a href="/modules/devops-guide/pages/maintenance/backups.html">Backups</a></li><li><a href="/modules/devops-guide/pages/maintenance/database-password.html">Database Password</a></li><li><a href="/modules/devops-guide/pages/maintenance/sql-snippets.html">Sql Snippets</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Miscellaneous</span><ul><li><a href="/modules/devops-guide/pages/miscellaneous/benchmark-classic.html">Benchmark Classic</a></li><li><a href="/modules/devops-guide/pages/miscellaneous/benchmark-dedicated.html">Benchmark Dedicated</a></li><li><a href="/modules/devops-guide/pages/miscellaneous/containerized-storage.html">Containerized Storage</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Configuration</span><ul><li><a href="/modules/devops-guide/pages/references/configuration/corredor.html">Corredor</a></li><li><a href="/modules/devops-guide/pages/references/configuration/server.html">Server</a></li></ul></li><li><a href="/modules/devops-guide/pages/references/cli-reference.html">Cli Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Plugins</span><ul><li><a href="/modules/devops-guide/pages/server-plugins/index.html">Server Plugins</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Troubleshooting</span><ul><li><a href="/modules/devops-guide/pages/troubleshooting/health-check.html">Health Check</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/index.html">Troubleshooting</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/logging.html">Logging</a></li><li><a href="/modules/devops-guide/pages/troubleshooting/web-console.html">Web Console</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Upgrade</span><ul><li><a href="/modules/devops-guide/pages/upgrade/202003.html">202003</a></li><li><a href="/modules/devops-guide/pages/upgrade/202009.html">202009</a></li><li><a href="/modules/devops-guide/pages/upgrade/202012.html">202012</a></li><li><a href="/modules/devops-guide/pages/upgrade/202103.html">202103</a></li><li><a href="/modules/devops-guide/pages/upgrade/202109.html">202109</a></li><li><a href="/modules/devops-guide/pages/upgrade/202209.html">202209</a></li><li><a href="/modules/devops-guide/pages/upgrade/202303.html">202303</a></li><li><a href="/modules/devops-guide/pages/upgrade/2024096.html">2024096</a></li><li><a href="/modules/devops-guide/pages/upgrade/index.html">Upgrade</a></li></ul></li><li><a href="/modules/devops-guide/pages/email-relay.html">Email Relay</a></li><li><a href="/modules/devops-guide/pages/index.html">Pages</a></li><li><a href="/modules/devops-guide/pages/pdf-renderer.html">Pdf Renderer</a></li><li><a href="/modules/devops-guide/pages/sink-route.html">Sink Route</a></li><li><a href="/modules/devops-guide/pages/system-requirements.html">System Requirements</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Warnings</span><ul><li><a href="/modules/devops-guide/partials/warnings/sqlite.html">Sqlite</a></li></ul></li></ul></li><li><a href="/modules/devops-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>End User Guide</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Case Management</span><ul><li><a href="/modules/end-user-guide/pages/case-management/accounts.html">Accounts</a></li><li><a href="/modules/end-user-guide/pages/case-management/cases.html">Cases</a></li><li><a href="/modules/end-user-guide/pages/case-management/contacts.html">Contacts</a></li><li><a href="/modules/end-user-guide/pages/case-management/dashboards.html">Dashboards</a></li><li><a href="/modules/end-user-guide/pages/case-management/departments.html">Departments</a></li><li><a href="/modules/end-user-guide/pages/case-management/entitlement-templates.html">Entitlement Templates</a></li><li><a href="/modules/end-user-guide/pages/case-management/entitlements.html">Entitlements</a></li><li><a href="/modules/end-user-guide/pages/case-management/home.html">Home</a></li><li><a href="/modules/end-user-guide/pages/case-management/index.html">Case Management</a></li><li><a href="/modules/end-user-guide/pages/case-management/knowledge-base.html">Knowledge Base</a></li><li><a href="/modules/end-user-guide/pages/case-management/products.html">Products</a></li><li><a href="/modules/end-user-guide/pages/case-management/settings.html">Settings</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Crm</span><ul><li><a href="/modules/end-user-guide/pages/crm/accounts.html">Accounts</a></li><li><a href="/modules/end-user-guide/pages/crm/campaigns.html">Campaigns</a></li><li><a href="/modules/end-user-guide/pages/crm/cases.html">Cases</a></li><li><a href="/modules/end-user-guide/pages/crm/dashboards.html">Dashboards</a></li><li><a href="/modules/end-user-guide/pages/crm/events.html">Events</a></li><li><a href="/modules/end-user-guide/pages/crm/home.html">Home</a></li><li><a href="/modules/end-user-guide/pages/crm/index.html">Crm</a></li><li><a href="/modules/end-user-guide/pages/crm/leads.html">Leads</a></li><li><a href="/modules/end-user-guide/pages/crm/opportunities.html">Opportunities</a></li><li><a href="/modules/end-user-guide/pages/crm/products.html">Products</a></li><li><a href="/modules/end-user-guide/pages/crm/quotes.html">Quotes</a></li><li><a href="/modules/end-user-guide/pages/crm/settings.html">Settings</a></li><li><a href="/modules/end-user-guide/pages/crm/tasks.html">Tasks</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Data Privacy</span><ul><li><a href="/modules/end-user-guide/pages/data-privacy/data-privacy-console.html">Data Privacy Console</a></li><li><a href="/modules/end-user-guide/pages/data-privacy/data-privacy-officer.html">Data Privacy Officer</a></li><li><a href="/modules/end-user-guide/pages/data-privacy/index.html">Data Privacy</a></li></ul></li><li><a href="/modules/end-user-guide/pages/getting-started.html">Getting Started</a></li><li><a href="/modules/end-user-guide/pages/index.html">Pages</a></li><li><a href="/modules/end-user-guide/pages/interface.html">Interface</a></li><li><a href="/modules/end-user-guide/pages/records.html">Records</a></li></ul></li><li><a href="/modules/end-user-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>External</span><ul><li><a href="/modules/external/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Generated</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Access Control</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Automation</span><ul><li><a href="/modules/generated/partials/access-control/automation/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/automation/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/automation/resource.workflow.gen.html">Resource.Workflow.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Compose</span><ul><li><a href="/modules/generated/partials/access-control/compose/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.chart.gen.html">Resource.Chart.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.module-field.gen.html">Resource.Module Field.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.module.gen.html">Resource.Module.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.namespace.gen.html">Resource.Namespace.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.page-layout.gen.html">Resource.Page Layout.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.page.gen.html">Resource.Page.Gen</a></li><li><a href="/modules/generated/partials/access-control/compose/resource.record.gen.html">Resource.Record.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li><a href="/modules/generated/partials/access-control/federation/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.exposed-module.gen.html">Resource.Exposed Module.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.node.gen.html">Resource.Node.Gen</a></li><li><a href="/modules/generated/partials/access-control/federation/resource.shared-module.gen.html">Resource.Shared Module.Gen</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/generated/partials/access-control/system/component.gen.html">Component.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/index.gen.html">Index.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.apigw-route.gen.html">Resource.Apigw Route.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.application.gen.html">Resource.Application.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.auth-client.gen.html">Resource.Auth Client.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.dal-connection.gen.html">Resource.Dal Connection.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.data-privacy-request.gen.html">Resource.Data Privacy Request.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.queue.gen.html">Resource.Queue.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.report.gen.html">Resource.Report.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.role.gen.html">Resource.Role.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.template.gen.html">Resource.Template.Gen</a></li><li><a href="/modules/generated/partials/access-control/system/resource.user.gen.html">Resource.User.Gen</a></li></ul></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Benchmarks</span><ul><li><a href="/modules/generated/partials/benchmarks/bench-classic-benchmark-intro.html">Bench Classic Benchmark Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-create-footnote.html">Bench Classic Crud Operations Crud Create Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-create-intro.html">Bench Classic Crud Operations Crud Create Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-delete-footnote.html">Bench Classic Crud Operations Crud Delete Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-delete-intro.html">Bench Classic Crud Operations Crud Delete Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-lookup-footnote.html">Bench Classic Crud Operations Crud Lookup Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-lookup-intro.html">Bench Classic Crud Operations Crud Lookup Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-update-footnote.html">Bench Classic Crud Operations Crud Update Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-crud-operations-crud-update-intro.html">Bench Classic Crud Operations Crud Update Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter---sort-search-footnote.html">Bench Classic List Filter   Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter---sort-search-intro.html">Bench Classic List Filter   Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter-search-footnote.html">Bench Classic List Filter Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-filter-search-intro.html">Bench Classic List Filter Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-plain-search-footnote.html">Bench Classic List Plain Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-plain-search-intro.html">Bench Classic List Plain Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-sort-search-footnote.html">Bench Classic List Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic-list-sort-search-intro.html">Bench Classic List Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-classic.gen.html">Bench Classic.Gen</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-benchmark-intro.html">Bench Dedicated Benchmark Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-create-footnote.html">Bench Dedicated Crud Operations Crud Create Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-create-intro.html">Bench Dedicated Crud Operations Crud Create Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-delete-footnote.html">Bench Dedicated Crud Operations Crud Delete Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-delete-intro.html">Bench Dedicated Crud Operations Crud Delete Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-lookup-footnote.html">Bench Dedicated Crud Operations Crud Lookup Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-lookup-intro.html">Bench Dedicated Crud Operations Crud Lookup Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-update-footnote.html">Bench Dedicated Crud Operations Crud Update Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-crud-operations-crud-update-intro.html">Bench Dedicated Crud Operations Crud Update Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter---sort-search-footnote.html">Bench Dedicated List Filter   Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter---sort-search-intro.html">Bench Dedicated List Filter   Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter-search-footnote.html">Bench Dedicated List Filter Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-filter-search-intro.html">Bench Dedicated List Filter Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-plain-search-footnote.html">Bench Dedicated List Plain Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-plain-search-intro.html">Bench Dedicated List Plain Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-sort-search-footnote.html">Bench Dedicated List Sort Search Footnote</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated-list-sort-search-intro.html">Bench Dedicated List Sort Search Intro</a></li><li><a href="/modules/generated/partials/benchmarks/bench-dedicated.gen.html">Bench Dedicated.Gen</a></li><li><a href="/modules/generated/partials/benchmarks/variables.html">Variables</a></li></ul></li><li><a href="/modules/generated/partials/afunc.gen.html">Afunc.Gen</a></li><li><a href="/modules/generated/partials/env-options.gen.html">Env Options.Gen</a></li><li><a href="/modules/generated/partials/expr-types.gen.html">Expr Types.Gen</a></li><li><a href="/modules/generated/partials/resource-events.gen.html">Resource Events.Gen</a></li></ul></li></ul></li><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Integrator Guide</span><ul><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Accessing LowCoooode</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/system/index.html">System</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/system/sending-emails.html">Sending Emails</a></li></ul></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-attachments.html">Compose Attachments</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-records-bulk.html">Compose Records Bulk</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/examples/compose-records.html">Compose Records</a></li></ul></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/api-clients.html">Api Clients</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/index.html">Accessing LowCoooode</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/pagination.html">Pagination</a></li><li><a href="/modules/integrator-guide/pages/accessing-lowcode/ql.html">Ql</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Api Gw</span><ul><li><a href="/modules/integrator-guide/pages/api-gw/index.html">Api Gw</a></li><li><a href="/modules/integrator-guide/pages/api-gw/javascript-processing.html">Javascript Processing</a></li><li><a href="/modules/integrator-guide/pages/api-gw/profiler.html">Profiler</a></li><li><a href="/modules/integrator-guide/pages/api-gw/workflow-processing.html">Workflow Processing</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Authentication</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Authenticate External</span><ul><li><a href="/modules/integrator-guide/pages/authentication/authenticate-external/index.html">Authenticate External</a></li><li><a href="/modules/integrator-guide/pages/authentication/authenticate-external/with-lowcode.html">With LowCoooode</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>External</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Saml</span><ul><li><a href="/modules/integrator-guide/pages/authentication/external/saml/azure.html">Azure</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/saml/index.html">Saml</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/saml/okta.html">Okta</a></li></ul></li><li><a href="/modules/integrator-guide/pages/authentication/external/facebook.html">Facebook</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/github.html">Github</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/google.html">Google</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/index.html">External</a></li><li><a href="/modules/integrator-guide/pages/authentication/external/linkedin.html">Linkedin</a></li></ul></li><li><a href="/modules/integrator-guide/pages/authentication/index.html">Authentication</a></li><li><a href="/modules/integrator-guide/pages/authentication/mfa.html">Mfa</a></li><li><a href="/modules/integrator-guide/pages/authentication/personalization.html">Personalization</a></li><li><a href="/modules/integrator-guide/pages/authentication/session-duration.html">Session Duration</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Automation</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Automation Scripts</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/examples/explicit-server-script.html">Explicit Server Script</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/examples/local-setup.html">Local Setup</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Resource Constraints</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Compose</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/module.html">Module</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/namespace.html">Namespace</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/page.html">Page</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/compose/record.html">Record</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Messaging</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/channel-member.html">Channel Member</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/channel.html">Channel</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/command.html">Command</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/messaging/message.html">Message</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>System</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/application.html">Application</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/mail.html">Mail</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/role.html">Role</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/sink.html">Sink</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/system/user.html">User</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-constraints/index.html">Resource Constraints</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/references/resource-events.html">Resource Events</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Samples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Client Scripts</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/explicit-notify.html">Explicit Notify</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/implicit-prefill.html">Implicit Prefill</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/client-scripts/index.html">Client Scripts</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Scripts</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/explicit-send-email.html">Explicit Send Email</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/implicit-send-email.html">Implicit Send Email</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/implicit-value-update.html">Implicit Value Update</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/server-scripts/index.html">Server Scripts</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Triggers</span><ul><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/samples/triggers/index.html">Triggers</a></li></ul></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/corredor-helpers.html">Corredor Helpers</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/debugging.html">Debugging</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/deploying.html">Deploying</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/edit-built-in-scripts.html">Edit Built In Scripts</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/index.html">Automation Scripts</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/node-modules.html">Node Modules</a></li><li><a href="/modules/integrator-guide/pages/automation/automation-scripts/testing.html">Testing</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Workflows</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/attaching-files.html">Attaching Files</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/draft-examples.html">Draft Examples</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/dynamic-config.html">Dynamic Config</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/email-attachment.html">Email Attachment</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/execution-timeout.html">Execution Timeout</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/gw-parse-payload.html">Gw Parse Payload</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/integration-gateway-file-upload.html">Integration Gateway File Upload</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/interval.html">Interval</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/messagebus-read-write.html">Messagebus Read Write</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/notifications.html">Notifications</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/parallelism.html">Parallelism</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/record.html">Record</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/template-rendering.html">Template Rendering</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/examples/timestamp.html">Timestamp</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Scaling</span><ul><li><a href="/modules/integrator-guide/pages/automation/workflows/scaling/sub-workflows.html">Sub Workflows</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/workflows/automation-scripts.html">Automation Scripts</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/best-practices.html">Best Practices</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/email-send.html">Email Send</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/execution-lifecycle.html">Execution Lifecycle</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/func-reference.html">Func Reference</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/index.html">Workflows</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/record-selection.html">Record Selection</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/scope-in-depth.html">Scope In Depth</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/style-guide.html">Style Guide</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/testing-debugging.html">Testing Debugging</a></li><li><a href="/modules/integrator-guide/pages/automation/workflows/types.html">Types</a></li></ul></li><li><a href="/modules/integrator-guide/pages/automation/execution-flow-details.html">Execution Flow Details</a></li><li><a href="/modules/integrator-guide/pages/automation/index.html">Automation</a></li></ul></li><li class="dir expanded"><span class="dir-label"><span class="chevron"></span>Compose Configuration</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/compose-configuration/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/examples/record-filtering-nested.html">Record Filtering Nested</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Samples</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Page Blocks</span><ul><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/index.html">Page Blocks</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/metrics.html">Metrics</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/samples/page-blocks/record-lists.html">Record Lists</a></li></ul></li></ul></li><li><a href="/modules/integrator-guide/pages/compose-configuration/aggregate-modules.html">Aggregate Modules</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/connector-modules.html">Connector Modules</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/duplication-detection.html">Duplication Detection</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/etl-jobs.html">Etl Jobs</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/field-expr.html">Field Expr</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/field-types.html">Field Types</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/import-export.html">Import Export</a></li><li active><a href="/modules/integrator-guide/pages/compose-configuration/index.html">Compose Configuration</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/page-blocks.html">Page Blocks</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/page-layouts.html">Page Layouts</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/pages-rag.html">Pages Rag</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-modal.html">Record Modal</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-revisions.html">Record Revisions</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/record-storage.html">Record Storage</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/rule-chains.html">Rule Chains</a></li><li><a href="/modules/integrator-guide/pages/compose-configuration/workflows.html">Workflows</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Dal Connections</span><ul><li><a href="/modules/integrator-guide/pages/dal-connections/connection-management.html">Connection Management</a></li><li><a href="/modules/integrator-guide/pages/dal-connections/index.html">Dal Connections</a></li><li><a href="/modules/integrator-guide/pages/dal-connections/troubleshooting.html">Troubleshooting</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Data Privacy</span><ul><li><a href="/modules/integrator-guide/pages/data-privacy/sensitivity-levels.html">Sensitivity Levels</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Discovery</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/discovery/examples/index.html">Examples</a></li><li><a href="/modules/integrator-guide/pages/discovery/examples/limit-namespace.html">Limit Namespace</a></li></ul></li><li><a href="/modules/integrator-guide/pages/discovery/index.html">Discovery</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Expr</span><ul><li><a href="/modules/integrator-guide/pages/expr/datetime-formatting.html">Datetime Formatting</a></li><li><a href="/modules/integrator-guide/pages/expr/fnc-reference.html">Fnc Reference</a></li><li><a href="/modules/integrator-guide/pages/expr/index.html">Expr</a></li><li><a href="/modules/integrator-guide/pages/expr/string-formatting.html">String Formatting</a></li><li><a href="/modules/integrator-guide/pages/expr/type-reference.html">Type Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Federation</span><ul><li><a href="/modules/integrator-guide/pages/federation/index.html">Federation</a></li><li><a href="/modules/integrator-guide/pages/federation/nodes.html">Nodes</a></li><li><a href="/modules/integrator-guide/pages/federation/share-data.html">Share Data</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>I18N</span><ul><li><a href="/modules/integrator-guide/pages/i18n/index.html">I18N</a></li><li><a href="/modules/integrator-guide/pages/i18n/resource.html">Resource</a></li><li><a href="/modules/integrator-guide/pages/i18n/static.html">Static</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>LowCoooode Studio</span><ul><li><a href="/modules/integrator-guide/pages/lowcode-studio/index.html">LowCoooode Studio</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Provisioning</span><ul><li><a href="/modules/integrator-guide/pages/provisioning/index.html">Provisioning</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Reporting</span><ul><li><a href="/modules/integrator-guide/pages/reporting/expr-reference.html">Expr Reference</a></li><li><a href="/modules/integrator-guide/pages/reporting/index.html">Reporting</a></li><li><a href="/modules/integrator-guide/pages/reporting/prefilter.html">Prefilter</a></li><li><a href="/modules/integrator-guide/pages/reporting/presort.html">Presort</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Security Model</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Examples</span><ul><li><a href="/modules/integrator-guide/pages/security-model/examples/examples-contextual.html">Examples Contextual</a></li><li><a href="/modules/integrator-guide/pages/security-model/examples/index.html">Examples</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>References</span><ul><li><a href="/modules/integrator-guide/pages/security-model/references/contextual-role-parameters.html">Contextual Role Parameters</a></li><li><a href="/modules/integrator-guide/pages/security-model/references/operations.html">Operations</a></li></ul></li><li><a href="/modules/integrator-guide/pages/security-model/index.html">Security Model</a></li><li><a href="/modules/integrator-guide/pages/security-model/permissions-evaluation.html">Permissions Evaluation</a></li><li><a href="/modules/integrator-guide/pages/security-model/roles.html">Roles</a></li><li><a href="/modules/integrator-guide/pages/security-model/user-groups.html">User Groups</a></li><li><a href="/modules/integrator-guide/pages/security-model/users.html">Users</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Server Plugins</span><ul><li><a href="/modules/integrator-guide/pages/server-plugins/index.html">Server Plugins</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Templates</span><ul><li><a href="/modules/integrator-guide/pages/templates/index.html">Templates</a></li><li><a href="/modules/integrator-guide/pages/templates/variables.html">Variables</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Troubleshooting</span><ul><li><a href="/modules/integrator-guide/pages/troubleshooting/logging.html">Logging</a></li><li><a href="/modules/integrator-guide/pages/troubleshooting/stale-data.html">Stale Data</a></li></ul></li><li><a href="/modules/integrator-guide/pages/create-application.html">Create Application</a></li><li><a href="/modules/integrator-guide/pages/index.html">Pages</a></li><li><a href="/modules/integrator-guide/pages/miscellaneous.html">Miscellaneous</a></li><li><a href="/modules/integrator-guide/pages/terminology.html">Terminology</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Expr</span><ul><li><a href="/modules/integrator-guide/partials/expr/fnc-ac.html">Fnc Ac</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-array.html">Fnc Array</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-datetime.html">Fnc Datetime</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-kv.html">Fnc Kv</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-num.html">Fnc Num</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-string.html">Fnc String</a></li><li><a href="/modules/integrator-guide/partials/expr/fnc-type.html">Fnc Type</a></li><li><a href="/modules/integrator-guide/partials/expr/type-reference.html">Type Reference</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Generated</span><ul><li><a href="/modules/integrator-guide/partials/generated/resource-events.gen.html">Resource Events.Gen</a></li></ul></li><li><a href="/modules/integrator-guide/partials/api-example-note.html">Api Example Note</a></li><li><a href="/modules/integrator-guide/partials/dal-model-ident-placeholders.html">Dal Model Ident Placeholders</a></li><li><a href="/modules/integrator-guide/partials/fs-client.html">Fs Client</a></li><li><a href="/modules/integrator-guide/partials/fs-server.html">Fs Server</a></li><li><a href="/modules/integrator-guide/partials/handle-constraints.html">Handle Constraints</a></li><li><a href="/modules/integrator-guide/partials/security.html">Security</a></li><li><a href="/modules/integrator-guide/partials/system-overview.html">System Overview</a></li><li><a href="/modules/integrator-guide/partials/terminology.html">Terminology</a></li></ul></li><li><a href="/modules/integrator-guide/nav.html">Nav</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Root</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Pages</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Changelog</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>202109</span><ul><li><a href="/modules/ROOT/pages/changelog/202109/00.html">00</a></li><li><a href="/modules/ROOT/pages/changelog/202109/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202109/02.html">02</a></li><li><a href="/modules/ROOT/pages/changelog/202109/03.html">03</a></li><li><a href="/modules/ROOT/pages/changelog/202109/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202109/05.html">05</a></li><li><a href="/modules/ROOT/pages/changelog/202109/06.html">06</a></li><li><a href="/modules/ROOT/pages/changelog/202109/07.html">07</a></li><li><a href="/modules/ROOT/pages/changelog/202109/08.html">08</a></li><li><a href="/modules/ROOT/pages/changelog/202109/09.html">09</a></li><li><a href="/modules/ROOT/pages/changelog/202109/10.html">10</a></li><li><a href="/modules/ROOT/pages/changelog/202109/11.html">11</a></li><li><a href="/modules/ROOT/pages/changelog/202109/12.html">12</a></li><li><a href="/modules/ROOT/pages/changelog/202109/index.html">202109</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202203</span><ul><li><a href="/modules/ROOT/pages/changelog/202203/00.html">00</a></li><li><a href="/modules/ROOT/pages/changelog/202203/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202203/02.html">02</a></li><li><a href="/modules/ROOT/pages/changelog/202203/03.html">03</a></li><li><a href="/modules/ROOT/pages/changelog/202203/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202203/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202203/index.html">202203</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202209</span><ul><li><a href="/modules/ROOT/pages/changelog/202209/01.html">01</a></li><li><a href="/modules/ROOT/pages/changelog/202209/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/04.html">04</a></li><li><a href="/modules/ROOT/pages/changelog/202209/05.html">05</a></li><li><a href="/modules/ROOT/pages/changelog/202209/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/08.html">08</a></li><li><a href="/modules/ROOT/pages/changelog/202209/09.gen.html">09.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202209/index.html">202209</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202303</span><ul><li><a href="/modules/ROOT/pages/changelog/202303/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202303/index.html">202303</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202309</span><ul><li><a href="/modules/ROOT/pages/changelog/202309/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202309/index.html">202309</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>202409</span><ul><li><a href="/modules/ROOT/pages/changelog/202409/00.gen.html">00.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/01.gen.html">01.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/02.gen.html">02.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/03.gen.html">03.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/04.gen.html">04.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/05.gen.html">05.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/06.gen.html">06.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/07.gen.html">07.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/08.gen.html">08.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/09.gen.html">09.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/10.gen.html">10.Gen</a></li><li><a href="/modules/ROOT/pages/changelog/202409/index.html">202409</a></li></ul></li><li><a href="/modules/ROOT/pages/changelog/202103.html">202103</a></li><li><a href="/modules/ROOT/pages/changelog/index.html">Changelog</a></li></ul></li><li><a href="/modules/ROOT/pages/index.html">Pages</a></li></ul></li><li class="dir"><span class="dir-label"><span class="chevron"></span>Partials</span><ul><li class="dir"><span class="dir-label"><span class="chevron"></span>Setup</span><ul><li><a href="/modules/ROOT/partials/setup/containerized-db.html">Containerized Db</a></li></ul></li><li><a href="/modules/ROOT/partials/icons.html">Icons</a></li><li><a href="/modules/ROOT/partials/variables.html">Variables</a></li></ul></li><li><a href="/modules/ROOT/nav.html">Nav</a></li></ul></li></ul></li></ul></nav>
+<main class="content"><article class="page-card"><h1>Конфигурация Low Code</h1>
+
+<p>LowCoooode предоставляет мощную Low-Code платформу разработки, позволяющую с лёгкостью настроить ваше приложение.</p>
+<p>LowCoooode Low Code позволяет расширить LowCoooode и поддержать потребности вашего бизнеса.</p>
+
+<p>С помощью LowCoooode Low Code мы определяем логическую структуру данных, то, как данные отображаются, и то, как они должны визуализироваться.</p>
+<p>Вторая часть — это процесс <a href="/modules/integrator-guide/pages/compose-configuration/automation/index.html">автоматизации</a>, который позволяет реализовать собственную бизнес-логику и автоматизировать задачи.</p>
+
+<p>Если вы хотите узнать больше о конкретной теме, обратитесь к подразделам раздела menu:Low-Code Platform Developer Guide[Конфигурация Low Code].</p>
+
+<h2>Конфигурация приложения</h2>
+
+<p>&lt;a id=&quot;config-namespaces&quot;&gt;&lt;/a&gt;</p>
+<h3>Создание нового пространства имён</h3>
+
+<p><strong>Пространство имён</strong> — это контейнер для конфигурации и данных, специфичных для приложения, такого как CRM.</p>
+<p>Пространство имён использует <a href="#config-modules,модули">config-modules,модули</a> для определения структуры данных, <a href="#config-pages,страницы">config-pages,страницы</a> для определения того, как данные отображаются, и <a href="#config-charts,диаграммы">config-charts,диаграммы</a> для визуализации данных.</p>
+
+<div class="admonition important">
+<p>Пространство имён <em>не может</em> напрямую обращаться к данным из другого пространства имён.</p>
+<p>Если это необходимо, рассмотрите реализацию этого взаимодействия программным способом с помощью <a href="/modules/integrator-guide/pages/compose-configuration/automation/index.html">автоматизации</a>.</p>
+
+
+<p>Чтобы создать новое пространство имён, перейдите к вашему инстансу LowCoooode (например, http://latest.lowcode.org/) и нажмите на приложение Low Code.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;app-selector.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-app-selector&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;focus&quot;: {</p>
+<p>&quot;x&quot;: 366,</p>
+<p>&quot;y&quot;: 283,</p>
+<p>&quot;w&quot;: 287,</p>
+<p>&quot;h&quot;: 235</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Появится новый экран со списком всех пространств имён.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/ns-create.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-ns-create.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>.Оттуда вы можете:</p>
+<ul><li>создать новое пространство имён, нажав на кнопку btn:[Create new namespace],</li>
+<li>редактировать существующие пространства имён, нажав на значок btn:[Edit] рядом с пространством имён,</li>
+<li>управлять глобальными разрешениями, нажав на кнопку btn:[Permissions button]</li>
+</ul>
+<p>Нажмите на кнопку btn:[Create new namespace], введите требуемые параметры и нажмите на кнопку btn:[Save] или btn:[Save and close] в правом нижнем углу.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/ns-edit.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-ns-edit.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>.Доступные параметры пространства имён:</p>
+<p>[cols=&quot;2s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#ns-param-name]#<a href="#ns-param-name,Name">ns-param-name,Name</a>#</p>
+<p>|</p>
+<p>Имя пространства имён — это понятная человеку подпись, которая отображается при идентификации пространства имён.</p>
+<p>Имя должно быть коротким и описательным.</p>
+
+<p>| [#ns-param-slug]#<a href="#ns-param-slug,Short name">ns-param-slug,Short name</a>#</p>
+<p>|</p>
+<p>Короткое имя (slug) — это уникальный понятный человеку системный идентификатор пространства имён, который можно использовать вместо ID пространства имён при обращении к нему.</p>
+
+<p>.Короткое имя обычно является вариацией полного имени и должно соответствовать следующим ограничениям:</p>
+<p>1. начинаться с символа,</p>
+<p>1. содержать не более 64 символов,</p>
+<p>1. содержать только символы, цифры, _ (подчёркивание), - (дефис) или . (точка),</p>
+<p>1. заканчиваться символом или цифрой.</p>
+
+
+<p>| [#ns-param-enable]#<a href="#ns-param-enable,Enable on namespace list">ns-param-enable,Enable on namespace list</a>#</p>
+<p>|</p>
+<p>Флаг включения определяет, включено ли пространство имён и доступно ли оно.</p>
+<p>Когда флаг отключён, пространство имён по-прежнему видно, но к нему нельзя получить доступ.</p>
+
+<p>| [#ns-param-enable-app]#<a href="#ns-param-enable-app,Enable on application list">ns-param-enable-app,Enable on application list</a>#</p>
+<p>|</p>
+<p>Флаг включённого приложения определяет, следует ли немедленно рассматривать пространство имён как приложение и показывать его в селекторе приложений.</p>
+
+<p>| [#ns-param-logo]#<a href="#ns-param-logo,Logo">ns-param-logo,Logo</a>#</p>
+<p>|</p>
+<p>Поле ввода логотипа пространства имён позволяет загрузить собственный логотип для конкретного пространства имён.</p>
+<p>Логотип по умолчанию — тот, который определён в теме.</p>
+
+<p>| [#ns-param-icon]#<a href="#ns-param-icon,Icon">ns-param-icon,Icon</a>#</p>
+<p>|</p>
+<p>Поле ввода значка пространства имён позволяет загрузить собственный значок для использования вместе с пространством имён.</p>
+
+<p>| [#ns-param-subtitle]#<a href="#ns-param-subtitle,Subtitle">ns-param-subtitle,Subtitle</a>#</p>
+<p>|</p>
+<p>Подзаголовок — это подзаголовок пространства имён</p>
+
+<p>| [#ns-param-description]#<a href="#ns-param-description,Description">ns-param-description,Description</a>#</p>
+<p>|</p>
+<p>Описание позволяет предоставить более подробное описание пространства имён: для чего оно предназначено и какие данные содержит.</p>
+
+<p>|===</p>
+
+<p>После того как вы создали пространство имён, вы можете получить к нему доступ, нажав на кнопку btn:[Visit namespace button].</p>
+<p>На этом этапе ваше пространство имён пустое и не содержит ни модулей, ни диаграмм, ни страниц.</p>
+
+<p><img src="/compose-configuration/ns-access.png" alt="width=49%"></p>
+<p><img src="/compose-configuration/ns-empty.png" alt="width=49%"></p>
+
+<p>&lt;a id=&quot;config-modules&quot;&gt;&lt;/a&gt;</p>
+<h3>Создание нового модуля</h3>
+
+<p><strong>Модуль</strong> определяет форму записи и предоставляет контейнер для записей, таких как контрагент или контакт.</p>
+<p>Модуль использует ряд <a href="#module-field,полей модуля">module-field,полей модуля</a> для определения структуры записей и <a href="#config-record-page,страницу записи">config-record-page,страницу записи</a> для определения того, как запись представляется пользователю.</p>
+
+<p>При настройке нового пространства имён вам предоставляется экран онбординга, с которого вы можете нажать на кнопку btn:[Create Module], чтобы создать свой первый модуль.</p>
+
+<p>Если вы хотите добавить дополнительные модули или настраиваете уже существующее пространство имён, перейдите в меню menu:Admin panel[Modules] и нажмите на кнопку btn:[New Module].</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/module-create.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-module-create.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>.С экрана редактора модуля вы можете:</p>
+<ul><li>редактировать метаданные модуля,</li>
+<li>редактировать <a href="#module-fields,поля модуля">module-fields,поля модуля</a> для данного модуля,</li>
+<li>редактировать <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/record-storage.html">параметры подключения DAL</a> и настройки конфиденциальности для данного модуля,</li>
+<li>настраивать <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/duplication-detection.html">обнаружение дубликатов</a> для данного модуля,</li>
+<li>настраивать <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/record-revisions.html">версии записей</a> для данного модуля,</li>
+<li>управлять разрешениями для данного модуля, нажав на кнопку btn:[Permissions],</li>
+<li>управлять разрешениями полей модуля для данного модуля, нажав на кнопку btn:[Field permissions].</li>
+</ul>
+<p>.Доступные параметры модуля:</p>
+<p>[cols=&quot;2s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#mod-param-name]#<a href="#mod-param-name,Name">mod-param-name,Name</a>#</p>
+<p>|</p>
+<p>Имя модуля — это понятная пользователю подпись, которая отображается при идентификации модуля.</p>
+<p>Имя должно быть коротким и описательным.</p>
+
+<p>| [#mod-param-handle]#<a href="#mod-param-handle,Handle">mod-param-handle,Handle</a>#</p>
+<p>|</p>
+<p>Короткое имя (handle) — это уникальный понятный пользователю <strong>системный идентификатор</strong>, который можно использовать вместо ID модуля при обращении к модулю.</p>
+
+<p>.Handle обычно является вариацией полного имени и поэтому должен соответствовать следующим ограничениям:</p>
+<p>1. начинаться с символа,</p>
+<p>1. содержать не более 64 символов,</p>
+<p>1. содержать только символы, цифры, _ (подчёркивание), - (дефис) или . (точка),</p>
+<p>1. заканчиваться символом или цифрой.</p>
+
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;generate-synthetic-data&quot;&gt;&lt;/a&gt;</p>
+<h3>Генерация синтетических данных для модуля</h3>
+
+<p>LowCoooode предоставляет инструмент для генерации синтетических данных для модуля.</p>
+<p>Вы можете использовать его для генерации большого объёма данных для модуля, чтобы протестировать производительность приложения или продемонстрировать реализацию.</p>
+
+<p>В настоящее время инструмент доступен только в интерфейсе командной строки (CLI) и поддерживает генерацию синтетических данных для записей Low Code (<code>compose records synthetic</code>) и пользователей (<code>users synthetic</code>).</p>
+
+<p>Сгенерированные записи помечаются флагом <code>synthetic:true</code> в поле meta записи, а у пользователей в начале handle добавляется префикс <code>synthetic_</code> и домен электронной почты <code>synthetic.tld</code>.</p>
+
+<h4>Использование</h4>
+
+<p>.Показать справку для генератора синтетических записей Low Code:</p>
+<pre><code>
+</code></pre>
+<p>lowcode-server compose records synthetic --help</p>
+
+<p>.Сгенерировать 10 лидов в пространстве имён crm:</p>
+<pre><code>
+</code></pre>
+<p>lowcode-server compose records synthetic generate --namespace crm --module lead --total 10</p>
+
+<p>.Удалить все синтетические записи в модуле leads в пространстве имён crm:</p>
+<pre><code>
+</code></pre>
+<p>lowcode-server compose records synthetic rm --namespace crm --module lead</p>
+
+<p>&lt;a id=&quot;config-record-page&quot;&gt;&lt;/a&gt;</p>
+<h3>Создание страниц записей</h3>
+
+<p><strong>Страница записи</strong> определяет, как данные представляются пользователю при просмотре, создании и редактировании записей этого модуля.</p>
+<p>Страница записи состоит из серии блоков страницы, которые определяются с помощью <a href="#page-builder,конструктора страниц">page-builder,конструктора страниц</a>.</p>
+
+<div class="admonition important">
+<p>Если ваш модуль не определяет страницу записи, вы не сможете создавать или обновлять его записи через пользовательский интерфейс.</p>
+
+<p>Вы по-прежнему можете просматривать его записи, создавать записи с помощью встроенных списков записей, API или <a href="/modules/integrator-guide/pages/compose-configuration/automation/index.html">автоматизации</a>.</p>
+
+
+<p>Страница записи привязана к указанному модулю и к записи, на которую она указывает.</p>
+<p>Это позволяет настраивать блоки страницы, чтобы они реагировали на текущую просматриваемую запись для динамической фильтрации ресурсов.</p>
+
+<div class="admonition tip">
+<p>Вы можете использовать <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/page-layouts.html">макеты страниц</a> для ещё большей гибкости в том, как пользователи взаимодействуют с данными.</p>
+
+
+<p>Страницу записи можно создать непосредственно с экрана редактирования модуля, нажав на кнопку btn:[Create record page].</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/create-record-page-1.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;record<em>page</em>create<em>module</em>edit&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 1458,</p>
+<p>&quot;y&quot;: 95,</p>
+<p>&quot;w&quot;: 193,</p>
+<p>&quot;h&quot;: 43</p>
+<p>}]</p>
+<p>}</p>
+
+<p>В качестве альтернативы вы можете создать недостающие страницы записей из списка модулей, нажав на кнопку btn:[Create record page] рядом с модулем.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/create-record-page-2.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;record<em>page</em>create<em>module</em>list&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 1432,</p>
+<p>&quot;y&quot;: 259,</p>
+<p>&quot;w&quot;: 144,</p>
+<p>&quot;h&quot;: 31</p>
+<p>}]</p>
+<p>}</p>
+
+<p>&lt;a id=&quot;config-charts&quot;&gt;&lt;/a&gt;</p>
+<h3>Создание диаграмм</h3>
+
+<p><strong>Диаграмма</strong> определяет, как визуализируются записи конкретного модуля.</p>
+<p>Диаграмма привязана к вашему модулю и позволяет агрегировать и преобразовывать данные, которые затем визуализируются на диаграмме.</p>
+
+<div class="admonition note">
+<p>Одна диаграмма может отображать только записи одного модуля.</p>
+
+
+<p>Если вы настраиваете новое пространство имён, вам предоставляется экран онбординга, с которого вы можете нажать на кнопку btn:[Create Chart], чтобы создать свою первую диаграмму.</p>
+
+<p>Если вы хотите добавить дополнительные диаграммы или настраиваете уже настроенное пространство имён, перейдите в меню menu:Admin panel[Charts], затем нажмите на кнопку btn:[New Chart].</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/chart-create.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-chart-create.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>.LowCoooode определяет три категории диаграмм:</p>
+<ul><li><a href="#chart-generic,Обычные диаграммы">chart-generic,Обычные диаграммы</a>, которые включают стандартные линейные, столбчатые, круговые и кольцевые диаграммы,</li>
+<li><a href="#chart-funnel,воронкообразные диаграммы">chart-funnel,воронкообразные диаграммы</a>, которые определяют диаграмму-воронку,</li>
+<li><a href="#chart-gauge,шкальные диаграммы">chart-gauge,шкальные диаграммы</a>, которые определяют шкальную диаграмму.</li>
+</ul>
+<p>Обратитесь к подразделам, посвящённым конкретным диаграммам, для получения более подробной информации</p>
+
+<p>.С экрана редактора диаграммы вы можете:</p>
+<ul><li>редактировать метаданные диаграммы,</li>
+<li>редактировать конфигурацию отчёта диаграммы,</li>
+<li>редактировать визуальное представление диаграммы.</li>
+</ul>
+<p>&lt;a id=&quot;config-list-pages&quot;&gt;&lt;/a&gt;</p>
+<h3>Создание списковых страниц</h3>
+
+<p><strong>Списоковая страница</strong> определяет, как приложение представляется пользователю при взаимодействии с ним.</p>
+<p>Списоковая страница состоит из серии блоков страницы, которые определяются с помощью <a href="#page-builder,конструктора страниц">page-builder,конструктора страниц</a>.</p>
+
+<p>В отличие от страниц записей, списковые страницы шире и привязаны только к тому пространству имён, в котором они находятся.</p>
+<p>Они являются универсальными и используются для предоставления доступа к различным страницам записей через списки записей, панели мониторинга и другие макеты.</p>
+
+<p>При настройке нового пространства имён вам предоставляется экран онбординга.</p>
+<p>Оттуда вы нажимаете на кнопку btn:[Build Page], чтобы создать свою первую страницу.</p>
+
+<div class="admonition tip">
+<p>Вы можете использовать <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/page-layouts.html">макеты страниц</a> для ещё большей гибкости в том, как пользователи взаимодействуют с данными.</p>
+
+
+<p>Если вы хотите добавить дополнительные страницы или настраиваете уже настроенное пространство имён, перейдите в меню menu:Admin panel[Pages] и нажмите на кнопку btn:[New Page].</p>
+<p>Оттуда вы можете нажать на кнопку btn:[Page builder], чтобы войти в <a href="#page-builder,конструктор страниц">page-builder,конструктор страниц</a></p>
+
+<p>.Доступные параметры страницы:</p>
+<p>[cols=&quot;2s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#pg-list-param-title]#<a href="#pg-list-param-title,Page title">pg-list-param-title,Page title</a>#</p>
+<p>|</p>
+<p>Заголовок страницы — это подпись, которая отображается при просмотре страницы и при отображении навигации по страницам.</p>
+<p>Заголовок страницы должен быть коротким и описательным.</p>
+
+<p>| [#pg-list-param-handle]#<a href="#pg-list-param-handle,Handle">pg-list-param-handle,Handle</a>#</p>
+<p>|</p>
+<p>Короткое имя (handle) — это уникальный понятный пользователю системный идентификатор модуля.</p>
+<p>Его можно использовать вместо ID страницы при обращении к странице.</p>
+
+<p>.Handle обычно является вариацией заголовка и поэтому должен соответствовать следующим ограничениям:</p>
+<p>1. начинаться с символа,</p>
+<p>1. содержать не более 64 символов,</p>
+<p>1. содержать только символы, цифры, _ (подчёркивание), - (дефис) или . (точка),</p>
+<p>1. заканчиваться символом или цифрой.</p>
+
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;config-navigation&quot;&gt;&lt;/a&gt;</p>
+<h3>Структурирование навигации</h3>
+
+<p>Навигация по страницам вашего приложения создаётся на основе ваших списковых страниц и их положения в <strong>дереве страниц</strong>.</p>
+<p>Перейдите в меню menu:Admin panel[Pages], чтобы увидеть ваши текущие страницы и то, как они структурированы.</p>
+
+<p>Чтобы <strong>изменить порядок страниц</strong>, перетащите страницу на нужную позицию.</p>
+
+<p><img src="/compose-configuration/page-tree-base.png" alt="width=49%"></p>
+<p><img src="/compose-configuration/page-tree-reorder.png" alt="width=49%"></p>
+<p><img src="/compose-configuration/page-tree-reorder-view.png" alt=""></p>
+
+<p>Чтобы <strong>создать выпадающее меню</strong> (подстраницу или вложенную страницу), перетащите страницу в другую страницу.</p>
+
+<p><img src="/compose-configuration/page-tree-base.png" alt="width=49%"></p>
+<p><img src="/compose-configuration/page-tree-nest.png" alt="width=49%"></p>
+<p><img src="/compose-configuration/page-tree-nest-view.png" alt=""></p>
+
+<p>Чтобы подстраницы всегда были развёрнуты, включите флажок в подразделе <code>Other options</code>.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit-module-cases.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 400,</p>
+<p>&quot;y&quot;: 250,</p>
+<p>&quot;w&quot;: 1400,</p>
+<p>&quot;h&quot;: 560</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 1136,</p>
+<p>&quot;y&quot;: 464,</p>
+<p>&quot;w&quot;: 266,</p>
+<p>&quot;h&quot;: 16</p>
+<p>}]</p>
+<p>}</p>
+
+<p>После включения этой опции подстраницы будут развёрнуты в публичном представлении LowCoooode.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/public-page-case-expanded-sub-pages.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 315,</p>
+<p>&quot;h&quot;: 475</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;x&quot;: 35,</p>
+<p>&quot;y&quot;: 330,</p>
+<p>&quot;w&quot;: 83,</p>
+<p>&quot;h&quot;: 5</p>
+<p>}]</p>
+<p>}</p>
+
+<p>&lt;a id=&quot;module-field&quot;&gt;&lt;/a&gt;</p>
+<h2>Поля модуля</h2>
+
+<p><strong>Поле модуля</strong> определяет форму записей модуля (какие параметры мы будем хранить), тип данных конкретных параметров, а также дополнительные настройки, управляющие поведением поля.</p>
+<p>Каждый модуль может иметь несколько полей модуля.</p>
+
+<p>Чтобы изменить поля модуля, перейдите в меню menu:Admin panel[Modules] и нажмите на модуль, который хотите изменить.</p>
+<p>Поля модуля перечислены в разделе &quot;manage module fields&quot; ниже метаданных модуля.</p>
+
+<p>.Подробный разбор полей модуля:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#module-field-name]#<a href="#module-field-name,Name">module-field-name,Name</a>#</p>
+<p>|</p>
+<p>Имя поля определяет, как значение хранится внутри системы и какой ключ используется при доступе к значению из автоматизации.</p>
+
+<div class="admonition caution">
+<p>После того как модуль заполнен хотя бы одной записью, имя не может быть изменено.</p>
+
+
+<p>Имя поля должно быть коротким и описательным.</p>
+<p>Существует <strong>ограничение в 64 символа</strong>.</p>
+
+<p>.Имя поля должно соответствовать следующим ограничениям:</p>
+<p>1. начинаться с символа,</p>
+<p>1. содержать не более 64 символов,</p>
+<p>1. содержать только символы, цифры, _ (подчёркивание), - (дефис) или . (точка),</p>
+<p>1. заканчиваться символом или цифрой.</p>
+
+
+<p>| [#module-field-title]#<a href="#module-field-title,Title">module-field-title,Title</a>#</p>
+<p>|</p>
+<p>Заголовок поля определяет, какая подпись используется при представлении поля и его значения пользователю.</p>
+
+<p>Имя поля должно быть коротким, описательным и сформированным по образцу заголовка поля.</p>
+<p>Если вы опустите заголовок, вместо него используется <a href="#module-field-name,имя">module-field-name,имя</a>.</p>
+
+<p>| [#module-field-type]#<a href="#module-field-type,Type">module-field-type,Type</a>#</p>
+<p>|</p>
+<p>Тип поля определяет, какой тип данных хранит поле.</p>
+<p>Например, если мы хотим хранить адреса электронной почты наших пользователей, тип поля будет <code>Email</code>.</p>
+
+<p>Обратитесь к разделу <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/field-types.html">Field Types</a> для получения более подробной информации о типах полей.</p>
+
+<p>| [#module-field-settings-base]#<a href="#module-field-settings-base,Base field settings">module-field-settings-base,Base field settings</a>#</p>
+<p>|</p>
+<p>Базовые настройки поля управляют общим поведением поля модуля.</p>
+<p>Базовые настройки поля доступны непосредственно в колонке &quot;Attributes&quot; списка полей модуля.</p>
+
+<div class="admonition important">
+<p>При экспорте мультизначных полей в формат CSV экспортируется только <em>первое значение</em>.</p>
+
+
+<p>| [#module-field-settings-ts]#<a href="#module-field-settings-ts,Type specific field settings">module-field-settings-ts,Type specific field settings</a>#</p>
+<p>|</p>
+<p>Специфические для типа настройки поля управляют поведением поля модуля на основе <a href="#module-field-type,типа поля">module-field-type,типа поля</a>.</p>
+
+<p>Чтобы получить доступ к специфическим для типа настройкам, нажмите на кнопку btn:[settings icon] рядом с типом поля и перейдите на вторую вкладку (ту, которая имеет то же имя, что и тип поля).</p>
+
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/field-types.html">справочнику типов полей модуля</a> за подробностями.</p>
+
+<p>| [#module-field-expr]#<a href="#module-field-expr,Field expressions">module-field-expr,Field expressions</a>#</p>
+<p>|</p>
+<p>Выражения полей позволяют определить формульное (вычисляемое) поле.</p>
+<p>Когда поле определяет выражение, значение обновляется системой при изменении результата выражения.</p>
+
+<div class="admonition caution">
+<p>Значение формульного поля не может быть изменено вручную.</p>
+
+
+<p>Нажмите на кнопку btn:[settings icon] рядом с типом поля и перейдите на вкладку &quot;General&quot;.</p>
+<p>Установите флажок &quot;field value expression&quot; и вставьте формулу в новое поле ввода.</p>
+
+<p>Обратитесь к разделу <a href="#field-expressions,выражения полей">field-expressions,выражения полей</a> за более подробной информацией.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/field-value-expr.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-field-value-expr.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>| [#module-field-validation]#<a href="#module-field-validation,Field validation">module-field-validation,Field validation</a>#</p>
+<p>|</p>
+<p>Санатизаторы значений позволяют реализовать собственную санитизацию значений (преобразование значений) перед сохранением значения.</p>
+<p>Валидаторы значений позволяют реализовать собственную проверку значений перед их сохранением.</p>
+
+<p>Нажмите на кнопку btn:[settings icon] рядом с типом поля и перейдите на вкладку &quot;Validation&quot;.</p>
+
+<div class="admonition important">
+<ul><li>Пользовательские санатизаторы выполняются <em>до</em> встроенных санатизаторов.</li>
+<li>Встроенные санатизаторы <em>не могут быть отключены</em>.</li>
+</ul>
+
+<p>Обратитесь к разделу <a href="#field-expressions,выражения полей">field-expressions,выражения полей</a> за более подробной информацией.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/field-validation.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-field-validation.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>|===</p>
+
+<h2>Конфигурация диаграмм</h2>
+
+<p>&lt;a id=&quot;chart-generic&quot;&gt;&lt;/a&gt;</p>
+<h3>Конфигурация обычных диаграмм</h3>
+
+<p>.Обычные диаграммы включают:</p>
+<ul><li>столбчатые диаграммы</li>
+<li>линейные диаграммы</li>
+<li>круговые диаграммы</li>
+<li>кольцевые диаграммы</li>
+</ul>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#chart-config-generic-module]#<a href="#chart-config-generic-module,Module">chart-config-generic-module,Module</a>#</p>
+<p>|</p>
+<p>Модуль определяет источник данных (какие записи использовать) для диаграммы.</p>
+<p>Диаграмма может отображать только записи того же пространства имён, в котором была создана диаграмма.</p>
+
+<p>| [#chart-config-generic-filter]#<a href="#chart-config-generic-filter,Filter">chart-config-generic-filter,Filter</a>#</p>
+<p>|</p>
+<p>Фильтр позволяет определить, какие записи вы хотите показать на диаграмме.</p>
+<p>Например, вы хотите агрегировать лиды, созданные за последний месяц.</p>
+
+<p>Выпадающее меню предоставляет вам выбор наиболее распространённых фильтров.</p>
+<p>Нажмите на флажок &quot;customize filter checkbox&quot;, если хотите изменить выбранный фильтр или написать свой собственный.</p>
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/accessing-lowcode/ql.html">справочнику QL</a> за подробностями об определении фильтров.</p>
+
+<p>| [#chart-config-generic-yxs]#<a href="#chart-config-generic-yxs,Y-axis">chart-config-generic-yxs,Y-axis</a>#</p>
+<p>|</p>
+<p>Раздел оси Y позволяет настроить положение оси (слева или справа), подпись, а также минимальные и максимальные значения.</p>
+
+<p>| [#chart-config-generic-dimension]#<a href="#chart-config-generic-dimension,Dimensions">chart-config-generic-dimension,Dimensions</a>#</p>
+<p>|</p>
+<p>Раздел измерений позволяет указать, какое поле должно использоваться для построения измерения; оси X.</p>
+
+<div class="admonition note">
+<p>Текущая реализация допускает только одно измерение на диаграмму.</p>
+
+
+<p>.В качестве полей измерений можно использовать только простые однозначные поля:</p>
+<ul><li><code>DateTime</code></li>
+<li><code>Select</code></li>
+<li><code>Number</code></li>
+<li><code>Bool</code></li>
+<li><code>String</code> с отключённым редактором форматированного текста.</li>
+</ul>
+<p>Поля типа <code>DateTime</code> также позволяют определить функцию группировки.</p>
+
+<p>| [#chart-config-generic-metric]#<a href="#chart-config-generic-metric,Metrics">chart-config-generic-metric,Metrics</a>#</p>
+<p>|</p>
+<p>Раздел метрик позволяет указать, какое поле должно использоваться для определения значения каждого измерения и как оно должно быть отображено.</p>
+
+<p>В качестве полей измерений можно использовать только числовые поля.</p>
+<p>Специальное поле <code>count</code> возвращает количество записей, соответствующих параметрам конфигурации.</p>
+
+<hr>
+<p>Здесь настраивается функция пост-обработки; она позволяет преобразовывать значения, сгенерированные отчётной системой.</p>
+<p>Они записываются в виде простых JavaScript-выражений, которые возвращают одно число на основе двух переменных.</p>
+
+<ul><li><code>m</code>: значение предыдущей записи измерения (для первой записи значение равно <code>undefined</code>)</li>
+<li><code>n</code>: значение текущей записи измерения</li>
+</ul>
+<p>.Пример, создающий агрегированную диаграмму:</p>
+<pre><code>
+</code></pre>
+<p>m ? m + n : n</p>
+<hr>
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;chart-funnel&quot;&gt;&lt;/a&gt;</p>
+<h3>Конфигурация диаграммы-воронки</h3>
+
+<p>Диаграмма-воронка строится из серии отчётов, где каждый отчёт может определять своё измерение и метрику.</p>
+<p>Это позволяет объединять отчёты из разных модулей, что позволяет визуализировать данные между несколькими модулями.</p>
+
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#chart-config-funnel-module]#<a href="#chart-config-funnel-module,Module">chart-config-funnel-module,Module</a>#</p>
+<p>|</p>
+<p>Модуль определяет источник данных (какие записи использовать) для диаграммы.</p>
+<p>Диаграмма может отображать только записи того же пространства имён, в котором была создана диаграмма.</p>
+
+<p>| [#chart-config-funnel-filter]#<a href="#chart-config-funnel-filter,Filter">chart-config-funnel-filter,Filter</a>#</p>
+<p>|</p>
+<p>Фильтр позволяет определить, какие записи вы хотите показать на диаграмме.</p>
+<p>Например, вы хотите агрегировать лиды, созданные за последний месяц.</p>
+
+<p>Выпадающее меню предоставляет вам выбор наиболее распространённых фильтров.</p>
+<p>Нажмите на флажок &quot;customize filter checkbox&quot;, если хотите изменить выбранный фильтр или написать свой собственный.</p>
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/accessing-lowcode/ql.html">справочнику QL</a> за подробностями об определении фильтров.</p>
+
+<p>| [#chart-config-funnel-dimension]#<a href="#chart-config-funnel-dimension,Dimensions">chart-config-funnel-dimension,Dimensions</a>#</p>
+<p>|</p>
+<p>Раздел измерений позволяет указать, какое поле должно использоваться для построения измерения.</p>
+
+<p>В качестве поля измерения могут использоваться только поля типа <code>Select</code>.</p>
+<p>После выбора поля вам будут представлены все параметры поля.</p>
+<p>Выберите, какие значения вы хотите показать и в каком порядке.</p>
+
+<p>| [#chart-config-funnel-metric]#<a href="#chart-config-funnel-metric,Metrics">chart-config-funnel-metric,Metrics</a>#</p>
+<p>|</p>
+<p>Раздел метрик позволяет указать, какое поле должно использоваться для определения значения каждого измерения.</p>
+
+<p>В качестве полей измерений можно использовать только числовые поля.</p>
+<p>Поле <code>count</code> возвращает количество записей, соответствующих параметрам конфигурации.</p>
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;chart-gauge&quot;&gt;&lt;/a&gt;</p>
+<h3>Конфигурация шкальной диаграммы</h3>
+
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#chart-config-gauge-module]#<a href="#chart-config-gauge-module,Module">chart-config-gauge-module,Module</a>#</p>
+<p>|</p>
+<p>Модуль определяет источник данных (какие записи использовать) для диаграммы.</p>
+<p>Диаграмма может отображать только записи того же пространства имён, в котором была создана диаграмма.</p>
+
+<p>| [#chart-config-gauge-filter]#<a href="#chart-config-gauge-filter,Filter">chart-config-gauge-filter,Filter</a>#</p>
+<p>|</p>
+<p>Фильтр позволяет определить, какие записи вы хотите показать на диаграмме.</p>
+<p>Например, вы хотите агрегировать лиды, созданные за последний месяц.</p>
+
+<p>Выпадающее меню предоставляет вам выбор наиболее распространённых фильтров.</p>
+<p>Нажмите на флажок &quot;customize filter checkbox&quot;, если хотите изменить выбранный фильтр или написать свой собственный.</p>
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/accessing-lowcode/ql.html">справочнику QL</a> за подробностями об определении фильтров.</p>
+
+<p>| [#chart-config-gauge-dimension]#<a href="#chart-config-gauge-dimension,Dimensions">chart-config-gauge-dimension,Dimensions</a>#</p>
+<p>|</p>
+<p>Раздел измерений позволяет указать, какое поле должно быть представлено на шкале.</p>
+<p>В качестве поля измерения могут использоваться только поля типа <code>Select</code>.</p>
+
+<p>Каждое измерение имеет серию шагов, которые можно добавить, нажав на кнопку btn:[+ Add].</p>
+<p>Каждый шаг определяет подпись и максимальное значение для шага.</p>
+<p>Цвета определяются на основе заданной цветовой схемы.</p>
+
+<p>| [#chart-config-gauge-metric]#<a href="#chart-config-gauge-metric,Metrics">chart-config-gauge-metric,Metrics</a>#</p>
+<p>|</p>
+<p>Раздел метрик позволяет указать, как вычисляется значение шкалы.</p>
+
+<p>В качестве полей измерений можно использовать только числовые поля.</p>
+<p>Поле <code>count</code> возвращает количество записей, соответствующих параметрам конфигурации.</p>
+
+<hr>
+<p>Здесь настраивается специальная функция пост-обработки; она позволяет преобразовывать значения, сгенерированные отчётной системой.</p>
+<p>Они записываются в виде простых JavaScript-выражений, которые возвращают одно число на основе двух переменных.</p>
+
+<ul><li><code>m</code>: значение предыдущей записи измерения (для первой записи значение равно <code>undefined</code>)</li>
+<li><code>n</code>: значение текущей записи измерения</li>
+</ul>
+<p>.Пример диаграммы, которая преобразует цену в тысячи:</p>
+<pre><code>
+</code></pre>
+<p>n / 1000</p>
+<hr>
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;page-builder&quot;&gt;&lt;/a&gt;</p>
+<h2>Конструктор страниц</h2>
+
+<div class="admonition important">
+<p>Если все блоки страницы находятся на одной оси Y (в одном ряду), страница растянет блоки, чтобы заполнить всю страницу.</p>
+<p>Это полезно при создании страниц записей или списковых страниц с одним блоком страницы, который должен занимать всю страницу.</p>
+
+<p>image:compose-configuration/page-resize-config.png[width=&quot;49%&quot;]</p>
+<p>image:compose-configuration/page-resize-view.png[width=&quot;49%&quot;]</p>
+
+
+
+<p>Конструктор страниц используется для определения структуры страниц с помощью <strong>блоков страницы</strong> и интерфейса перетаскивания.</p>
+<p>Каждая страница имеет сетку из 12 колонок и не ограничена по вертикали.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-empty.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-empty.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Нажмите на кнопку btn:[+ Add block], чтобы открыть выборщик блоков страницы, где вы можете настроить и добавить новый блок страницы.</p>
+<p>Полный справочник блоков страницы доступен <a href="/modules/integrator-guide/pages/compose-configuration/compose-configuration/page-blocks.html">здесь</a>.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-picker.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-picker.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Когда вы настраиваете и сохраняете блок страницы, он добавляется на страницу.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-base.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-base.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 321,</p>
+<p>&quot;y&quot;: 2,</p>
+<p>&quot;w&quot;: 1598,</p>
+<p>&quot;h&quot;: 1004</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Чтобы переместить блок страницы, просто перетащите его на нужную позицию.</p>
+
+<p>Блок страницы может быть размещён в любом месте оси X, но его ось Y должна соединяться с другим блоком страницы или с верхом страницы.</p>
+<p>Если позиция недопустима или блок перекрывается с другим блоком страницы, конструктор страниц может автоматически скорректировать соседние блоки страницы, чтобы они соответствовали ограничениям.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-base.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-base-2.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 321,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 1598,</p>
+<p>&quot;h&quot;: 1004</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-repos.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-repos.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 321,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 1598,</p>
+<p>&quot;h&quot;: 1004</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Чтобы изменить размер блока страницы, просто возьмитесь за стрелку в правом нижнем углу и измените размер по своему усмотрению.</p>
+<p>Блок страницы не может превышать максимальную ширину в 12 колонок.</p>
+<p>Высота не ограничена.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-base.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-base-3.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 321,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 1598,</p>
+<p>&quot;h&quot;: 1004</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-block-resize.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-block-resize.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 321,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 1598,</p>
+<p>&quot;h&quot;: 1005</p>
+<p>},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<p>Разместив несколько дополнительных блоков и изменив их макет, вы можете создавать интересные домашние страницы и панели мониторинга, такие как в CRM.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-builder-example.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration-page-builder-example.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: []</p>
+<p>}</p>
+
+<h2>Дублирование блоков страницы</h2>
+
+<p>Блоки страницы можно дублировать, что позволяет с лёгкостью переиспользовать блок страницы.</p>
+<p>Это избавляет вас от необходимости заново создавать блок страницы каждый раз, когда вам нужно его переиспользовать.</p>
+
+<h3>Копирование блока страницы</h3>
+
+<p>Отличный пример использования копирования блока страницы — когда вы хотите использовать его на другой странице в том же пространстве имён или даже в другом пространстве имён!</p>
+
+<p>Для копирования достаточно перейти на страницу, содержащую нужный блок страницы, нажать на кнопку, выделенную ниже, и блок страницы будет скопирован в ваш буфер обмена.</p>
+<p>На изображении ниже заголовки страниц выделены, чтобы показать, что это разные страницы.</p>
+
+<p>.Копирование блока страницы</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-copy.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 339,</p>
+<p>&quot;y&quot;: 21,</p>
+<p>&quot;w&quot;: 276,</p>
+<p>&quot;h&quot;: 29,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}, {</p>
+<p>&quot;x&quot;: 433,</p>
+<p>&quot;y&quot;: 319,</p>
+<p>&quot;w&quot;: 16,</p>
+<p>&quot;h&quot;: 18,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Затем вы можете перейти на любую другую страницу, чтобы переиспользовать этот блок страницы сколько угодно раз, вставив его с помощью kbd:[Ctrl+V], как и любое другое содержимое из буфера обмена.</p>
+
+<p>.Вставка блока страницы</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-paste.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [</p>
+<p>{</p>
+<p>&quot;x&quot;: 340,</p>
+<p>&quot;y&quot;: 21,</p>
+<p>&quot;w&quot;: 274,</p>
+<p>&quot;h&quot;: 29,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}</p>
+<p>]</p>
+<p>}</p>
+
+<h3>Клонирование блока страницы</h3>
+
+<p>Клонирование блока страницы похоже на копирование, но вместо копирования блока страницы в буфер обмена он клонируется на той же странице.</p>
+<p>Например, если по какой-то причине вы хотите продублировать блок страницы на странице, вы можете сделать это на панели инструментов блока страницы, нажав на кнопку клонирования.</p>
+
+<p>Ниже показана страница с одним блоком, и мы хотим его клонировать.</p>
+<p>Всё, что нам нужно сделать, — нажать на кнопку клонирования, выделенную ниже.</p>
+
+<p>.Клонирование блока страницы</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-dup.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [</p>
+<p>{</p>
+<p>&quot;x&quot;: 340,</p>
+<p>&quot;y&quot;: 22,</p>
+<p>&quot;w&quot;: 275,</p>
+<p>&quot;h&quot;: 28,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>},</p>
+
+<p>{</p>
+<p>&quot;x&quot;: 392,</p>
+<p>&quot;y&quot;: 320,</p>
+<p>&quot;w&quot;: 16,</p>
+<p>&quot;h&quot;: 17,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}</p>
+<p>]</p>
+<p>}</p>
+
+<p>После клонирования блока вот как теперь выглядит страница с клонированным блоком.</p>
+
+<p>.Страница с клонированным блоком страницы</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-clone.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [</p>
+<p>{</p>
+<p>&quot;x&quot;: 340,</p>
+<p>&quot;y&quot;: 22,</p>
+<p>&quot;w&quot;: 275,</p>
+<p>&quot;h&quot;: 28,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>},</p>
+<p>{</p>
+<p>&quot;x&quot;: 328,</p>
+<p>&quot;y&quot;: 358,</p>
+<p>&quot;w&quot;: 657,</p>
+<p>&quot;h&quot;: 144,</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}</p>
+<p>]</p>
+<p>}</p>
+
+<p>&lt;a id=&quot;copying-list-pages&quot;&gt;&lt;/a&gt;</p>
+<h2>Копирование списковых страниц</h2>
+
+<p>Опция сохранения списковой страницы как копии позволяет нам создать новую страницу, содержащую те же блоки страницы, что и другая списоковая страница.</p>
+<p>Это очень удобно, потому что вместо повторного добавления тех же блоков страницы с другой страницы их можно скопировать простым нажатием кнопки.</p>
+
+<div class="admonition important">
+<p>Копировать можно только списковые страницы. Страницы записей не могут быть сохранены как копии.</p>
+
+
+<p>Чтобы скопировать содержимое другой списковой страницы, перейдите на саму страницу и нажмите на кнопку btn:[Save as copy].</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-save-as-copy-button.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 322,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 1597,</p>
+<p>&quot;h&quot;: 1078</p>
+<p>},</p>
+<p>&quot;focus&quot;: {</p>
+<p>&quot;x&quot;: 322,</p>
+<p>&quot;y&quot;: 1008,</p>
+<p>&quot;w&quot;: 1597,</p>
+<p>&quot;h&quot;: 71</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;kind&quot;: &quot;box&quot;,</p>
+<p>&quot;x&quot;: 1504,</p>
+<p>&quot;y&quot;: 1021,</p>
+<p>&quot;w&quot;: 155,</p>
+<p>&quot;h&quot;: 44</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Новая страница с тем же содержимым будет добавлена в список страниц.</p>
+<p>Структура имени новой страницы будет такой: <code>Copy of &lt;имя скопированной страницы&gt; (&lt;количество копий&gt;)</code>.</p>
+<p>Например, если скопированная страница называется <code>Leads</code>, то новая страница будет называться <code>Copy of Leads (1)</code>.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/copied-page.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 315,</p>
+<p>&quot;h&quot;: 475</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;kind&quot;: &quot;box&quot;,</p>
+<p>&quot;x&quot;: 30,</p>
+<p>&quot;y&quot;: 370,</p>
+<p>&quot;w&quot;: 95,</p>
+<p>&quot;h&quot;: 15</p>
+<p>}]</p>
+<p>}</p>
+
+<h2>Настройка значков страниц</h2>
+
+<p>Значки страниц можно задавать для списковых страниц и страниц записей.</p>
+<p>Это даёт нам возможность дополнительно настраивать страницу и легко отличать её от других страниц.</p>
+
+<p>Чтобы задать значок страницы, внутри вашего пространства имён перейдите в меню menu:admin panel[pages] и отредактируйте страницу, для которой хотите задать значок.</p>
+<p>Найдите раздел значка страницы под описанием страницы и нажмите на кнопку btn:[edit].</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;base-set-icon&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 450,</p>
+<p>&quot;y&quot;: 190,</p>
+<p>&quot;w&quot;: 1400,</p>
+<p>&quot;h&quot;: 600</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;x&quot;: 590,</p>
+<p>&quot;y&quot;: 413,</p>
+<p>&quot;w&quot;: 513,</p>
+<p>&quot;h&quot;: 66</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Откроется модальное окно с двумя подразделами: <code>Upload icon</code> и <code>Or add link to icon</code>.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit-configure-icon.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;page-edit-configure-icon-view-modal&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;focus&quot;: {</p>
+<p>&quot;padding&quot;: &quot;xs&quot;,</p>
+<p>&quot;x&quot;: 570,</p>
+<p>&quot;y&quot;: 40,</p>
+<p>&quot;w&quot;: 780,</p>
+<p>&quot;h&quot;: 330</p>
+<p>}</p>
+<p>}</p>
+
+<div class="admonition note">
+<p>В настоящее время поддерживается формат значков <code>.icon</code>.</p>
+<p>Формат изображений Svg пока не поддерживается.</p>
+
+
+<p>В подразделе <code>Upload icon</code> вы можете перетащить значок или нажать на кнопку и выбрать его.</p>
+<p>Загруженный значок можно просмотреть в списке значков.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit-configure-icon.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;page-edit-configure-icon-upload-section&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;focus&quot;: {</p>
+<p>&quot;x&quot;: 570,</p>
+<p>&quot;y&quot;: 40,</p>
+<p>&quot;w&quot;: 780,</p>
+<p>&quot;h&quot;: 330</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;x&quot;: 585,</p>
+<p>&quot;y&quot;: 108,</p>
+<p>&quot;w&quot;: 750,</p>
+<p>&quot;h&quot;: 60</p>
+<p>}]</p>
+<p>}</p>
+
+<p>В подразделе <code>or add link to icon</code> вы можете добавить ссылку на значок и просмотреть его.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit-configure-icon.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;page-edit-configure-icon-add-link&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;focus&quot;: {</p>
+<p>&quot;x&quot;: 570,</p>
+<p>&quot;y&quot;: 40,</p>
+<p>&quot;w&quot;: 780,</p>
+<p>&quot;h&quot;: 330</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;x&quot;: 585,</p>
+<p>&quot;y&quot;: 190,</p>
+<p>&quot;w&quot;: 750,</p>
+<p>&quot;h&quot;: 60</p>
+<p>}]</p>
+<p>}</p>
+
+<p>После загрузки значка все доступные значки отображаются внизу окна модала.</p>
+<p>Выберите один (если ещё не выбран) и нажмите на кнопку btn:[save].</p>
+
+<p>Значок страницы будет отображаться на экране редактирования страницы и в навигации боковой панели рядом с именем страницы.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-edit-configure-set-icon.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;page-edit-configure-set-icon-focus-sidebar-content&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 1,</p>
+<p>&quot;y&quot;: 1,</p>
+<p>&quot;w&quot;: 784,</p>
+<p>&quot;h&quot;: 731</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 21,</p>
+<p>&quot;y&quot;: 330,</p>
+<p>&quot;w&quot;: 144,</p>
+<p>&quot;h&quot;: 16</p>
+<p>}]</p>
+<p>}</p>
+
+<p>&lt;a id=&quot;field-expressions&quot;&gt;&lt;/a&gt;</p>
+<h2>Выражения полей</h2>
+
+<p>&lt;a id=&quot;value-expressions&quot;&gt;&lt;/a&gt;</p>
+<h3>Выражения значений</h3>
+
+<p>Выражения значений вычисляют значение поля на основе предоставленного выражения.</p>
+<p>Выражение значения — это простое выражение, результатом которого является одно значение.</p>
+<p>Если ваше поле является мультизначным, вам нужно вернуть массив элементов.</p>
+
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/expr/index.html">Expr</a> за подробностями о написании выражений.</p>
+
+<div class="admonition important">
+<p>В настоящее время вы можете использовать только значения текущей записи.</p>
+<p>Ссылки пока не поддерживаются.</p>
+<p>Если вам нужно ссылаться на данные из нескольких записей, вместо этого используйте <a href="/modules/integrator-guide/pages/compose-configuration/automation/index.html">автоматизацию</a>.</p>
+
+
+<p>.Доступные переменные в контексте вычисления:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#values-ctx-old]#<a href="#values-ctx-old,<code>old</code>">values-ctx-old,<code>old</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>old</code> ссылается на исходную запись.</p>
+<p>Задаётся только при обновлении поля.</p>
+
+<p>| [#values-ctx-new]#<a href="#values-ctx-new,<code>new</code>">values-ctx-new,<code>new</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>new</code> ссылается на текущую запись.</p>
+
+<p>| [#values-ctx-value]#&lt;&lt;values-ctx-value,<code>&lt;field-name&gt;</code>&gt;&gt;#</p>
+<p>|</p>
+<p>Строка или массив строк с текущими значениями полей.</p>
+<p>Если имя поля совпадает с какой-либо из системных переменных, обратитесь к значению через [values-ctx-new,new[&quot;field<em>name</em>here&quot;]](#values-ctx-new,new[&quot;field<em>name</em>here&quot;]).</p>
+
+<p>|===</p>
+
+<p>.Пример выражения, вычисляющего цену с налогом:</p>
+<pre><code>
+</code></pre>
+<p>price * 1.25</p>
+
+<p>.Пример выражения, формирующего полное имя:</p>
+<pre><code>
+</code></pre>
+<p>trim(firstName + &quot; &quot; + lastName)</p>
+
+<p>.Пример вычисления мультизначного выражения:</p>
+<pre><code>
+</code></pre>
+<p>[&quot;foo&quot;, &quot;bar&quot;, &quot;baz&quot;]</p>
+
+<p>&lt;a id=&quot;value-sanitizers&quot;&gt;&lt;/a&gt;</p>
+<h3>Санатизаторы</h3>
+
+<p>Санатизаторы изменяют значение поля, чтобы очистить (санитизировать) данные перед сохранением.</p>
+<p>Санатизатор — это простое выражение, результатом которого является одно значение.</p>
+
+<div class="admonition important">
+<p>Санатизаторы выполняются несколько раз: один раз перед отправкой данных в шину событий (corredor и рабочие процессы) и второй раз непосредственно перед отправкой записи в API.</p>
+
+
+<p>Обратитесь к <a href="/modules/integrator-guide/pages/compose-configuration/expr/index.html">Expr</a> за подробностями о написании выражений.</p>
+
+<p>По своей природе санатизаторы <strong>не должны</strong> приводить к ошибке.</p>
+<p>Если ошибка возникает, она регистрируется в журнале действий, и операция продолжается.</p>
+
+<p>Если вы определяете несколько санатизаторов, они выполняются в указанном порядке.</p>
+
+<p>.Пример санатизатора, ограничивающего длину текста:</p>
+<pre><code>
+</code></pre>
+<p>length(value) &gt; 5 ? substr(value, 0, 5) + &quot;...&quot; : value</p>
+
+<p>.Доступные переменные в контексте вычисления:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#sanitizer-ctx-value]#<a href="#sanitizer-ctx-value,<code>value</code>">sanitizer-ctx-value,<code>value</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>value</code> ссылается на текущее значение.</p>
+
+<p>|===</p>
+
+<p>&lt;a id=&quot;value-validators&quot;&gt;&lt;/a&gt;</p>
+<h3>Валидаторы</h3>
+
+<p>Валидаторы проверяют значение поля, вызывая ошибки, когда значение недействительно.</p>
+<p>Валидатор — это простое выражение, результатом которого является одно значение: <code>true</code> или <code>false</code>.</p>
+<p>Проверка значения считается недействительной, когда выражение возвращает <code>true</code>.</p>
+
+<div class="admonition important">
+<p>Валидаторы не могут изменять значение поля.</p>
+
+
+<p>Встроенные валидаторы полей можно отключить; валидаторы обязательности и уникальности мультизначных значений отключить нельзя.</p>
+
+<p>Если вы определяете несколько валидаторов, они выполняются в указанном порядке.</p>
+
+<div class="admonition important">
+<p>Валидатор поля останавливается при возникновении первой ошибки.</p>
+<p>Например, если мы определим валидаторы <code>A</code>, <code>B</code> и <code>C</code>, и валидатор <code>A</code> вызовет ошибку, валидаторы <code>B</code> и <code>C</code> не будут выполнены.</p>
+
+
+<p>.Проверочные выражения не выполняются, когда:</p>
+<ul><li>значение не изменено,</li>
+<li>значение отсутствует.</li>
+</ul>
+<div class="admonition tip">
+<p>Используйте флаг required для проверки обязательных значений.</p>
+
+
+<p>.Доступные переменные в контексте вычисления:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#validator-ctx-value]#<a href="#validator-ctx-value,<code>value</code>">validator-ctx-value,<code>value</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>value</code> ссылается на текущее значение.</p>
+
+<p>| [#validator-ctx-oldvalue]#<a href="#validator-ctx-oldvalue,<code>oldValue</code>">validator-ctx-oldvalue,<code>oldValue</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>oldValue</code> ссылается на исходное значение.</p>
+<p>Задаётся только при обновлении поля.</p>
+
+<p>| [#validator-ctx-values]#<a href="#validator-ctx-values,<code>values</code>">validator-ctx-values,<code>values</code></a>#</p>
+<p>|</p>
+<p>Переменная <code>values</code> ссылается на все значения записи (<code>values.&lt;field-name&gt;</code>).</p>
+<p>Вы можете использовать её для создания валидаторов, учитывающих контекст.</p>
+
+<p>|===</p>
+
+<p>.Пример валидатора для проверки длины текста:</p>
+<pre><code>
+</code></pre>
+<p>length(title) &lt; 5</p>
+
+<h2>Увеличение блоков страницы</h2>
+
+<p>Блоки страницы имеют опцию увеличения, которая позволяет пользователю просматривать детали блока в режиме без отвлекающих факторов.</p>
+<p>По умолчанию увеличение блока отключено.</p>
+<p>При включении блоки с такой конфигурацией будут иметь значок увеличения в правом верхнем углу блока, позволяющий пользователю увеличить блок по нажатию на значок.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/magnification-icon.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;kind&quot;: &quot;box&quot;,</p>
+<p>&quot;padding&quot;: &quot;lg&quot;,</p>
+<p>&quot;x&quot;: 1115,</p>
+<p>&quot;y&quot;: 99,</p>
+<p>&quot;w&quot;: 15,</p>
+<p>&quot;h&quot;: 14</p>
+<p>}]</p>
+<p>}</p>
+
+<h3>Настройка увеличения блока страницы</h3>
+
+<p>Чтобы отобразить значок увеличения и включить увеличение блока, перейдите в конструктор страниц, выберите блок и перейдите на его общую вкладку.</p>
+<p>Там вы найдёте опции увеличения блока в виде выпадающего списка.</p>
+
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/enable-magnification.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {</p>
+<p>&quot;x&quot;: 0,</p>
+<p>&quot;y&quot;: 0,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;kind&quot;: &quot;box&quot;,</p>
+<p>&quot;x&quot;: 411,</p>
+<p>&quot;y&quot;: 502,</p>
+<p>&quot;w&quot;: 533,</p>
+<p>&quot;h&quot;: 66</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Выберите одну из двух опций увеличения.</p>
+<p>Теперь значок увеличения будет виден, и пользователи смогут увеличивать конкретный блок.</p>
+
+<p>.Опции увеличения блока страницы:</p>
+<p>[cols=&quot;1s,5a&quot;]</p>
+<p>|===</p>
+
+<p>| [#magnification-modal]#<a href="#magnification-modal,Modal">magnification-modal,Modal</a>#</p>
+<p>|</p>
+<p>Увеличение блока выполняется в виде модального окна.</p>
+
+<p><img src="/compose-configuration/magnification-modal.png" alt="role=&quot;data-zoomable&quot;"></p>
+
+<p>| [#magnification-fullscreen]#<a href="#magnification-fullscreen,Fullscreen">magnification-fullscreen,Fullscreen</a>#</p>
+<p>|</p>
+<p>Увеличение блока выполняется в виде модального окна на всю ширину и высоту экрана.</p>
+
+<p><img src="/compose-configuration/magnification-fullscreen.png" alt="role=&quot;data-zoomable&quot;"></p>
+
+<p>|===</p>
+
+
+<h2>Обновление блоков страницы</h2>
+
+<p>Блоки страницы имеют опцию обновления для автоматического обновления своих данных без перезагрузки всей страницы; это полезно для блоков страницы, отображающих данные, которые часто меняются, например список новых лидов, обновление диаграммы или список последних комментариев.</p>
+
+<div class="admonition note">
+<p>Блоки автоматизации, файлов, содержимого и навигации не имеют опции обновления.</p>
+
+
+<h3>Включение автоматического обновления</h3>
+
+<p>При включении блоки страницы с такой конфигурацией будут автоматически обновляться с заданным интервалом.</p>
+<p>Чтобы включить автоматическое обновление, перейдите в конструктор страниц, выберите блок, поддерживающий обновление, и перейдите на его общую вкладку.</p>
+<p>Там вы найдёте опцию обновления.</p>
+
+<p>.Общая вкладка блока страницы.</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-general.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 407,</p>
+<p>&quot;y&quot;: 611,</p>
+<p>&quot;w&quot;: 530,</p>
+<p>&quot;h&quot;: 110,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Вам нужно ввести значение в секундах в поле ввода над переключателем <strong>Show refresh button</strong>, нажать «save and close», сохранить страницу, и вы должны увидеть, как блок начнёт обновляться по истечении вашего интервала.</p>
+
+<p>Минимально допустимый интервал — 5 секунд.</p>
+<p>Чтобы отключить автоматическое обновление блока, установите его значение равным 0.</p>
+
+<h3>Включение ручного обновления</h3>
+
+<p>Чтобы включить ручное обновление, перейдите в конструктор страниц, выберите блок, поддерживающий обновление, и перейдите на его общую вкладку.</p>
+<p>Там вы найдёте переключатель, выделенный ниже.</p>
+<p>Включите его.</p>
+
+<p>.Общая вкладка блока страницы.</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/page-block-general.png&quot;,</p>
+<p>&quot;alias&quot;: &quot;compose-configuration/page-block-general-manual-refresh&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 965,</p>
+<p>&quot;y&quot;: 443,</p>
+<p>&quot;w&quot;: 195,</p>
+<p>&quot;h&quot;: 20,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}]</p>
+<p>}</p>
+
+<p>При включении блоки страницы с такой конфигурацией будут иметь кнопку обновления в правом верхнем углу блока страницы,</p>
+<p>позволяющую пользователю вручную обновлять блок страницы.</p>
+
+<p>.Значок обновления на блоках страницы с ручным обновлением.</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/pageblock-refreshicon.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 1115,</p>
+<p>&quot;y&quot;: 100,</p>
+<p>&quot;w&quot;: 14,</p>
+<p>&quot;h&quot;: 13,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}]</p>
+<p>}</p>
+
+<h2>Условия отображения полей</h2>
+<p>Поля в модуле могут отображаться условно.</p>
+
+<h3>Условное отображение поля</h3>
+<p>Вы можете выбирать, когда отображать поле.</p>
+<p>Вы можете настроить эту опцию на странице записи.</p>
+<p>Отредактируйте страницу записи нужного модуля: в разделе <strong>Field Conditions</strong> конфигуратора блока записи вы найдёте применимые поля, которые можно настроить.</p>
+<p>Нажмите на кнопку btn:[Add] и введите выражение, которое должно вычисляться для условного отображения поля.</p>
+
+<p>.Условия отображения полей в конфигураторе страницы записи.</p>
+<p>[annotation,role=&quot;data-zoomable&quot;]</p>
+<p>{</p>
+<p>&quot;image&quot;: {</p>
+<p>&quot;rel&quot;: &quot;compose-configuration/cond<em>fields</em>config.png&quot;,</p>
+<p>&quot;w&quot;: 1920,</p>
+<p>&quot;h&quot;: 1080</p>
+<p>},</p>
+<p>&quot;view&quot;: {},</p>
+<p>&quot;annotations&quot;: [{</p>
+<p>&quot;x&quot;: 391,</p>
+<p>&quot;y&quot;: 718,</p>
+<p>&quot;w&quot;: 1107,</p>
+<p>&quot;h&quot;: 227,</p>
+<p>&quot;kind&quot;: &quot;box&quot;</p>
+<p>}]</p>
+<p>}</p>
+
+<p>Предположим, мы хотим показывать поле фамилии только в том случае, если имя поля «имя» равно «John» для модуля.</p>
+
+<p><img src="/compose-configuration/cond<em>fields</em>firstname.png" alt="role=&quot;data-zoomable&quot;"></p>
+
+<p><img src="/compose-configuration/cond<em>fields</em>lastname.png" alt="role=&quot;data-zoomable&quot;"></p>
+</article></main>
+</div>
+<div class="sidebar-backdrop" id="docs-backdrop"></div>
+</body></html>

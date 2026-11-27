@@ -1,0 +1,81 @@
+= API
+
+== Node pairing
+
+=== Create a federated node from a series of parameters
+
+include::node_create_a.adoc[]
+
+=== Create a federated node from a node URI
+
+include::node_create_b.adoc[]
+
+=== Initialize the handshake
+
+include::node_handshake_init.adoc[]
+
+=== Request the handshake with node A
+
+include::node_handshake_request.adoc[]
+
+=== Confirm the requested handshake
+
+include::node_handshake_confirm.adoc[]
+
+=== Complete the handshake
+
+include::node_handshake_complete.adoc[]
+
+== Origin structures
+
+=== Add module to federation
+
+include::structure_sync__add_module_to_federation.adoc[]
+
+=== Change sharing fields
+
+include::structure_sync__change_sharing_fields.adoc[]
+
+=== Info about exposed federated module
+
+include::structure_sync__list_exposed_module.adoc[]
+
+=== Remove module from federation
+
+include::structure_sync__remove_module_federation.adoc[]
+
+== Destination structures
+
+=== Info about shared federated module
+
+include::structure_sync__list_shared_module.adoc[]
+
+=== List shared modules
+
+include::structure_sync__list_shared_modules.adoc[]
+
+=== Set module mapping for a module
+
+include::structure_sync__set_module_federation_mapping.adoc[]
+
+=== Get module mapping for a module
+
+include::structure_sync__get_module_federation_mapping.adoc[]
+
+=== Remove module mapping from federation
+
+include::structure_sync__remove_module_federation_mapping.adoc[]
+
+== Structure sync
+
+=== Get origin changes
+
+include::structure_sync__origin_changes.adoc[]
+
+=== Sync shared module structure
+
+include::structure_sync__sync_shared_module.adoc[]
+
+== Fetch exposed data
+
+include::data_sync__exposed_records.adoc[]

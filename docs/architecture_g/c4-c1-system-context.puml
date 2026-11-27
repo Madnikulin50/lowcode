@@ -1,0 +1,69 @@
+@startuml C4 - Level 1: System Context
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 20
+}
+skinparam actor {
+  ArrowColor Black
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam database {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam storage {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title C4 Level 1: System Context Diagram
+
+' ========================
+' External actors & systems
+' ========================
+
+Person(user, "Пользователь\n(End User)", "Работает с приложениями:\nсоздаёт записи, страницы,\nотчёты, настраивает бизнес-процессы")
+
+Person(admin, "Администратор\n(System Admin)", "Управляет пользователями,\nролями, системой,\nправилами, воркфлоу")
+
+Person(builder, "Бизнес-аналитик /\nLow-Code разработчик", "Конструирует модули,\nстраницы, чарты, страницы\nбез написания кода")
+
+Person(ai_agent, "AI Agent\n(Автоматизация)", "Запускает воркфлоу с AI-шагами:\naiAsk, aiExtract, aiClassify,\naiTool, aiRagSearch")
+
+System_Ext(postgres, "PostgreSQL", "Основное хранилище данных\n(реляционные таблицы, транзакции)")
+System_Ext(minio, "MinIO / S3\nObject Storage", "Хранение вложений,\nфайлов, версий,\nбэкапов")
+System_Ext(rabbitmq, "RabbitMQ /\nKafka", "Очередь сообщений\n(асинхронные события, воркфлоу триггеры)")
+System_Ext(ollama, "Ollama\nLLM Inference", "Локальный LLM-сервер\n(deepseek-v2 и др.)\nдля AI-шагов воркфлоу")
+System_Ext(smtp, "SMTP Server", "Отправка транзакционных\nemail-сообщений")
+System_Ext(oidc, "OIDC / OAuth2\nIdentity Provider", "Внешний провайдер\nавторизации (SAML, SCIM)")
+System_Ext(sentry, "Sentry", "Мониторинг ошибок\nи краш-репорты")
+System_Ext(chrome, "Google Chrome\n(Headless)", "Экспорт страниц в PDF/XLSX/PPTX\nчерез chromedp")
+
+' ========================
+' Core System
+' ========================
+
+System(lowcode, "PnP-Lowcode\nPlatform", "Go-монолит + 7 Vue 3 SPA,\nlow-code платформа для CRM,\nавтоматизации и AI")
+
+' ========================
+' Relationships
+' ========================
+
+Rel(user, lowcode, "Использует\nVue 3 SPA (HTTP/REST + WebSocket)")
+Rel(admin, lowcode, "Администрирование\nчерез /admin")
+Rel(builder, lowcode, "Конструирование\nчерез /compose")
+Rel(ai_agent, lowcode, "Запуск AI-воркфлоу\n(MCP / REST)")
+
+Rel(lowcode, postgres, "CRUD, транзакции\n(goqu + sqlx)")
+Rel(lowcode, minio, "Загрузка/скачивание\nвложений и бэкапов")
+Rel(lowcode, rabbitmq, "Асинхронные события\nи воркфлоу триггеры")
+Rel(lowcode, ollama, "LLM-запросы\n(eino-ext)")
+Rel(lowcode, smtp, "Email-уведомления")
+Rel(lowcode, oidc, "Аутентификация\nи SSO")
+Rel(lowcode, sentry, "Краш-репорты")
+Rel(lowcode, chrome, "Рендеринг PDF/XLSX\n(chromedp)")
+
+@enduml

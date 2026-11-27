@@ -1,0 +1,68 @@
+// IMPORTANT: keep the blank line below.
+// This partial is re-included mid-document (e.g. every changelog version file
+// includes it). The blank line puts ':VERSION:' at a block boundary; without it
+// AsciiDoc renders ':VERSION: <value>' as literal text next to the preceding
+// content (e.g. glued onto the last changelog entry). Do not remove it.
+
+:VERSION: {PAGE-VERSION}.x
+
+:APP_NAME_SHELL: One
+:APP_NAME_AUTH: Auth
+:APP_NAME_ADMIN: Admin
+:APP_NAME_COMPOSE: Low Code
+:APP_NAME_REPORTER: Reporter
+:APP_NAME_WORKFLOW: Workflow
+:APP_NAME_FEDERATION: Federation
+:APP_NAME_DISCOVERY: Discovery
+:APP_AUTOMATION: Corredor
+:PRODUCT_NAME: Corteza
+:DOMAIN: cortezaproject.org
+:APP_NAME_DISCOVERY: Discovery
+
+:CLI_CMD_VIA_DOCKER: docker-compose exec server
+:CLI_CMD_PREFIX:     {CLI_CMD_VIA_DOCKER} corteza-server
+:CLI_CMD:            {CLI_CMD_PREFIX}
+:CLI_CMD_SYSTEM:     {CLI_CMD_PREFIX} system
+:CLI_CMD_COMPOSE:    {CLI_CMD_PREFIX} compose
+
+:API_DOMAIN:                your-corteza-instance.tld
+:API_AUTH_BASE_URL:       https://api.{API_DOMAIN}/auth
+:API_SYSTEM_BASE_URL:       https://api.{API_DOMAIN}/system
+:API_COMPOSE_BASE_URL:      https://api.{API_DOMAIN}/compose
+:API_FEDERATION_BASE_URL:   https://api.{API_DOMAIN}/federation
+
+:APP_DOMAIN:             your-corteza-instance.tld
+:APP_MESSAGING_BASE_URL: https://{APP_DOMAIN}/messaging
+:APP_COMPOSE_BASE_URL:   https://{APP_DOMAIN}/compose
+:APP_ADMIN_BASE_URL:   https://{APP_DOMAIN}/admin
+
+:GIT_REPO_GROUP:                cortezaproject
+:GIT_REPO_PREFIX:               corteza
+:GIT_REPO_LINK_PREFIX:          https://github.com/{GIT_REPO_GROUP}/{GIT_REPO_PREFIX}
+:GIT_MONOREPO_LINK:             {GIT_REPO_LINK_PREFIX}
+:GIT_MONOREPO_ROOT_LINK_PREFIX: {GIT_MONOREPO_LINK}/tree/{VERSION}/
+
+
+:LOCAL_HOSTNAME:        local.cortezaproject.org
+
+:CORTEZA_PULL_BASE: https://github.com/cortezaproject/corteza/pull/
+:CORTEZA_COMMIT_BASE: https://github.com/cortezaproject/corteza/commit/
+:SERVER_COMMIT_BASE: https://github.com/cortezaproject/corteza-server/commit/
+:SERVER_PULL_BASE: https://github.com/cortezaproject/corteza-server/pull/
+:SERVER_DISCOVERY_COMMIT_BASE: https://github.com/cortezaproject/corteza-server-discovery/commit/
+:SERVER_CORREDOR_COMMIT_BASE: https://github.com/cortezaproject/corteza-server-corredor/commit/
+:LOCALE_COMMIT_BASE: https://github.com/cortezaproject/corteza-locale/commit/
+:WEBAPP_COMPOSE_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-compose/commit/
+:WEBAPP_COMPOSE_PULL_BASE: https://github.com/cortezaproject/corteza-webapp-compose/pull/
+:WEBAPP_ONE_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-one/commit/
+:WEBAPP_ADMIN_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-admin/commit/
+:WEBAPP_WORKFLOW_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-workflow/commit/
+:WEBAPP_REPORTER_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-reporter/commit/
+:WEBAPP_DISCOVERY_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-discovery/commit/
+:WEBAPP_PRIVACY_COMMIT_BASE: https://github.com/cortezaproject/corteza-webapp-privacy/commit/
+:WEBAPP_JS_COMMIT_BASE: https://github.com/cortezaproject/corteza-js/commit/
+:JS_COMMIT_BASE: https://github.com/cortezaproject/corteza-js/commit/
+:JS_PULL_BASE: https://github.com/cortezaproject/corteza-js/pull/
+:WEBAPP_VUE_COMMIT_BASE: https://github.com/cortezaproject/corteza-vue/commit/
+:VUE_COMMIT_BASE: https://github.com/cortezaproject/corteza-vue/commit/
+:LOCALE_COMMIT_BASE: https://github.com/cortezaproject/corteza-locale/commit/

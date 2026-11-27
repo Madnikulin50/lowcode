@@ -1,0 +1,114 @@
+include::ROOT:partial$variables.adoc[]
+
+= Workflow Scope in Depth
+:keywords: automation, variable scope
+:description: Learn how variable scope works in workflows
+
+A scope defines what data an ongoing step can access and manipulate.
+
+For the most common use-cases this doesn't really matter, but it can come in handy when defining larger and more complicated workflows.
+
+[IMPORTANT]
+====
+Non-primitive data types (more can be found xref:automation/workflows/types.adoc[here]) are passed around using pointers, which means that any change to one copy reflects to all of the copies.
+
+To exemplify; a user is present in two different scopes.
+In case a change of name in one of the scopes is made, all of the scopes are affected.
+
+.The two expression steps interact with the same user:
+image:automation/workflows/scope-in-depth/object_pointers.svg[]
+====
+
+== Gateways
+
+When the workflow execution reaches a gateway, a new scope is created for each connector (branch) based on the parent scope (usually that is the `global` scope).
+
+When the branches are joined (they reach the join gateway step), the scopes of all the branches are merged back into the parent scope in the initially defined order (all changes and new variables in the branch scopes are reflected in the parent scope).
+
+[IMPORTANT]
+====
+The order in which the branches are merged is defined when you first define the connectors.
+Visually changing the order of the connectors doesn't affect the merging logic.
+====
+
+.Let's take a look at an example;
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/scope-in-depth/gateway_scope_base.png",
+    "alias": "automation-workflows-scope-in-depth-gateway_scope_base.png",
+    "w": 1442,
+    "h": 684
+  },
+  "view": {},
+  "annotations": []
+}
+----
+
+.A couple of important steps can be seen in the above example:
+* *Setting the global scope* initializes the `global_v1` variable to be 1.
+* *Setting the local (branch 1) scope* initializes the `local_v1` variable to be 1.
+* *Setting the local (branch 2) scope* initializes the `local_v2` variable to be 1.
+* *Logging the scope* logs the variables in the ongoing scope.
+
+To break this down further, the below image shows the stack trace of the entire execution with annotated scopes at the important parts (darkened numbered blocks).
+
+image::automation/workflows/scope-in-depth/gateway_scope.svg[]
+
+[NOTE]
+====
+For this example we used the xref:automation/workflows/index.adoc#step-gateway-fork[fork gateway].
+====
+
+. When the workflow starts, you initialize the ongoing (`global`) scope to have a variable `global_v1` with the value of 1.
+When the gateway step is reached, two new scopes are created; one for each branch (`branch 1 scope` and `branch 2 scope`).
+. When the first branch is reached, the workflow executes it using its scope (`branch 1 scope`).
+. When you interact with the ongoing scope by initializing the `local_v1` variable to the value of `1`, only the ongoing scope is changed (the `global` state remains unchanged).
+. Upon the reach of the second branch, the workflow executes it using its scope (`branch 2 scope`).
+. When interacting with the ongoing scope by initializing the `local_v2` variable to the value of `1`, only the ongoing scope is changed (the `global` state remains unchanged).
+. When both branches are executed and the join step is reached, both of the branches and their scopes are merged into the parent scope (in this case the `global` scope) in the initially defined order.
+If the first branch was "joined" before the second branch, the scope of the first branch is merged first.
+
+== Iterators
+
+When the workflow execution reaches an iterator, a new scope is created based on the parent scope (usually the `global` scope).
+
+When the iterator has finished executing, which means that all iterations are completed or the iteration was aborted, the iterator's scope is merged back into the parent scope (all changes and new variables in the iterator scope are reflected in the parent scope).
+
+.Let's take a look at an example:
+[annotation,role="data-zoomable"]
+----
+{
+  "image": {
+    "rel": "automation/workflows/scope-in-depth/loop_scope_base.png",
+    "alias": "automation-workflows-scope-in-depth-loop_scope_base.png",
+    "w": 1043,
+    "h": 1084
+  },
+  "view": {},
+  "annotations": []
+}
+----
+
+.A couple of important steps can be seen in the above example:
+* *Setting the global scope* initializes the `global_v1` variable to be 1.
+* *Iterator 1* repeats 1 time.
+* *Setting the local (iterator 1) scope* increments the `global_v1` variable by 1 and initializes the `local_v1` variable to be 1.
+* *Iterator 2* repeats 1 time.
+* *Setting the local (iterator 2) scope* increments the `global_v1` variable by 1 and initializes the `local_v2` variable to be 1.
+* *Logging the scope* logs the variables from the ongoing scope.
+
+To break this down further, the below image shows the stack trace of the entire execution with annotated scopes at the important parts (darkened numbered blocks).
+
+image::automation/workflows/scope-in-depth/loop_scope.svg[]
+
+. When the workflow starts, you initialize the ongoing (`global`) scope to have a variable `global_v1` with the value of 1.
+. When you reach the first iterator, a new scope (`iterator 1 scope`) is prepared for this iterator based on the parent scope (`global`).
+. When you interact with the ongoing scope by incrementing the `global_v1` and by setting the `local_v1` variable to the value of `1`, only the ongoing scope is changed (the `global` state remains unchanged).
+. When you reach the second iterator, a new scope (`iterator 2 scope`) is prepared for this iterator based on the parent scope (`iterator 1 scope`).
+. When you interact with the ongoing scope by incrementing the `global_v1` and by setting the `local_v2` variable to the value of `1`, only the ongoing scope is changed (the `iterator 1 scope` state remains unchanged).
+. After the second iterator has finished executing (all of the iterations were handled), the scopes from the second and first iterator are merged.
+The ongoing scope (`iterator 1 scope`) is updated with the merged scope.
+. After the first iterator has finished the execution (all of the iterations were handled), the global scope and the first iterator scope are merged.
+The ongoing scope (`global`) is updated with the merged scope.

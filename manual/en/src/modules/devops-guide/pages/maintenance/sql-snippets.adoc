@@ -1,0 +1,67 @@
+include::ROOT:partial$variables.adoc[]
+
+= SQL Snippets
+:description: Learn the most common SQL snippets when working with {PRODUCT_NAME}
+:keywords: database commands, SQL commands, delete records, delete records database, common SQL
+
+[CAUTION]
+====
+Before performing destructive operations, it is recommended you create a database backup.
+====
+
+[TIP]
+====
+When deleting data, you can replace `DELETE` with `SELECT` to view what is about to get deleted.
+====
+
+== Deleting All Records
+
+[source,sql]
+----
+-- Record values
+delete from compose_record_value;
+
+-- Records
+delete from compose_record;
+----
+
+== Deleting All Records of a Namespace
+
+[source,sql]
+----
+-- Record values
+delete from compose_record_value where record_id in (select id from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID});
+
+-- Records
+delete from compose_record where rel_namespace = {NAMESPACE_ID};
+----
+
+== Deleting All Records of a Module
+
+[source,sql]
+----
+-- Record values
+delete from compose_record_value where record_id in (select id from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID});
+
+-- Records
+delete from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID};
+----
+
+
+== Deleting Specific Record Values
+
+[source,sql]
+----
+delete from compose_record_value where name = {FIELD_NAME} AND record_id in (select id from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID});
+----
+
+== Deleting All Soft Deleted Records
+
+[source,sql]
+----
+-- Record values
+delete from compose_record_value where record_id in (select id from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID} and deleted_at IS NOT NULL);
+
+-- Records
+delete from compose_record where rel_namespace = {NAMESPACE_ID} AND rel_module = {MODULE_ID} and deleted_at IS NOT NULL;
+----

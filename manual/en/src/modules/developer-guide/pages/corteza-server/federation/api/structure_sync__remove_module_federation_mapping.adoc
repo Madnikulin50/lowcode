@@ -1,0 +1,27 @@
+.Used variables
+[source,bash]
+----
+# Base url for the federation api
+$BASE_URL
+
+# JWT of the user
+$JWT
+
+# Node id of the destination node (?exposed) or the origin node (?shared)
+$NODE_ID
+
+# Federation module id
+$MODULE_ID
+----
+
+.Example request
+[source,bash]
+----
+curl -X DELETE "$BASE_URL/federation/nodes/$NODE_ID/modules/$MODULE_ID" \
+  -H "authorization: Bearer $JWT";
+----
+
+.Example response
+[source,bash]
+----
+----

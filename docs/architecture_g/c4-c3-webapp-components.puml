@@ -1,0 +1,140 @@
+@startuml C4 - Level 3: Web App Components
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 15
+}
+
+title C4 Level 3: Web App Components
+
+' ========================
+' Shared Library
+' ========================
+Package("corteza-lib/vue\nShared Vue 3 Components") {
+  Rectangle("PageBlocks/\nBase + 20+ block types\nRecordList, RecordEditor,\nReport, Progress, Tabs,\nMetric, Chart, Geometry,\nIFrame, SocialFeed, etc.")
+  Rectangle("Public/\nAiChat, Grid, Scenarios,\nAttachment, Block/Modal")
+  Rectangle("Public/Record/\nBulkEdit, Exporter,\nImporter, Modal")
+  Rectangle("Drafts/\nCDraftButton, CDraftSidebar,\nDraftItem, Drafts")
+  Rectangle("Translator/\nCTranslatorButton,\nCTranslatorForm,\nCTranslatorModal")
+  Rectangle("Composables\nusePageBlockBase,\nuseStore, useI18n,\nuseSettings")
+  Rectangle("CAceEditor\nvue3-ace-editor\nbrace + ace-builds)")
+}
+
+' ========================
+' Compose Web App
+' ========================
+Package("compose (Vue 3 SPA)") {
+  Rectangle("router\nVue Router\nroutes for pages/modules/charts")
+  Rectangle("store\nPinia stores\ncompose, auth, settings,\ndrafts, namespace)")
+  Rectangle("views\nPageEditor, ModuleEditor,\nChartEditor, RecordList,\nRecordView, NamespaceView)")
+  Rectangle("components\nPageBlocks rendering,\nRecordListBase, RecordConfigurator,\nRecordEditor, PageConfigurator)")
+  Rectangle("services\nComposeAPI client\nREST calls + SSE)")
+  Rectangle("i18n\nvue-i18n\nmulti-language support)")
+}
+
+' ========================
+' Admin Web App
+' ========================
+Package("admin (Vue 3 SPA)") {
+  Rectangle("router\nVue Router\nadmin routes")
+  Rectangle("store\nPinia stores\nauth, users, roles,\nsystem, automation)")
+  Rectangle("views\nUsers, Roles, Settings,\nSMTP, Notifications,\nRuleChain, Workflow,\nPrompts, Skills)")
+  Rectangle("components\nCSessionAiSteps,\nCAutomationTrace,\nCRuleChainEditor,\nCSkillEditor)")
+  Rectangle("services\nSystemAPI client\nREST calls)")
+}
+
+' ========================
+' Workflow Web App
+' ========================
+Package("workflow (Vue 3 SPA)") {
+  Rectangle("router\nVue Router\nworkflow routes")
+  Rectangle("store\nPinia stores\nworkflow, sessions)")
+  Rectangle("views\nWorkflowList, WorkflowEditor,\nSessionList, SessionView,\nVersionHistory)")
+  Rectangle("components\nWorkflowCanvas\n(drag-and-drop nodes),\nNodeConfigurator,\nAiStepEditor,\nVersionHistory)")
+  Rectangle("services\nAutomationAPI client\nREST + SSE)")
+}
+
+' ========================
+' Reporter Web App
+' ========================
+Package("reporter (Vue 3 SPA)") {
+  Rectangle("router\nVue Router")
+  Rectangle("store\nPinia store")
+  Rectangle("views\nReportBuilder, ReportViewer")
+  Rectangle("services\nReportAPI client")
+}
+
+' ========================
+' Privacy Web App
+' ========================
+Package("privacy (Vue 3 SPA)") {
+  Rectangle("router\nVue Router")
+  Rectangle("store\nPinia store")
+  Rectangle("views\nDataExport, Anonymize,\nRightToBeForgotten")
+  Rectangle("services\nPrivacyAPI client")
+}
+
+' ========================
+' Discovery Web App
+' ========================
+Package("discovery (Vue 3 SPA)") {
+  Rectangle("router\nVue Router")
+  Rectangle("store\nPinia store")
+  Rectangle("views\nSearchResults,\nVectorConfig")
+  Rectangle("services\nDiscoveryAPI client\nsemantic search)")
+}
+
+' ========================
+' One Web App
+' ========================
+Package("one (Vue 3 SPA)") {
+  Rectangle("router\nVue Router")
+  Rectangle("store\nPinia store")
+  Rectangle("views\nLandingPage,\nDashboard")
+  Rectangle("services\nComposeAPI client")
+}
+
+' ========================
+' Relationships
+' ========================
+
+' All webapps -> shared lib
+Rel(compose, corteza_lib, "PageBlocks + Composables\n+ CAceEditor")
+Rel(admin, corteza_lib, "PageBlocks + Composables")
+Rel(workflow, corteza_lib, "PageBlocks + Composables")
+Rel(reporter, corteza_lib, "PageBlocks + Composables")
+Rel(privacy, corteza_lib, "PageBlocks + Composables")
+Rel(discovery, corteza_lib, "PageBlocks + Composables")
+Rel(one, corteza_lib, "PageBlocks + Composables")
+
+' All webapps -> Server
+Rel(compose, server, "REST API\n/api/compose/*\nMCP (SSE)")
+Rel(admin, server, "REST API\n/api/system/*\n/api/automation/*")
+Rel(workflow, server, "REST API\n/api/automation/*\nSSE streaming")
+Rel(reporter, server, "REST API\n/api/compose/*")
+Rel(privacy, server, "REST API\n/api/system/*")
+Rel(discovery, server, "REST API\n/api/discovery/*")
+Rel(one, server, "REST API\n/api/compose/*")
+
+' Webapp internal
+Rel(compose, compose_router, "routes")
+Rel(compose, compose_store, "Pinia state")
+Rel(compose, compose_views, "render")
+Rel(compose, compose_components, "PageBlocks render")
+Rel(compose, compose_services, "API calls")
+Rel(compose, compose_i18n, "translations")
+
+Rel(admin, admin_router, "routes")
+Rel(admin, admin_store, "Pinia state")
+Rel(admin, admin_views, "render")
+Rel(admin, admin_components, "Admin UI")
+Rel(admin, admin_services, "API calls")
+
+Rel(workflow, workflow_router, "routes")
+Rel(workflow, workflow_store, "Pinia state")
+Rel(workflow, workflow_views, "render")
+Rel(workflow, workflow_components, "Workflow Canvas")
+Rel(workflow, workflow_services, "API + SSE")
+
+@enduml

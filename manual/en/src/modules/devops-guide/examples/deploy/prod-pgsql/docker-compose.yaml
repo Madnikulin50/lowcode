@@ -1,0 +1,38 @@
+version: '3.5'
+
+services:
+  server:
+    image: cortezaproject/corteza:${VERSION}
+    networks: [ proxy, internal ]
+    restart: always
+    env_file: [ .env ]
+    depends_on: [ db ]
+    volumes: [ "./data/server:/data" ]
+    environment:
+      # VIRTUAL_HOST helps NginX proxy route traffic for specific virtual host to
+      # this container
+      # This value is also picked up by initial boot autoconfiguration procedure
+      # If this is changed, make sure you change settings accordingly
+      VIRTUAL_HOST: ${DOMAIN}
+      # This is needed only if you are using NginX Lets-Encrypt companion
+      # (see docs.cortezaproject.org for details)
+      LETSENCRYPT_HOST: ${DOMAIN}
+
+  db:
+    # PostgreSQL Database
+    # See https://hub.docker.com/_/postgres for details
+    # Support for postgres 13, 14 and 15 is available in the latest version of Corteza
+    image: postgres:15
+    networks: [ internal ]
+    restart: always
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U corteza"], interval: 10s, timeout: 5s, retries: 5 }
+    environment:
+      # Warning: these are values that are only used on 1st start
+      #          if you want to change it later, you need to do that
+      #          manually inside db container
+      POSTGRES_USER:     corteza
+      POSTGRES_PASSWORD: corteza
+
+networks:
+  internal: {}
+  proxy: { external: true }

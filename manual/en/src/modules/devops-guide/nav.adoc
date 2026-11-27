@@ -1,0 +1,62 @@
+* xref:index.adoc[]
+
+** xref:system-requirements.adoc[]
+
+** Maintenance
+*** xref:maintenance/backups.adoc[]
+*** xref:maintenance/database-password.adoc[]
+*** xref:maintenance/sql-snippets.adoc[]
+
+** xref:troubleshooting/index.adoc[]
+*** xref:troubleshooting/health-check.adoc[]
+*** xref:troubleshooting/logging.adoc[]
+*** xref:troubleshooting/web-console.adoc[]
+
+** xref:access-control/index.adoc[]
+*** xref:access-control/optimize-rbac-system-resource-usage.adoc[]
+
+** xref:discovery/index.adoc[]
+** xref:i18n/index.adoc[]
+** xref:email-relay.adoc[]
+** xref:sink-route.adoc[]
+** xref:pdf-renderer.adoc[]
+** xref:server-plugins/index.adoc[]
+** xref:installing-sass/index.adoc[]
+
+** References
+*** System Configuration
+**** xref:references/configuration/server.adoc[]
+**** xref:references/configuration/corredor.adoc[]
+*** Command Line Interface
+**** xref:references/cli-reference.adoc[]
+
+** Examples
+*** Command Line Interface
+**** xref:examples/cli/record-import.adoc[]
+**** xref:examples/cli/resource-translation-import.adoc[]
+*** xref:examples/deploy-offline/index.adoc[]
+**** xref:examples/deploy-offline/multi-mysql.adoc[]
+**** xref:examples/deploy-offline/single-sqlite-inmem.adoc[]
+*** xref:examples/deploy-online/index.adoc[]
+**** xref:examples/deploy-online/multi-mysql.adoc[]
+**** xref:examples/deploy-online/multi-pgsql.adoc[]
+**** xref:examples/deploy-online/multi-discovery-pgsql.adoc[]
+
+// **** xref:examples/deploy-online/single-mysql.adoc[]
+// **** xref:examples/deploy-online/single-pgsql.adoc[]
+
+** Miscellaneous
+*** xref:miscellaneous/containerized-storage.adoc[]
+*** Benchmarks
+**** xref:miscellaneous/benchmark-classic.adoc[]
+**** xref:miscellaneous/benchmark-dedicated.adoc[]
+
+** xref:upgrade/index.adoc[]
+*** xref:upgrade/2024096.adoc[]
+*** xref:upgrade/202303.adoc[]
+*** xref:upgrade/202209.adoc[]
+*** xref:upgrade/202109.adoc[]
+*** xref:upgrade/202103.adoc[]
+*** xref:upgrade/202012.adoc[]
+*** xref:upgrade/202009.adoc[]
+*** xref:upgrade/202003.adoc[]

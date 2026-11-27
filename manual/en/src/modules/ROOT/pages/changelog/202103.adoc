@@ -1,0 +1,308 @@
+include::ROOT:partial$variables.adoc[]
+
+[#2021-3-x]
+= `2021.3`
+
+{PRODUCT_NAME} `2021.3` improves the stability and security of the system; and includes a lot of new features, including a visual automation builder (xref:2021.3@integrator-guide:workflows/index.adoc[{PRODUCT_NAME} {APP_NAME_WORKFLOW}]), support template management, and rendering.
+{PRODUCT_NAME} also introduces an authentication server that conforms to the https://oauth.net/2/[OAuth2] protocol, which increases security and increases flexibility when it comes to authentication options.
+
+.[#2021_3-important]#<<2021_3-important,Important upgrade notes:>>#
+* Authentication changed to the OAuth2 standard, and any authentication logic relying on the previous versions will no longer work.
+* The {APP_AUTOMATION} server is now disabled by default.
+Set the `CORREDOR_ENABLED=true` in your `.env` file if you wish to have it enabled.
+* {PRODUCT_NAME} Messaging is now deprecated and removed.
+
+== `2021.3.13`
+
+*Released on*: 2021-10-07
+
+*Contributors*: Katrin Yordanova (https://github.com/katrinDY[GH]), Vivek Patel (https://github.com/vicpatel[GH]), Jože Fortun (https://github.com/fajfa[GH]), Denis Arh (https://github.com/darh[GH]), Tomaž Jerman (https://github.com/tjerman[GH])
+
+.[#2021_3_13-added]#<<2021_3_13-added,Added:>>#
+* Added the invoker and runner credentials in the initial workflow scope (https://github.com/cortezaproject/corteza-server/commit/687d98a6[`687d98a6`]).
+
+.[#2021_3_13-changed]#<<2021_3_13-changed,Changed:>>#
+* Improved record value access expressions when no record value is provided.
+The check if the values property is present is no longer needed (https://github.com/cortezaproject/corteza-server/commit/47706610[`47706610`]).
+
+.[#2021_3_13-fixed]#<<2021_3_13-fixed,Fixed:>>#
+* Added the missing selected workflow scope variable which defines the selected records (https://github.com/cortezaproject/corteza-server/commit/64821e76[`64821e76`]).
+* Fixed improper boolean record value to workflow variable casting (https://github.com/cortezaproject/corteza-server/commit/47706610[`47706610`]).
+* Fixed workflow trigger loading access control issues (https://github.com/cortezaproject/corteza-server/commit/c0024b0f[`c0024b0f`]).
+* Fixed pointer errors for the `count` expression when used within workflows (https://github.com/cortezaproject/corteza-server/commit/9ce01d2d[`9ce01d2d`]).
+* Fixed expressions duplicating record values for multi value module fields (https://github.com/cortezaproject/corteza-server/commit/53ebbe0a[`53ebbe0a`]).
+* Fixed improper workflow automation button removal (https://github.com/cortezaproject/corteza-server/commit/4f98192e[`4f98192e`]).
+* Fixed record duplication when filtering over multi value fields (https://github.com/cortezaproject/corteza-server/commit/ea2aa53b[`ea2aa53b`]).
+* Fixed invalid encoding of selected module fields when exporting pages (https://github.com/cortezaproject/corteza-server/commit/3eaa56f3[`3eaa56f3`]).
+* Fixed duplicated page block description (https://github.com/cortezaproject/corteza-server/commit/57e860e0[`57e860e0`]).
+* Fixed User field editor (https://github.com/cortezaproject/corteza-server/commit/bbe276ca[`bbe276ca`], https://github.com/cortezaproject/corteza-server/commit/ea75a2fb[`ea75a2fb`]).
+* Fixed broken Corredor alerts due to the internal redesign (https://github.com/cortezaproject/corteza-server/commit/b6997af2[`b6997af2`]).
+* Fixed improper record page back button redirect (https://github.com/cortezaproject/corteza-server/commit/4a8db556[`4a8db556`]).
+* Fixed improper actionlog type casting which resulted in broken log messages when the front-end technology stack was unable to parse the values (https://github.com/cortezaproject/corteza-server/commit/9483b16b[`9483b16b`]).
+
+== `2021.3.12`
+
+*Released on*: 2021-09-15
+
+*Contributors*: sgg-adraynrion (https://github.com/sgg-adraynrion[GH]), Jože Fortun (https://github.com/fajfa[GH]), Vivek Patel (https://github.com/vicpatel[GH]), Tomaž Jerman (https://github.com/tjerman[GH])
+
+.[#2021_3_12-added]#<<2021_3_12-added,Added:>>#
+* Added workflow email builder function to append recipients (https://github.com/cortezaproject/corteza-server/pull/241)
+* Added workflow iterator chunking to be able to process larger datasets
+
+.[#2021_3_12-changed]#<<2021_3_12-changed,Changed:>>#
+* Updated `count` expr function, will return length if executed with only one input
+
+.[#2021_3_12-fixed]#<<2021_3_12-fixed,Fixed:>>#
+* Fixed improper chart value extraction logic https://github.com/cortezaproject/corteza-js/commit/b9f87d79e7bec28d27a23974f4f2c238eb37f933
+* Fixed certain fonts not resolving on Firefox
+* Fixed page block title and description cutting off
+* Fixed record and user selectors cutting off
+* Fixed font-weight definition to support more browsers (https://github.com/cortezaproject/corteza-webapp-admin/commit/d24bf6034b6d6674ea0f598a392f9ae7defa8b7c)
+
+== `2021.3.11`
+
+.[#2021_3_11-important]#<<2021_3_11-important,Important upgrade notes:>>#
+* Workflow execution stacktrace may not completely respect the order of the workflow execution.
+
+*Released on*: 2021-08-24
+
+*Contributors*: Vivek Patel (https://github.com/vicpatel[GH]), Tomaž Jerman (https://github.com/tjerman[GH]), Jože Fortun (https://github.com/fajfa[GH]), Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_11-added]#<<2021_3_11-added,Added:>>#
+* Added the ability to enable split login form (1st step email, 2nd step password)
+* Added random and additional date manipulation expression functions (https://github.com/cortezaproject/corteza-server/pull/238[#238])
+* Added workflow support for messagebus/queue capabilities
+* Added workflow functions for role membership management
+* Added a deleted indicator when viewing a deleted workflow
+
+.[#2021_3_11-changed]#<<2021_3_11-changed,Changed:>>#
+* Changed handling of default auth clients to restrict most modifications.
+* Minor UI/UX webapp changes and improvements
+
+.[#2021_3_11-fixed]#<<2021_3_11-fixed,Fixed:>>#
+* Skipped IdP due to invalid checks
+* Fixed workflow execution stack trace log order for most scenarios (see <<2021_3_11-important,upgrade notes>>).
+* Fixed deferred workflow execution; addressed data races and general access control issues
+* Triggering of deleted workflows (https://github.com/cortezaproject/corteza-server/issues/198[#198])
+* Reworked default record value logic to make it easier to work with from web applications
+* Expression function parameter and return value casting for string functions
+* Nil pointer panics in auth and document rendering
+* Fixed invalid template handle validation
+* Fixed improper newline encoding in envoy exported documents
+
+== `2021.3.10`
+
+*Released on*: 2021-07-20
+
+*Contributors*: Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_10-fixed]#<<2021_3_10-fixed,Fixed:>>#
+* Fixed `corteza-vue` NPM package build (it used `2021.9.x` instead of `2021.3.x`)
+* Fixed system user creation through workflows
+
+== `2021.3.9`
+
+.[#2021_3_9-important]#<<2021_3_9-important,Important upgrade notes:>>#
+* {PRODUCT_NAME} `2021.3.9` included an incorrect build of internal libraries, which may break specific features.
+The issue is resolved with `2021.3.10`
+
+*Released on*: 2021-07-14
+
+*Contributors*: Tomaž Jerman (https://github.com/tjerman[GH]), Denis Arh (https://github.com/darh[GH]), Peter Grlica (https://github.com/petergrlica[GH]), Vivek Patel (https://github.com/vicpatel[GH])
+
+.[#2021_3_9-fixed]#<<2021_3_9-fixed,Fixed:>>#
+* Refactored parts of the workflow execution logic and state management to improve execution stability and avoid infinite resource locking
+* Fixed external authentication provider registration
+* Fixed broken `$authUser` and `$authToken` in internal {PRODUCT_NAME} libraries
+
+== `2021.3.8`
+
+*Released on*: 2021-07-06
+
+*Contributors*: Jože Fortun (https://github.com/fajfa[GH]), Tomaž Jerman (https://github.com/tjerman[GH]), Denis Arh (https://github.com/darh[GH]), Peter Grlica (https://github.com/petergrlica[GH])
+
+.[#2021_3_8-changed]#<<2021_3_8-changed,Changed:>>#
+* Added throttling for record manipulation api calls
+
+.[#2021_3_8-fixed]#<<2021_3_8-fixed,Fixed:>>#
+* Refactored parts of {APP_NAME_WORKFLOW} setup and workflow execution logic to resolve data race conditions
+* Fixed improper workflow execution handler closure state management that overwrote the security context
+* Fixed {APP_NAME_WORKFLOW} configurator edge-cases where workflows were unable to be saved
+* Fixed `onInterval` and `onTimestamp` constraint configuration
+
+.[#2021_3_8-security]#<<2021_3_8-security,Security:>>#
+* fixed XSS sanitization on text fields
+
+== `2021.3.7`
+
+.[#2021_3_7-important]#<<2021_3_7-important,Important upgrade notes:>>#
+* The {APP_AUTOMATION} workflow step is now disabled if the {APP_AUTOMATION} server is not enabled.
+If a {APP_AUTOMATION} workflow step is already in the workflow, but the {APP_AUTOMATION} server is not enabled, the workflow will now throw an error.
+* The "change the order in which the workflow and its triggers are saved to conform with the back-end logic" introduces edge cases where some workflows were unable to be updated.
+The issue is resolved with `2021.3.8`.
+
+*Released on*: 2021-06-22
+
+*Contributors*: Vivek Patel (https://github.com/vicpatel[GH]), Jože Fortun (https://github.com/fajfa[GH]), Tomaž Jerman (https://github.com/tjerman[GH])
+
+.[#2021_3_7-changed]#<<2021_3_7-changed,Changed:>>#
+* Added validation for {APP_AUTOMATION} workflow steps.
+* Change `Record` and `User` module field state management to better support dynamic prefilters
+
+.[#2021_3_7-fixed]#<<2021_3_7-fixed,Fixed:>>#
+* Rework the auth plugin to selectively clear the `localStorage` instead of clearing the whole thing
+* Fixed record updating for modules with deleted fields
+* Fixed record value validation for required, forbidden fields
+* Fixed improper handling of read-only module fields with default values
+* Fixed module and chart timestamp sorting
+* Improved record value manipulation from inside workflows
+* Fixed invalid input state for deferred trigger configuration (timestamp and interval)
+* Change the order in which the workflow and its triggers are saved to conform with the back-end logic
+* Add missing invoker when executing client-scripts
+
+.[#2021_3_7-security]#<<2021_3_7-security,Security:>>#
+* General system security improvements
+
+== `2021.3.6`
+
+*Released on*: 2021-06-07
+
+*Contributors*: Tomaž Jerman (https://github.com/tjerman[GH]), Vivek Patel (https://github.com/vicpatel[GH]), Jože Fortun (https://github.com/fajfa[GH])
+
+.[#2021_3_6-fixed]#<<2021_3_6-fixed,Fixed:>>#
+* Fixed improper module field default value validation when combined with required fields
+* Fix pre-filter processing for `User` module fields
+
+.[#2021_3_6-removed]#<<2021_3_6-removed,Removed:>>#
+* Temporarily removed the change regarding "fixed ComposeRecord filtering with multi-value fields"
+
+== `2021.3.5`
+
+.[#2021_3_5-important]#<<2021_3_5-important,Important upgrade notes:>>#
+* The "fixed ComposeRecord filtering with multi-value fields" introduced some additional edge-cases which prevent the record search from working.
+`2021.3.6` temporarily reverts the change until it is addressed properly.
+
+*Released on*: 2021-05-25
+
+*Contributors*: Vivek Patel (https://github.com/vicpatel[GH]), Tomaž Jerman (https://github.com/tjerman[GH]), Jože Fortun (https://github.com/fajfa[GH]), Peter Grlica (https://github.com/petergrlica[GH]), Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_5-added]#<<2021_3_5-added,Added:>>#
+* Added additional workflow functions to support `KV` and `KV`-like manipulations
+
+.[#2021_3_5-changed]#<<2021_3_5-changed,Changed:>>#
+* Added toast translations for federation notifications
+
+.[#2021_3_5-fixed]#<<2021_3_5-fixed,Fixed:>>#
+* Fixed improper logout handling, which preserved some tokens
+* Fixed federation structure sync (added a response wrapper to API response)
+* Fixed ComposeRecord filtering with multi-value fields
+* Fixed improper try-catch workflow step handling that prematurely terminated the workflow execution
+* Fixed improper workflow pre-run validations that cycled the execution procedure
+* Fixed {APP_AUTOMATION} helpers to properly use ListResponse
+
+== `2021.3.4`
+
+.[#2021_3_4-important]#<<2021_3_4-important,Important upgrade notes:>>#
+* The workflow call stack size is now limited to `16` by default and can be overwritten via the `WORKFLOW_CALL_STACK_SIZE` `.env` variable.
+The call stack limitation prevents implicit workflow invocations from running infinitely.
+
+*Released on*: 2021-05-14
+
+*Contributors*: Vivek Patel (https://github.com/vicpatel[GH]), Tomaž Jerman (https://github.com/tjerman[GH]), Jože Fortun (https://github.com/fajfa[GH]), Mia Arh (https://github.com/zmija[GH]), Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_4-added]#<<2021_3_4-added,Added:>>#
+* Added a failsafe that prevents infinite workflow executions due to implicit invocations
+* Added support for removing SCIM role/group members
+* Added a {PRODUCT_NAME} {APP_NAME_ADMIN} screen to set the impersonating user for auth clients using `client_credentials` grant type
+
+.[#2021_3_4-changed]#<<2021_3_4-changed,Changed:>>#
+* Hide document preview options for document types where a render driver is not available (such as PDF)
+
+.[#2021_3_4-fixed]#<<2021_3_4-fixed,Fixed:>>#
+* Fixed workflows not rendering properly after a save
+* Improved workflow import error reporting
+* Improve integration between workflows and {APP_AUTOMATION} server
+* Fixed session lifetime when doing external authentication
+* Fixed error handling in {APP_NAME_COMPOSE} namespace editor
+* Fixed the CSV size limitation issue when importing ComposeRecords
+
+== `2021.3.3`
+
+*Released on*: 2021-04-29
+
+*Contributors*: Jože Fortun (https://github.com/fajfa[GH])
+
+.[#2021_3_3-added]#<<2021_3_3-added,Added:>>#
+* Added support for copy/pasting across different workflows
+* Added support for workflow import & export
+
+== `2021.3.2`
+
+*Released on*: 2021-04-20
+
+*Contributors*: Jože Fortun (https://github.com/fajfa[GH]), Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_2-added]#<<2021_3_2-added,Added:>>#
+* Added session screen on the {PRODUCT_NAME} {APP_NAME_ADMIN} to monitor workflow execution and their status
+* Added support for custom initial scope when testing workflows
+
+.[#2021_3_2-fixed]#<<2021_3_2-fixed,Fixed:>>#
+* Fixed {APP_NAME_COMPOSE} module configurator field picker bug, where double click didn't add the field
+* Fixed {APP_NAME_COMPOSE} module fields not respecting their configured order
+* Fixed excessive redirects for authentication procedures
+
+== `2021.3.1`
+
+.[#-important]#<<2021_3_1-important,Important upgrade notes:>>#
+* To apply the CRM extension changes, re-provision or import corteza-(server https://github.com/cortezaproject[GH])blob/2021.3.x/provision/700_crm/1600_workflows.yaml[this] through the CLI.
+
+*Released on*: 2021-04-14
+
+*Contributors*: Tomaž Jerman (https://github.com/tjerman[GH]), Jože Fortun (https://github.com/fajfa[GH]), Mia Arh (https://github.com/zmija[GH]), Denis Arh (https://github.com/darh[GH])
+
+.[#2021_3_1-Changed]#<<2021_3_1-Changed,Changed:>>#
+* Improve the authentication flow by keeping the user on the same page when possible
+* Moved automation scripts under the Automation section in the admin panel
+* {APP_NAME_WORKFLOW} swimlanes now need to be double clicked to open the configurator
+* The {APP_NAME_WORKFLOW} testing overlay is now automatically removed when the workflow changes
+* Improved the `Ctrl/CMD + S` keybinding in the {APP_NAME_WORKFLOW} editor to improve UX
+* Tweaked the new workflow creation flow
+
+.[#2021_3_1-fixed]#<<2021_3_1-fixed,Fixed:>>#
+* Fixed envoy ComposeRecord resource self and cross-referencing
+* Fixed provisioning of auth clients
+* Fixed improper one dimensional page block rescaling on {APP_NAME_COMPOSE} page builder
+* Fixed bug where record selector default options were not displayed if query existed
+* Prevent the workflow steps to reuse step identifiers
+* Fixed workflow test tooltip display and content
+* Fixed {PRODUCT_NAME} CRM workflow bugs and typos
+
+== `2021.3.0`
+
+*Released on*: 2021-04-04
+
+*Contributors*: Jože Fortun (https://github.com/fajfa[GH]), Tomaž Jerman (https://github.com/tjerman[GH]), Denis Arh (https://github.com/darh[GH]), Mia Arh (https://github.com/zmija[GH]), Peter Grlica (https://github.com/petergrlica[GH])
+
+.[#2021_3_0-added]#<<2021_3_0-added,Added:>>#
+* Added support for low-code/no-code automation via xref:2021.3@integrator-guide:workflows/index.adoc[{APP_NAME_WORKFLOW}]
+* Introduced an authorization server with support for authorization code and client credential OAuth2 flows
+* Added support for document template management and rendering (HTML and PDF)
+* Added support for file encoding via envoy
+* Compose record federation now supports the Activity Stream protocol
+
+.[#2021_3_0-Changed]#<<2021_3_0-Changed,Changed:>>#
+* Upgraded Go version to `1.16`
+* Reworked system asset embedding with `//go:embed`
+* Codebase cleanup and removed the `With(ctx)` anti-pattern
+* Reworked {APP_NAME_COMPOSE} record export using envoy
+* Changed {APP_AUTOMATION} server to be disabled by default due to the introduction of {APP_NAME_WORKFLOW}
+
+.[#2021_3_0-removed]#<<2021_3_0-removed,Removed:>>#
+* Removed {PRODUCT_NAME} Messaging (web application and API endpoints)
+* Removed the authentication web application
+* Removed legacy authentication endpoints
+
+.[#2021_3_0-fixed]#<<2021_3_0-fixed,Fixed:>>#
+* Pagination & sorting fixes
+* Fixed `UserBeforeUpdate`/`UserBeforeDelete` event bus events
