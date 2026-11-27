@@ -1,0 +1,121 @@
+[
+ {
+  "value": {
+   "b": 1,
+   "a": "привет мир",
+   "z": [
+    null,
+    true,
+    false
+   ]
+  },
+  "canonical": "{\"a\":\"привет мир\",\"b\":1,\"z\":[null,true,false]}",
+  "sha256": "f5e51b0b1ac7dd189a063f5bf572cb17e358f2f58ba8623264317fe8d043010d"
+ },
+ {
+  "value": {
+   "ctrl": "a\nb\tc\bd\fe\rf\\g\"h\u0001"
+  },
+  "canonical": "{\"ctrl\":\"a\\nb\\tc\\bd\\fe\\rf\\\\g\\\"h\\u0001\"}",
+  "sha256": "4fa0811b8e7a2d83a7bec0489a6ff9aa39c4196e6d7395efbc026e3e8345bd33"
+ },
+ {
+  "value": {
+   "num": 1.0
+  },
+  "canonical": "{\"num\":1.0}",
+  "sha256": "d6104f4518d30ae4790d2ac84bfff91e013b2d384b4adce4f93e08f91b874654"
+ },
+ {
+  "value": {
+   "num": 0.1
+  },
+  "canonical": "{\"num\":0.1}",
+  "sha256": "af03b7bbe09195d7c6269308cdc108783d8b18435bd1da0881d3e742b23d889d"
+ },
+ {
+  "value": {
+   "num": -0.0
+  },
+  "canonical": "{\"num\":-0.0}",
+  "sha256": "98d35c4a8fc72415767b0ba5bbf1cfb65ee46d56cb73fd54a6460861df75aad0"
+ },
+ {
+  "value": {
+   "num": 1e+16
+  },
+  "canonical": "{\"num\":1e+16}",
+  "sha256": "26718fb47b8de9d0a8e17b945621385ad40b5a06effe787a028984544bf89c86"
+ },
+ {
+  "value": {
+   "num": 1e-07
+  },
+  "canonical": "{\"num\":1e-07}",
+  "sha256": "3710c54505941ce66f2081f633d41918e4428615053829ef6c20ef294a2527fa"
+ },
+ {
+  "value": {
+   "num": 1.2345678901234568e+20
+  },
+  "canonical": "{\"num\":1.2345678901234568e+20}",
+  "sha256": "dd0cf87ce716ceaaca921c766bca2e3be81af93c69c797ec60b9cedbc5eb5a7b"
+ },
+ {
+  "value": {
+   "num": 2.5e-05
+  },
+  "canonical": "{\"num\":2.5e-05}",
+  "sha256": "1f9aa30ad6d4c7f0f2c0741c11b9b0d984f1e748580e5961a44e3cb4383054af"
+ },
+ {
+  "value": {
+   "num": 1.5
+  },
+  "canonical": "{\"num\":1.5}",
+  "sha256": "06d9af454e25aa9a71e6ce410cad2265b9d2b9d45889112d209bc1673eade37b"
+ },
+ {
+  "value": {
+   "num": 100.0
+  },
+  "canonical": "{\"num\":100.0}",
+  "sha256": "85fd469b3645f47151c12705ef18330e0dc6e12c63a585c81cef3766141fc08f"
+ },
+ {
+  "value": {
+   "big": 123456789012345678901234567890
+  },
+  "canonical": "{\"big\":123456789012345678901234567890}",
+  "sha256": "d3afcde0129b0b1c6f30ff1257fd80e689bc646dbf1e6185a0f2b204d58a04b9"
+ },
+ {
+  "value": {
+   "nested": {
+    "язык": {
+     "список": [
+      {
+       "x": 1
+      },
+      {}
+     ]
+    },
+    "empty": {}
+   }
+  },
+  "canonical": "{\"nested\":{\"empty\":{},\"язык\":{\"список\":[{\"x\":1},{}]}}}",
+  "sha256": "219428ce0bf619d5200cb7cec295984d79cea1882cea8b892f0d786d06ea1cf7"
+ },
+ {
+  "value": {
+   "unicode": "🚀 é Ω"
+  },
+  "canonical": "{\"unicode\":\"🚀 é Ω\"}",
+  "sha256": "3df487104f619ca155a82cc083e0514958828a8d5f340a23d5dce1a6f168b080"
+ },
+ {
+  "value": [],
+  "canonical": "[]",
+  "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+ }
+]

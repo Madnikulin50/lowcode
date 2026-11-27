@@ -1,0 +1,388 @@
+{
+  "version": "INZH-OKN-2026.10-25.1",
+  "effectiveDate": "2026-10-25",
+  "partialResults": true,
+  "vatDefaultPercent": "22",
+  "priceCounts": "from_active_file",
+  "commercialNorms": "reference_only",
+  "works": [
+    "консервация",
+    "противоаварийные",
+    "ремонт",
+    "реставрация",
+    "приспособление",
+    "сопутствующие",
+    "не определено"
+  ],
+  "pdCodes": [
+    "PD-001",
+    "PD-002",
+    "PD-003",
+    "PD-004",
+    "PD-005",
+    "PD-006",
+    "PD-007",
+    "PD-008",
+    "PD-009",
+    "PD-010",
+    "PD-011",
+    "PD-012"
+  ],
+  "sheets": {
+    "analysis": [
+      "ВОР",
+      "Спецификация",
+      "Расчёты",
+      "Сверка объёмов",
+      "Замечания_ПД",
+      "Нормативные ссылки",
+      "Вопросы"
+    ],
+    "quotation": [
+      "КП_Смета",
+      "ВОР",
+      "Спецификация",
+      "ФОТ_Расчёт",
+      "Замечания_ПД"
+    ]
+  },
+  "normativeRegistry": "author_declarations_need_text_verification",
+  "originalDocuments": [
+    {
+      "title": "Анализ ПД и ВОР ОКН",
+      "type": "Источник методики",
+      "purpose": "Оригинал автора. Согласованные уточнения и распределение по агентам находятся в действующей методике.",
+      "filename": "Промт_ОКН_Анализ_ПД_и_ВОР_рев4.docx",
+      "url": "/methods/okn/revision-20261019/analysis-prompt-r4.docx",
+      "sha256": "9ac885031afe489011bdaef7abb0a09881095d1e44cfd109c890bbacf8462eaf",
+      "bytes": 41864,
+      "version": "4"
+    },
+    {
+      "title": "Скиллы ОКН 1–4",
+      "type": "Источник методики",
+      "purpose": "Оригинал автора. Согласованные уточнения и распределение по агентам находятся в действующей методике.",
+      "filename": "Скиллы_ОКН_комплект_4шт_рев4 (2).docx",
+      "url": "/methods/okn/revision-20261019/skills-1-4-r4.docx",
+      "sha256": "cc825f05f938c76a43a06df09241e4f7a1044b00aedbc9a743fe992947c83816",
+      "bytes": 41300,
+      "version": "4"
+    },
+    {
+      "title": "Промпт коммерческого КП ОКН",
+      "type": "Источник методики",
+      "purpose": "Оригинал автора. Согласованные уточнения и распределение по агентам находятся в действующей методике.",
+      "filename": "ПРОМТ_ОКН-КП_рев1_проект (1).docx",
+      "url": "/methods/okn/revision-20261019/quotation-prompt-r1.docx",
+      "sha256": "7e6ab16e51da27f2b4f7ec50094bee7a8b3d34fb8381b9ed887af177f17802d2",
+      "bytes": 40843,
+      "version": "1"
+    },
+    {
+      "title": "Скилл 5 · КП ОКН",
+      "type": "Источник методики",
+      "purpose": "Оригинал автора. Согласованные уточнения и распределение по агентам находятся в действующей методике.",
+      "filename": "Скилл_5_ОКН-КП_рев1_18.10.2026 (1).docx",
+      "url": "/methods/okn/revision-20261019/skill-5-quotation-r1.docx",
+      "sha256": "5c9969d1105fba821a95f6c5aad258a0557c3c7a73dd8d37459b56076f20d1a8",
+      "bytes": 39657,
+      "version": "1"
+    },
+    {
+      "title": "Реестр нормативных источников ОКН",
+      "type": "Источник методики",
+      "purpose": "Оригинал автора. Согласованные уточнения и распределение по агентам находятся в действующей методике.",
+      "filename": "Реестр_НБ_ОКН_рев4_18.10.2026 (1).docx",
+      "url": "/methods/okn/revision-20261019/normative-register-r4.docx",
+      "sha256": "15f1a181f8a10dcf8af7169a767637e9072a55256aa74a601aec25b5f741bc38",
+      "bytes": 40693,
+      "version": "4"
+    },
+    {
+      "title": "Разделы ПД для анализа и составления ВОР · инструкция инженера",
+      "type": "Источник методики",
+      "purpose": "Инструкция инженера от 25.10.2026. Разобрана один раз; дополнения объединены с действующими правилами по этапам.",
+      "filename": "Разделы_ПД_для_анализа_и_составления_ВОР.docx",
+      "url": "/methods/okn/revision-20261025/pd-sections-engineer.docx",
+      "sha256": "67864f936673f79d944caa2af1dbb348fa18f0bcd70acb31e5be43e44c580e91",
+      "bytes": 22391,
+      "version": "25.10.2026"
+    }
+  ],
+  "document": {
+    "title": "Действующая методика ОКН и инструкции агентов",
+    "type": "Методика",
+    "purpose": "Объединённые правила с инструкцией инженера от 25.10.2026: состав ПД, роли источников, самостоятельная ВОР и последующая сверка.",
+    "filename": "effective-methodology.md",
+    "url": "/methods/okn/revision-20261025/effective-methodology.md",
+    "sha256": "6143312a2128ee6b4b0909c5a256adbeb459b1c58a4466b0a034ffcf7beef228",
+    "bytes": 43030,
+    "version": "INZH-OKN-2026.10-25.1"
+  },
+  "normativeSources": [
+    {
+      "id": "NB-R4-1",
+      "document": "ФЗ от 25.06.2002 № 73-ФЗ «Об ОКН...»",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Ред. от 10.06.2026, в силу с 01.09.2026; ст. 27, 30, 36, 40–45.1, 47.4, 64, 73",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-2",
+      "document": "ПП РФ от 25.04.2024 № 530 «Положение о ГИКЭ» (ред. 28.03.2025)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Заменило ПП № 569 от 15.07.2009; действует до 01.09.2029",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-3",
+      "document": "Приказ Минкультуры от 13.08.2025 № 1455",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Порядок подготовки и согласования ПД на сохранение ОКН; рег. Минюста 19.09.2025 № 83584",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-4",
+      "document": "Приказ Минстроя от 04.08.2020 № 421/пр (ред. 30.01.2026)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Методика сметной стоимости, включая работы по сохранению ОКН",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-5",
+      "document": "Приказ Минкультуры от 13.01.2016 № 28",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Предмет охраны; при отсутствии — работа по паспорту",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-6",
+      "document": "ПП РФ от 05.03.2007 № 145 (ред. 28.04.2026)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Госэкспертиза ПД; взаимодействие с ГИКЭ",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-7",
+      "document": "НК РФ, пп. 15 п. 2 ст. 149",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Перечень работ по сохранению ОКН",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-8",
+      "document": "ПП РФ от 28.01.2022 № 67 «О лицензировании деятельности по сохранению ОКН» (ред. 11.02.2026) + 99-ФЗ + приказ Минкультуры № 1517 от 25.11.2020",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Исправлено: ранее ошибочно № 1437. Лицензирует Минкультуры",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-9",
+      "document": "ПП РФ от 16.02.2008 № 87 (состав разделов ПД)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Исправлено: дата 16.02.2008 (ранее ошибочно 16.05.2011); применяется в связке с № 1455",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-10",
+      "document": "Приказ Минкультуры от 05.07.2023 № 2008",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Временные обязательные требования при деятельности по сохранению ОКН; cons_doc_LAW_455497; публикация 0001202308250033",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-11",
+      "document": "Приказ Мосгорнаследия от 20.04.2026 № 328",
+      "level": "Москва",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Организация ГИКЭ в Москве; № 394/2024 и № 934/2016 утратили силу",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-12",
+      "document": "Закон г. Москвы от 13.11.2024 № 24 «Об объектах культурного наследия в городе Москве» (ред. от 25.12.2024)",
+      "level": "Москва",
+      "authorStatus": "ПОДТВЕРЖДЕНО (рев.4)",
+      "note": "В силу с 01.01.2025; уполномоченный орган: задание, разрешение, согласование ПД, утверждение отчётности, участие в приёмке (п. 14 ч. 1 ст. 3); работы по содержанию — уведомление за 5 раб. дней (ст. 7); зоны охраны (ст. 8); акты технического состояния (ст. 11). ИСПРАВЛЕНО: мой прежний «Кодекс № 11 от 14.06.2016» — ошибка",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-13",
+      "document": "Закон МО от 08.02.2018 № 11/2018-ОЗ «Об объектах культурного наследия Московской области» (ред. от 09.07.2025; принят пост. Мособлдумы от 25.01.2018 № 10/42-П)",
+      "level": "Московская область",
+      "authorStatus": "ПОДТВЕРЖДЕНО (рев.4)",
+      "note": "Заменил Закон № 26/2005-ОЗ; орган охраны — ГУКН МО; задания, разрешения, согласование ПД — ст. 4 п. 5; предмет охраны — ст. 4 п. 19. ИСПРАВЛЕНО: № 53/2011-ОЗ был ошибочным реквизитом",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-14",
+      "document": "СРП-2007 «Свод реставрационных правил» (части 1–7, 3-я редакция)",
+      "level": "Федеральный (отраслевой)",
+      "authorStatus": "ПОДТВЕРЖДЕНО (рев.4)",
+      "note": "Профильный технологический норматив по сохранению ОКН (Минкультуры); docs.cntd.ru/document/1200085630; распространяется на научно-исследовательские, проектные и производственные работы. ИСПРАВЛЕНО: СП 305.1325800.2017 — это геотехнический мониторинг (приказ № 1435/пр), не реставрация",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-15",
+      "document": "ГЭСН-2020 (приказы №№ 871/пр–875/пр от 26.12.2019), в т.ч. ГЭСНр-2020 — нормы на ремонтно-реставрационные работы; ФЕР-2020/ФЕРр-2020",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО (рев.4)",
+      "note": "Базовая сметная нормативная база; изменения — приказы типа № 172/пр от 30.03.2020 и последующие; актуальные изм. на 2026 — сверять на minstroyrf.gov.ru / ФГИС ЦС",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-16",
+      "document": "Приказ Минстроя от 14.07.2022 № 571/пр",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО (рев.4)",
+      "note": "Способы и методы применения сметных норм на ремонтно-реставрационные работы, обусловленные особенностями производства работ",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-17",
+      "document": "ГОСТ Р 55528-2013 (состав научно-проектной документации по сохранению ОКН)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО КОСВЕННО",
+      "note": "Через письмо Минкультуры от 24.03.2015 № 90-01-39-ГП; действие ГОСТ (не заменён ли) — ПРОВЕРИТЬ",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-18",
+      "document": "Письмо Минкультуры от 16.10.2015 № 338-01-39-ГП (методрекомендации по НПД)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Состав научно-проектной документации",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-19",
+      "document": "Письмо Минкультуры от 23.07.2025 № 13023-12-02@",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "ГИКЭ разделов об обеспечении сохранности (ст. 30, 36 73-ФЗ)",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-20",
+      "document": "Перечень видов работ, составляющих деятельность по сохранению ОКН (ДГОКН Минкультуры)",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО КОСВЕННО",
+      "note": "culture.gov.ru — раздел лицензирования; использовать как актуальный классификатор работ вместо неподтверждённого приказа № 231",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-21",
+      "document": "Перечни видов реставрационных работ (лицензионная практика Росохранкультуры, приказы 2008–2011)",
+      "level": "Федеральный (исторический)",
+      "authorStatus": "ПОДТВЕРЖДЕНО КОСВЕННО",
+      "note": "Справочная таксономия: каменное/деревянное зодчество, металл, кровли, штукатурка и лепнина, окраски, художественные изделия, ландшафт",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-22",
+      "document": "ОКВЭД 2, группировка 43.99",
+      "level": "Федеральный",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Приказ Росстандарта от 21.12.2017 № 2048-ст",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-23",
+      "document": "Приказы Москомэкспертизы по нормам НР и СП (МКЭ-ОД/18-21, МКЭ-ОД/24-33 и др.)",
+      "level": "Москва",
+      "authorStatus": "ПОДТВЕРЖДЕНО",
+      "note": "Московский сметный контур; редакции на 2026 — на сайте Москомэкспертизы",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    },
+    {
+      "id": "NB-R4-24",
+      "document": "Приказ Минкультуры от 20.02.2015 № 231 «Классификация работ...»",
+      "level": "Федеральный",
+      "authorStatus": "НЕ ПОДТВЕРЖДЁН",
+      "note": "Четыре независимых поиска (Consultant, DDG lite, разные формулировки) не дали документа; вероятно, реквизит ошибочен/документ утратил силу. Не использовать; опора — позиции 7, 10, 20 реестра",
+      "verification": "needs_verification",
+      "eligibleForAutomaticUse": false
+    }
+  ],
+  "pdAnalysis": {
+    "version": "INZH-PD-ANALYSIS-2026.10-25.1",
+    "sourceSha256": "67864f936673f79d944caa2af1dbb348fa18f0bcd70acb31e5be43e44c580e91",
+    "sourceUrl": "/methods/okn/revision-20261025/pd-sections-engineer.docx",
+    "regionScope": [
+      "Москва",
+      "Московская область"
+    ],
+    "workZones": [
+      "конструктив",
+      "фасад",
+      "интерьер",
+      "инженерия",
+      "не определено",
+      "не применимо"
+    ],
+    "projectComparisonBase": "project",
+    "thresholds": {
+      "greenMax": "5",
+      "yellowMax": "15"
+    },
+    "zeroProject": "red_without_percent_unless_both_zero",
+    "optionalDocuments": [
+      "НРО",
+      "отдельный том ПОР/ПОС",
+      "проектная ВОР"
+    ],
+    "measurementPolicy": "calibrated_and_sourced_or_question",
+    "selfCalculationBeforeProjectComparison": true,
+    "ruleIds": [
+      "OKN-R4-01",
+      "OKN-R4-02",
+      "OKN-R4-03",
+      "OKN-R4-04",
+      "OKN-R4-06",
+      "OKN-R4-07",
+      "OKN-R4-12",
+      "OKN-R4-13",
+      "OKN-R4-14",
+      "OKN-R4-15",
+      "OKN-R4-16",
+      "OKN-R4-17",
+      "OKN-R4-25",
+      "OKN-R4-26",
+      "OKN-R4-27",
+      "OKN-R4-29"
+    ]
+  }
+}

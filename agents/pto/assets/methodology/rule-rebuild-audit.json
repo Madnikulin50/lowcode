@@ -1,0 +1,337 @@
+{
+  "version": "INZH-RULE-REBUILD-AUDIT-2026.10-29.1",
+  "targetVersion": "INZH-ENGINEERING-2026.10-29.1",
+  "sourceRegistryVersion": "INZH-RULES-2026.10-25.1",
+  "rules": [
+    {
+      "sourceRuleId": "COMMON-SOURCE-01",
+      "sourceTextSha256": "f0f31dd574aa80f3564d95fc7229397f2c94251c4303bd62f6797c90d77fd935",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-SOURCE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "COMMON-MISSING-01",
+      "sourceTextSha256": "e1ecd0c074dbc0405c6e732c29129e08f6db88c27c3c2429ff30b40234ea4326",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-UNKNOWN"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "COMMON-MATH-01",
+      "sourceTextSha256": "19d32e56aaff0496d77c4c9f3862147cba3de8b5f176e80beca5a36089576f06",
+      "decision": "перенести в программу",
+      "targetIds": [
+        "SYS-CALCULATE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "COMMON-EXCEPTION-01",
+      "sourceTextSha256": "29e6b809d480486ca899ab9ff76570659c9551353cd23e10b49842496ba839bd",
+      "decision": "уточнить область блокировки",
+      "targetIds": [
+        "READY-LOCAL",
+        "READY-TECHNICAL"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "COMMON-VERSION-01",
+      "sourceTextSha256": "3d26bb846a495ade984876f9ff818465acc0ffc6ecada9870a21105b75b4d8bb",
+      "decision": "разделить",
+      "targetIds": [
+        "SYS-VERSIONS"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "COMMON-COVERAGE-01",
+      "sourceTextSha256": "98dbb959364503df69836daaaf6a4223a8d1399c98f9441f02397403c9eba6c1",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-COVERAGE",
+        "SYS-FILES"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-01",
+      "sourceTextSha256": "07da1c786ec630da08b1129c8a40da35bf27a65d17f20be9bfd5bd13f270bbce",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-BOUNDARY",
+        "ENG-SOURCE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-02",
+      "sourceTextSha256": "36366990dc61b286d6a6baf86d49d57a1b9314a2a86f6abaf0aa153142a93e52",
+      "decision": "объединить с чтением",
+      "targetIds": [
+        "ENG-COVERAGE",
+        "SYS-FILES"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-03",
+      "sourceTextSha256": "b42c2826a8b4eb9b63ecd3de0c8b30a669ef0b5646c55c1b377253625dc9e14b",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-OBJECT",
+        "ENG-ASSIGNMENT"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-04",
+      "sourceTextSha256": "3ecdf8904a9ebf72afc0786fb4534b6ae3dc0a762ffcc5a591ea7b4ee68d787c",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-HERITAGE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-05",
+      "sourceTextSha256": "4097de52b8dd06a58b9f7825a0b1ea77a25bdf7b47aa48728db3a4f0fc3479f2",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-NORM"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-06",
+      "sourceTextSha256": "b895326ffd9de9446c519fd5a7c4d326bfd1915be9ae2c8301e1ec2343341d90",
+      "decision": "заменить порядок проверки",
+      "targetIds": [
+        "ENG-CONFLICT",
+        "ENG-REVIEW",
+        "SYS-CONTINUE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-07",
+      "sourceTextSha256": "9e6e14a0e0e3d48e1cc5ef1b0673c32039d4dfdc1ec1361fdd9eb596dfab83e7",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-MEASUREMENT"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-08",
+      "sourceTextSha256": "18b44f55a4940b74e230b6b8ae600f97a2d2bb4068dbfce923d56d84ce736178",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-GEOMETRY"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-09",
+      "sourceTextSha256": "88cccb1a3f23040de14d641a4c4ba8b9ff080301aaebe38d4f6284e0f72c5fe0",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-PROFILES"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-10",
+      "sourceTextSha256": "44768ad9a471e220552f1b846369a036b3a4b034bc0db8bac88ae7720977ae4b",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-CONSUMPTION"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-11",
+      "sourceTextSha256": "d828bebf2afd6263c993c6a96168bcfdc2818248c41ac9c15f5e2076ae981ad2",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-PD-READING",
+        "ENG-CONFLICT"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-12",
+      "sourceTextSha256": "53952728b3640961c5687d623a418be36483bf810429ab8f042a8400a7e1ec44",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-PD-APPLICABILITY"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-13",
+      "sourceTextSha256": "9aff47a50449876d3cdafc8bee0774222e9256a8e545f96da7825690e10cc6ea",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-WORK-SCOPE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-14",
+      "sourceTextSha256": "b8a22894f55f385dc8dfa3911b6f4373fd67f6516c40d48a473ab0aee0680625",
+      "decision": "адаптировать роли",
+      "targetIds": [
+        "ENG-COMPLETENESS",
+        "ENG-WORK-SCOPE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-15",
+      "sourceTextSha256": "bc18c15873296717406b152598a128b475ddc67b303da379c4864569a0a8218e",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-RELATED"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-16",
+      "sourceTextSha256": "6f3240229d85080979864a1fc33aaed4e0ce914d0fc8f7cab46529523820b016",
+      "decision": "сохранить и перенести арифметику",
+      "targetIds": [
+        "ENG-COMPARISON",
+        "SYS-COMPARE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-17",
+      "sourceTextSha256": "f50b27bd2d486f4c9df97c773c9cb6bc8f39b783d89e86becbbb6275e525a7ba",
+      "decision": "уточнить область блокировки",
+      "targetIds": [
+        "READY-LOCAL",
+        "READY-TECHNICAL"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-18",
+      "sourceTextSha256": "06d5a44478bb8ae716f687a6c0fc94f961a075396fb9a2b42634d1700beb93b6",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-RESEARCH",
+        "ENG-CANDIDATE"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-19",
+      "sourceTextSha256": "2e83eac10399c13437bdb8c187563869259e9731c76b051aa64ee619b8e2a530",
+      "decision": "разделить",
+      "targetIds": [
+        "ENG-CATALOGUE",
+        "ENG-BOUNDARY"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-20",
+      "sourceTextSha256": "ba105f60f6a9dd480200ed792b4081a2c79223c64c27338b54dfed66f2535f60",
+      "decision": "отложить до КП",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-21",
+      "sourceTextSha256": "c3be794eb3c29d2b4e6b6477118bcb79cc22aae2d13fd216885a037639e66cce",
+      "decision": "отложить до КП",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-22",
+      "sourceTextSha256": "290894244ebf2345e6cd44d3807b5e6026caaeca40dd2280b278660eefba5480",
+      "decision": "отложить до КП и ЛСР",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-23",
+      "sourceTextSha256": "af282257d5b69d2c505eb9f4ade9dcc8d4ca92dbaf7b3b2e64cb02060299dc42",
+      "decision": "отложить до КП",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-24",
+      "sourceTextSha256": "8c97c6469b01a649658154d859a2fed7ba7493513e09953f6c2de577117235e1",
+      "decision": "отложить до отдельной ЛСР",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-25",
+      "sourceTextSha256": "2fa06d2ab063287823b9311c6e3221d19f24e8594c526f704ba210686dc23cd8",
+      "decision": "адаптировать роли",
+      "targetIds": [
+        "ENG-REVIEW"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-26",
+      "sourceTextSha256": "66d994e3425cc56cb730c4da3b430a754a52299f3213f7f63cf71d5e37a8412a",
+      "decision": "разделить",
+      "targetIds": [
+        "SYS-EXPORT"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-27",
+      "sourceTextSha256": "e5426e5d707c5a6e2741e6b40aa6fd65506f1b9338c31f59377f1b5d775abaa8",
+      "decision": "разделить",
+      "targetIds": [
+        "READY-CONFIRMED",
+        "READY-DRAFT"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-28",
+      "sourceTextSha256": "3654131fff13738c87d92685b9aeb2f5385d642eccba1ce1429d468e4757a845",
+      "decision": "отложить до производства",
+      "targetIds": [],
+      "deferred": true
+    },
+    {
+      "sourceRuleId": "OKN-R4-29",
+      "sourceTextSha256": "99f007794127f293917164510188ec981db55f398f204ab6fbeb612690c86bde",
+      "decision": "сохранить",
+      "targetIds": [
+        "SYS-VERSIONS",
+        "ENG-BOUNDARY"
+      ],
+      "deferred": false
+    },
+    {
+      "sourceRuleId": "OKN-R4-30",
+      "sourceTextSha256": "f0d519050efeca4c3370a008107563c12c74643b782ad268a9ea54b99e9aa256",
+      "decision": "сохранить",
+      "targetIds": [
+        "ENG-GEOMETRY",
+        "ENG-CANDIDATE"
+      ],
+      "deferred": false
+    }
+  ],
+  "sha256": "cc4a93fc1504166b1b3cc058eff1f52596d4d4bd7f74078941f37d53867f9bde",
+  "sourceRegistrySha256": "5e810cb5737e2ecf124b07b99156536ae76b79d731a72c0e419cafb17804a641"
+}

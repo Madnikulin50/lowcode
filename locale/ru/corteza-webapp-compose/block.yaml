@@ -72,6 +72,8 @@ selector:
       description: Поиск изображений по полям записи
     anomaly:
       description: Статистика и находки поиска аномалий
+    ptoVor:
+      description: Таблица ВОР комплекта ПТО от агента
 anomaly:
   label: Аномалии
   allModules: Все модули
@@ -1521,3 +1523,23 @@ variables:
     defaultValueLabel: Значение по умолчанию
 configurator:
   refreshRate: Период автообновления
+ptoVor:
+  label: ВОР комплекта ПТО
+  empty: Строки ВОР ещё не рассчитаны
+  noKit: Откройте запись комплекта ПТО
+  loadError: Не удалось загрузить ВОР
+  position: Позиция
+  section: Раздел
+  quantity: Объём
+  unit: Ед.
+  basis: Основание
+  status: Готовность
+  checks: Замечания
+  byPD: По ПД
+  kitIdField: Поле идентификатора комплекта
+  kitIdFieldPlaceholder: kit_id
+  kitIdFieldHelp: Поле записи с идентификатором комплекта ПТО. Пусто — ID записи.
+  agentUrl: URL ПТО-агента
+  agentUrlHelp: Базовый URL агента ПТО (по умолчанию прокси /pto).
+  showBasis: Показывать основание
+  showChecks: Показывать замечания

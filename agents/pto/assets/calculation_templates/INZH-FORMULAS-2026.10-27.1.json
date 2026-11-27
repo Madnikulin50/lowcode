@@ -1,0 +1,516 @@
+{
+  "id": "okn-quantity-templates",
+  "version": "INZH-FORMULAS-2026.10-27.1",
+  "mode": "draft_quantities",
+  "title": "Типовые формулы ВОР: фасады и кровля",
+  "unitPolicy": "Единицы проверяются строго: м, м², м³, %, шт., кг, л, комплект (set). Комплект не является штукой. Неявных переводов единиц нет. Неизвестное количество остаётся null; один комплект не назначается автоматически.",
+  "limitations": [
+    "Шаблон задаёт арифметику, а не утверждает технологию или норму.",
+    "Выбор геометрии, базы площади и правила вычета обосновывается ПД или инженером.",
+    "Нет автоматического перевода площади в плане в площадь скатов.",
+    "Нет цен, ФОТ, нормативных процентов, коэффициентов запаса по умолчанию."
+  ],
+  "entries": [
+    {
+      "id": "MEASURED-QUANTITY",
+      "title": "Подтверждённое измеренное количество",
+      "expression": "quantity",
+      "outputUnit": "$quantity",
+      "parameters": [
+        {
+          "id": "quantity",
+          "label": "Измеренное количество",
+          "unit": "$quantity",
+          "minimum": "0"
+        }
+      ],
+      "conditions": [
+        "Величина подтверждена проектным источником или ответом инженера.",
+        "Проектная ВОР и предварительное КП не подменяют собственный расчёт."
+      ]
+    },
+    {
+      "id": "RECT-AREA",
+      "title": "Площадь прямоугольного участка",
+      "expression": "length*height",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "length",
+          "label": "Длина",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Высота или ширина",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Участок прямоугольный; размеры заданы в метрах.",
+        "Для ската нужны размеры на поверхности ската, а не только проекция в плане."
+      ]
+    },
+    {
+      "id": "TRIANGLE-AREA",
+      "title": "Площадь треугольного участка",
+      "expression": "base*height/2",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "base",
+          "label": "Основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Перпендикулярная высота",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Высота перпендикулярна основанию и относится к той же поверхности."
+      ]
+    },
+    {
+      "id": "TRAPEZOID-AREA",
+      "title": "Площадь трапециевидного участка",
+      "expression": "(base_a+base_b)*height/2",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "base_a",
+          "label": "Первое параллельное основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "base_b",
+          "label": "Второе параллельное основание",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        },
+        {
+          "id": "height",
+          "label": "Перпендикулярная высота",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Основания параллельны; размеры относятся к одной поверхности."
+      ]
+    },
+    {
+      "id": "NET-AREA",
+      "title": "Площадь после вычета проёмов",
+      "expression": "gross_area-opening_area",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "gross_area",
+          "label": "Исходная площадь",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "opening_area",
+          "label": "Подтверждённая площадь вычета",
+          "unit": "m2",
+          "minimum": "0"
+        }
+      ],
+      "conditions": [
+        "Вычет допустим для данной операции по ПД или решению инженера.",
+        "Не вычитать проёмы повторно из уже чистой площади."
+      ]
+    },
+    {
+      "id": "AREA-SHARE",
+      "title": "Площадь локального ремонта по принятой доле",
+      "expression": "area*percent/100",
+      "outputUnit": "m2",
+      "parameters": [
+        {
+          "id": "area",
+          "label": "Базовая площадь",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "percent",
+          "label": "Принятая доля, %",
+          "unit": "%",
+          "minimum": "0",
+          "maximum": "100"
+        }
+      ],
+      "conditions": [
+        "Доля имеет проектное или инженерное основание; универсальных 10% или 30% нет.",
+        "Предварительная доля КП не становится подтверждённой дефектностью."
+      ]
+    },
+    {
+      "id": "LAYER-VOLUME",
+      "title": "Объём слоя по площади и толщине",
+      "expression": "area*thickness",
+      "outputUnit": "m3",
+      "parameters": [
+        {
+          "id": "area",
+          "label": "Площадь слоя",
+          "unit": "m2",
+          "minimum": "0"
+        },
+        {
+          "id": "thickness",
+          "label": "Толщина слоя",
+          "unit": "m",
+          "minimum": "0",
+          "exclusiveMinimum": true
+        }
+      ],
+      "conditions": [
+        "Одинаковая подтверждённая толщина на всей выбранной площади.",
+        "Толщина задана в метрах; неоднородные участки считаются раздельно."
+      ]
+    },
+    {
+      "id": "PROCUREMENT-RESERVE",
+      "title": "Закупочное количество с отдельным запасом",
+      "expression": "quantity*(1+percent/100)",
+      "outputUnit": "$quantity",
+      "parameters": [
+        {
+          "id": "quantity",
+          "label": "Базовая потребность без запаса",
+          "unit": "$quantity",
+          "minimum": "0"
+        },
+        {
+          "id": "percent",
+          "label": "Обоснованный запас, %",
+          "unit": "%",
+          "minimum": "0",
+          "maximum": "100"
+        }
+      ],
+      "conditions": [
+        "Нужна связь с параметром проекта, принятым инженером без предварительного статуса.",
+        "Этот параметр явно не включает обработку и запас; процент имеет собственный источник.",
+        "Если обработка и запас включены или это неизвестно, повторное начисление запрещено."
+      ]
+    }
+  ],
+  "selectionContract": "operation_choice_v1",
+  "operations": [
+    {
+      "id": "FACADE-CLEAN",
+      "title": "Очистка фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Объём и технология операции подтверждаются проектом или решением инженера."
+    },
+    {
+      "id": "FACADE-REMOVE",
+      "title": "Удаление отделочного покрытия фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Объём и технология операции подтверждаются проектом или решением инженера."
+    },
+    {
+      "id": "FACADE-PLASTER",
+      "title": "Ремонт штукатурки фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA",
+        "AREA-SHARE",
+        "LAYER-VOLUME"
+      ],
+      "units": [
+        "m2",
+        "m3"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Доля ремонта и толщина имеют отдельное основание; сплошной ремонт не предполагается автоматически."
+    },
+    {
+      "id": "FACADE-PUTTY",
+      "title": "Шпатлевание фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA",
+        "AREA-SHARE",
+        "LAYER-VOLUME"
+      ],
+      "units": [
+        "m2",
+        "m3"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Объём и технология операции подтверждаются проектом или решением инженера."
+    },
+    {
+      "id": "FACADE-PRIMER",
+      "title": "Грунтование фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Объём и технология операции подтверждаются проектом или решением инженера."
+    },
+    {
+      "id": "FACADE-PAINT",
+      "title": "Окраска фасада",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Объём и технология операции подтверждаются проектом или решением инженера."
+    },
+    {
+      "id": "ROOF-REMOVE",
+      "title": "Демонтаж кровельного покрытия",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Нужна площадь поверхности скатов; площадь проекции в плане не подменяет её."
+    },
+    {
+      "id": "ROOF-INSTALL",
+      "title": "Монтаж кровельного покрытия",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA"
+      ],
+      "units": [
+        "m2"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Нужна площадь поверхности скатов; закупочное количество с запасом не является объёмом монтажа."
+    },
+    {
+      "id": "TIMBER-TREAT",
+      "title": "Обработка деревянных элементов",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA"
+      ],
+      "units": [
+        "m",
+        "m2",
+        "m3"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Единица и вид обработки заданы проектом; закупочный объём бруса не подменяет площадь обработки."
+    },
+    {
+      "id": "STEEL-TREAT",
+      "title": "Обработка металлических элементов",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA"
+      ],
+      "units": [
+        "m2",
+        "kg"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Единица и вид обработки заданы проектом; запас не начисляется как отдельная работа."
+    },
+    {
+      "id": "LINEAR-INSTALL",
+      "title": "Монтаж погонных элементов",
+      "templateIds": [
+        "MEASURED-QUANTITY"
+      ],
+      "units": [
+        "m"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Длина подтверждена отдельно; периметр, свесы и нахлёсты не выводятся без основания."
+    },
+    {
+      "id": "MATERIAL-PROCURE",
+      "title": "Потребность и закупка материала",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "LAYER-VOLUME",
+        "PROCUREMENT-RESERVE"
+      ],
+      "units": [
+        "m",
+        "m2",
+        "m3",
+        "pcs",
+        "kg",
+        "l"
+      ],
+      "kinds": [
+        "material"
+      ],
+      "condition": "Работы и закупка разделены. Обработка и запас повторно не добавляются; процент без источника запрещён."
+    },
+    {
+      "id": "OTHER-WORK",
+      "title": "Другая обоснованная работа",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA",
+        "AREA-SHARE",
+        "LAYER-VOLUME",
+        "custom"
+      ],
+      "units": [
+        "m",
+        "m2",
+        "m3",
+        "pcs",
+        "kg",
+        "l",
+        "set"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Указать конкретное название работы и причину отсутствия типовой операции. Стандартную арифметику считать типовым шаблоном; custom только при отсутствии подходящей формулы."
+    },
+    {
+      "id": "OTHER-MATERIAL",
+      "title": "Другой обоснованный материал",
+      "templateIds": [
+        "MEASURED-QUANTITY",
+        "RECT-AREA",
+        "TRIANGLE-AREA",
+        "TRAPEZOID-AREA",
+        "NET-AREA",
+        "AREA-SHARE",
+        "LAYER-VOLUME",
+        "PROCUREMENT-RESERVE",
+        "custom"
+      ],
+      "units": [
+        "m",
+        "m2",
+        "m3",
+        "pcs",
+        "kg",
+        "l",
+        "set"
+      ],
+      "kinds": [
+        "material"
+      ],
+      "condition": "Указать конкретный материал и причину отсутствия типовой операции; для запаса действуют все проверки базового количества."
+    },
+    {
+      "id": "EXECUTIVE-DOCUMENTATION",
+      "title": "Подготовка исполнительной документации",
+      "templateIds": [
+        "MEASURED-QUANTITY"
+      ],
+      "units": [
+        "set"
+      ],
+      "kinds": [
+        "work"
+      ],
+      "condition": "Работа включается по заданию или подтверждённому составу проекта. Сохраняй единицу «комплект». Количество берётся только из подтверждённого источника; если не задано, сохраняй строку с quantity=null, не подменяй штуками и не назначай один комплект."
+    }
+  ],
+  "quantityUnits": [
+    "m",
+    "m2",
+    "m3",
+    "pcs",
+    "kg",
+    "l",
+    "set"
+  ],
+  "bundleSha256": "a30a6b3f69473fa2c76599839a9354b1b964b5908b19d48babfd80de27813991"
+}

@@ -1,0 +1,8 @@
+{
+  "baseVersion": "INZH-RULES-2026.10-03.1",
+  "baseSha256": "50098f0ef6499e71eba5479d7d5217b7d918f91acdf74fe83e3589b4327c8f04",
+  "targetVersion": "INZH-RULES-2026.10-03.2",
+  "targetSha256": "4a796f450ab4aa8bd3c901d57a9ca3cb4e9ec8ba2a97c15dae60881eed0080c9",
+  "decisionFile": "decisions/REMARK-PLACEMENT.json",
+  "checkSuffix": " Согласованное решение REMARK-PLACEMENT: работа считается один раз в соответствующем разделе; раздел 5 содержит только ссылки на строки. ЗАКРЫТО-В ВОР означает учтено в ведомости."
+}

@@ -181,6 +181,7 @@ const catalog = [
   { kind: 'Automation', category: 'automation', icon: ['fas', 'play'], recordPageOnly: false, block: new compose.PageBlockAutomation() },
   { kind: 'RuleChain', category: 'automation', icon: ['fas', 'project-diagram'], recordPageOnly: false, block: new compose.PageBlockRuleChain() },
   { kind: 'AiChat', category: 'automation', icon: ['fas', 'brain'], recordPageOnly: false, block: new compose.PageBlockAiChat() },
+  { kind: 'PtoVor', category: 'content', icon: ['fas', 'table-list'], recordPageOnly: true, block: new compose.PageBlockPtoVor() },
   { kind: 'Variables', category: 'data', icon: ['fas', 'sliders-h'], recordPageOnly: false, block: new compose.PageBlockVariables() },
 ]
 

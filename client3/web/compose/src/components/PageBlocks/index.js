@@ -28,6 +28,8 @@ import MetricConfigurator from './MetricConfigurator/index.vue'
 import NavigationBase from './Navigation/Base.vue'
 import NavigationConfigurator from './Navigation/Configurator.vue'
 import ProgressBase from './ProgressBase.vue'
+import PtoVorBase from './PtoVorBase.vue'
+import PtoVorConfigurator from './PtoVorConfigurator.vue'
 import ProgressConfigurator from './ProgressConfigurator.vue'
 import RecordBase from './RecordBase.vue'
 import RecordConfigurator from './RecordConfigurator.vue'
@@ -105,6 +107,8 @@ const Registry = {
   CommentConfigurator,
   ProgressBase,
   ProgressConfigurator,
+  PtoVorBase,
+  PtoVorConfigurator,
   GeometryBase,
   GeometryConfigurator,
   TabsBase,
