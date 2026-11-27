@@ -49,6 +49,31 @@ Generated at startup, mirrors chat dynamic tools:
 3. Create `handlers/{entity}.go` in `mcp/handlers/` with `init{Entity}()` + handler funcs
 4. Add `init{Entity}(ctx, s)` call in `handlers/index.go`
 
+## Spec-driven development (spec-kit)
+
+Фичи, баги и оценка идей ведутся через GitHub spec-kit (процесс SDD). Всё
+скаффолдено в `.specify/` (шаблоны, скрипты, конституция, расширения) и
+`.kimi-code/skills/speckit-*` — project skills, вызываются как
+`/skill:speckit-<команда>`.
+
+- **CLI**: `specify` 1.4.5, установлен через `uv tool install specify-cli==1.4.5`
+  (версия запинена — у всей команды одинаковая; обновление: `uv tool install
+  specify-cli==<new> --force` + `specify integration upgrade kimi`).
+- **Флоу фичи**: `/skill:speckit-specify` → (опц. `speckit-clarify`) →
+  `speckit-plan` → `speckit-tasks` → (опц. `speckit-analyze`) →
+  `speckit-implement` → `speckit-converge`. Артефакты: `specs/<NNN>-<slug>/`.
+- **Баги** (расширение bug): `speckit-bug-assess` → `bug-fix` → `bug-test`;
+  отчёты в `.specify/bugs/<slug>/`, успех = вердикт `verified`.
+- **Идеи** (расширение assess): `speckit-assess-intake` → `research` →
+  `define` → `shape` → `decide` (go / needs-clarification / kill).
+- **Конституция**: `.specify/memory/constitution.md` (v1.0.0) — 8 принципов:
+  артефакты на русском; зелёные тесты/сборки; codegen-дисциплина; секреты
+  только через pkg/secrets; коммиты по CONTRIBUTING.md; Vue 3 + Bootstrap 5 +
+  i18n ru/en; RBAC и подтверждения mutating-действий; AGENTS.md как мастер.
+  Обновление — только через `/skill:speckit-constitution` (semver версии).
+- Конституция читается всеми speckit-командами на каждом шаге — правила
+  языка и quality gates оттуда действуют на все артефакты.
+
 ## Vue 2 → Vue 3 Conversion Summary
 
 ### Completed (all files in `PageBlocks/` and subdirs)
