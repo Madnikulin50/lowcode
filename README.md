@@ -1,85 +1,90 @@
-<h1 align="center">
-  <img width="300px" src=".github/assets/corteza_logo.svg" />
-  <br />
-  <br />
-  <abbr>Freedom. Flexibility. Performance. Speed.</abbr>
-  <br />
-  <br />
-  <div align="center">
+# lowcode
 
-  [![License Card](https://img.shields.io/github/license/cortezaproject/corteza?style=for-the-badge)](https://img.shields.io/github/license/cortezaproject/corteza?style=for-the-badge)
-  [![DockerHub Downloads Card](https://img.shields.io/docker/pulls/cortezaproject/corteza?style=for-the-badge)](https://img.shields.io/docker/pulls/cortezaproject/corteza?style=for-the-badge)
-  [![Latest Version Card](https://img.shields.io/github/v/release/cortezaproject/corteza?label=stable%20version&style=for-the-badge)](https://img.shields.io/github/v/release/cortezaproject/corteza?label=stable%20version&style=for-the-badge)
+Low-code платформа для построения CRM, бизнес-процессов и приложений на структурированных данных. Сочетает визуальное конструирование, мощную автоматизацию и встроенные AI-инструменты.
 
-  [![Go Report Card](https://goreportcard.com/badge/github.com/madnikulin50/lowcode?style=for-the-badge)](https://goreportcard.com/report/github.com/madnikulin50/lowcode?style=for-the-badge)
-  [![CodeCov Report Card](https://img.shields.io/codecov/c/github/cortezaproject/corteza-server?style=for-the-badge)](https://img.shields.io/codecov/c/github/cortezaproject/corteza-server?style=for-the-badge)
+## Ключевые возможности
 
-  [![Community](https://img.shields.io/discourse/topics?server=https%3A%2F%2Fforum.cortezaproject.org%2F&style=for-the-badge)](https://img.shields.io/discourse/topics?server=https%3A%2F%2Fforum.cortezaproject.org%2F&style=for-the-badge)
+- **Конструктор данных и интерфейсов** — модули, страницы, блоки, диаграммы и карточки записей собираются без кода, с гибкими настройками отображения и прав доступа.
+- **Автоматизация** — визуальные workflow и цепочки правил (rule chains) для оркестрации процессов, интеграций и бизнес-логики.
+- **AI-агенты и ассистенты** — встроенные LLM-агенты для анализа данных, извлечения информации, генерации контента и выполнения действий по подтверждению.
+- **RAG и поиск аномалий** — семантический поиск по документам и автоматическое выявление отклонений в данных.
+- **Безопасность и аудит** — RBAC, маскирование секретов, история изменений записей, версионирование ресурсов и action log.
+- **Интеграции** — REST API, MCP tools, webhooks, Kafka/RabbitMQ, email, внешние хранилища (S3, MinIO, NFS, SFTP) и специализированные агенты (CMDB, Backup, Invest).
+- **Мультиязычность** — полная поддержка русского и английского языков интерфейса.
 
+## Скриншоты
 
-  </div>
-</h1>
+### Управление пространствами
 
-The Corteza low-code platform lets you build and iterate CRM, business process and other structured data apps fast, create intelligent business process workflows and connect with almost any data source.
-All with the flexibility, freedom and control you get from a 100% open-source platform written on modern technologies maintained by [Planet Crust](https://www.planetcrust.com/), its founder.
+![Пространства](.github/assets/screenshots/namespaces.png)
 
-<div align="center">
-  <img src=".github/assets/hero-animation.webp">
-</div>
+### Операционная сводка
 
-## Key Features
+![Дашборд](.github/assets/screenshots/dashboard.png)
 
-* **Standards oriented** by using well established data formats, technologies, and design decisions.
-* **Flexible security** provided as a flattened RBAC facility allows organizations to apply complex internal security policies to Corteza.
-* **Extensive privacy features** provide a way for organizations to configure Corteza to conform to data privacy regulations in the regions they are operating in.
-* **Accessible** conforming to the WCAG 2.1 guidelines allowing simple use for a wider audience.
-* **Integratable** into and with external services and other Corteza instances due to it's API-centric design, flexible data storage layer, and powerful automation facilities.
-* **Customizable** from translations and terminology to prebuilt low-code applications to completely new low-code applications and business processes.
+### Реестр магазинов
 
-## Getting Started
+![Записи](.github/assets/screenshots/stores.png)
 
-<br />
+### Карточка записи
 
-> **Note**
-> Planet Crust offers hosted [Corteza cloud instances](https://www.planetcrust.com/start-trial-lp-main) as the easiest way to get started.
+![Карточка записи](.github/assets/screenshots/record.png)
 
-<br />
+### Конструктор страниц
 
-Refer to the [DevOps guide](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/index.html) for a complete guide on how to get Corteza up and running.
-Additionally, we've provided some [video instructions](https://forum.cortezaproject.org/t/videos-on-how-to-set-up-corteza/91).
+![Конструктор страниц](.github/assets/screenshots/builder.png)
 
-Quick references:
-* [data backup and restore](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/maintenance/backups.html)
-* [troubleshooting](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/troubleshooting/index.html)
-* [setting up an email relay](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/email-relay.html)
-* [setting up sink routes](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/sink-route.html)
-* [offline](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/examples/deploy-offline/index.html) and [online](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/examples/deploy-online/index.html) configuration examples
-* [online demo instance](https://latest.cortezaproject.org/) for a hands-on feature exploration
+### Модули и поля
 
-## Creating With Corteza
+![Модули](.github/assets/screenshots/modules.png)
 
-Refer to the [Integrator Guide](https://docs.cortezaproject.org/corteza-docs/2024.9/integrator-guide/index.html) to learn how you can build on the core features to create virtually anything.
+![Редактор модуля](.github/assets/screenshots/module-edit.png)
 
-Quick references:
-* [Corteza Compose configuration](https://docs.cortezaproject.org/corteza-docs/2024.9/integrator-guide/compose-configuration/index.html)
-* automation using [workflows](https://docs.cortezaproject.org/corteza-docs/2024.9/integrator-guide/automation/workflows/index.html) and [automation scripts](https://docs.cortezaproject.org/corteza-docs/2024.9/integrator-guide/automation/automation-scripts/index.html)
-* [using the REST API](https://docs.cortezaproject.org/corteza-docs/2024.9/integrator-guide/accessing-corteza/index.html),
+### Workflow и цепочки правил
 
-## Upgrading Corteza
+![Процессы](.github/assets/screenshots/workflows.png)
 
-Refer to the [changelog](https://docs.cortezaproject.org/corteza-docs/2024.9/changelog/index.html) and the [upgrade guide](https://docs.cortezaproject.org/corteza-docs/2024.9/devops-guide/upgrade/index.html) to upgrade your Corteza instance.
+![Цепочки правил](.github/assets/screenshots/rulechains.png)
 
-## Contributing
+![Редактор цепочки](.github/assets/screenshots/rulechain-edit.png)
 
-Refer to the [Developer Guide/Corteza Server](https://docs.cortezaproject.org/corteza-docs/2024.9/developer-guide/corteza-server/index.html) document for details regarding the [development setup](https://docs.cortezaproject.org/corteza-docs/2024.9/developer-guide/corteza-server/index.html#_development_setup), the [project structure](https://docs.cortezaproject.org/corteza-docs/2024.9/developer-guide/corteza-server/structure.html), and the feature insight documents.
+## Быстрый старт
 
-Refer to the [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and code of conduct.
+### Требования
 
-## Community
+- Docker и Docker Compose (для контейнерного запуска), либо
+- Go 1.22+, Node.js 20+, PostgreSQL (для локальной разработки)
 
-Reach out to us on [our forum](https://forum.cortezaproject.org/).
+### Запуск через Docker
 
-## License
+```bash
+docker run -p 8080:8080 lowcode/lowcode:latest
+```
 
-Corteza is released under the Apache-2.0 license.
-Refer to the [LICENSE](LICENSE) file for additional information.
+### Локальная разработка
+
+```bash
+# Сервер
+cd server && make build && ./bin/lowcode serve-api
+
+# Webapp (в отдельном терминале)
+cd client3/web/compose && yarn dev
+```
+
+Откройте `http://localhost:8080` и следуйте мастеру первоначальной настройки.
+
+## Документация
+
+- [Обзор документации](docs/README.md)
+- [Архитектура](docs/architecture.md)
+- [Разработка агентов](docs/agents.md)
+- [REST API](docs/rest-api.md)
+- [Развертывание](docs/deploy.md)
+
+## Вклад в проект
+
+Мы приветствуем вклад в развитие lowcode. Перед отправкой pull request ознакомьтесь с [CONTRIBUTING.md](CONTRIBUTING.md) и убедитесь, что сборка и тесты проходят локально.
+
+## Лицензия
+
+Проект распространяется под лицензией Apache-2.0. Подробности см. в файле [LICENSE](LICENSE).
