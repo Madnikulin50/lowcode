@@ -309,10 +309,10 @@ func defaultValidator(svc RecordService) recordValuesValidator {
 			return 0, nil
 		}
 
-		d := dal.Service()
-		if d == nil {
+		if !dal.Initialized() {
 			return 0, nil
 		}
+		d := dal.Service()
 		set, _, err := dalutils.ComposeRecordsList(ctx, d, m, types.RecordFilter{
 			ModuleID:    m.ID,
 			NamespaceID: m.NamespaceID,

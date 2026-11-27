@@ -424,6 +424,17 @@ func (c *chatService) getTools(ctx context.Context, namespaceID uint64, prompt s
 				return moduleDeleteRecord(ctx, namespaceID, m.ID, parseUint64(params["recordID"]))
 			},
 		})
+		tools = append(tools, chat.ToolDef{
+			Name:        fmt.Sprintf("module_%v_duplicate_record", id),
+			Description: fmt.Sprintf("Duplicate a record in module '%s' by record ID. Copies all field values into a new record.", name),
+			Mutating:    true,
+			Params: []chat.ParamDef{
+				{Name: "recordID", Type: "string", Required: true, Description: "Record ID to duplicate"},
+			},
+			Handler: func(ctx context.Context, params map[string]string) string {
+				return moduleDuplicateRecord(ctx, namespaceID, m.ID, parseUint64(params["recordID"]))
+			},
+		})
 	}
 
 	for _, ch := range selectNamed(cat.charts, keywords, 15, 5, func(ch *types.Chart) string { return ch.Name }) {
@@ -1187,6 +1198,43 @@ func moduleCreateRecord(ctx context.Context, namespaceID, moduleID uint64, value
 	}
 
 	return fmt.Sprintf("Record created in '%s'! ID: %d, Values: %s", module.Name, id, strings.Join(vals, ", "))
+}
+
+func moduleDuplicateRecord(ctx context.Context, namespaceID, moduleID, recordID uint64) string {
+	module, err := DefaultModule.FindByID(ctx, namespaceID, moduleID)
+	if err != nil || module == nil {
+		return fmt.Sprintf("Failed to find module %d: %v", moduleID, err)
+	}
+
+	if recordID == 0 {
+		return "Please provide a record ID to duplicate."
+	}
+
+	created, warnings, errs, err := DefaultRecord.Duplicate(ctx, namespaceID, moduleID, recordID)
+	if err != nil {
+		return fmt.Sprintf("Failed to duplicate record in '%s': %v", module.Name, err)
+	}
+	if errs != nil && len(errs.Set) > 0 {
+		msg := fmt.Sprintf("Validation errors for '%s':", module.Name)
+		for _, e := range errs.Set {
+			msg += fmt.Sprintf("\n- %s: %s", e.Kind, e.Message)
+		}
+		return msg
+	}
+
+	masked := MaskRecordSecrets(module, created)
+	var vals []string
+	for _, v := range masked.Values {
+		if v.Value != "" {
+			vals = append(vals, fmt.Sprintf("%s=%s", v.Name, v.Value))
+		}
+	}
+
+	out := fmt.Sprintf("Record duplicated in '%s'! ID: %d, Values: %s", module.Name, created.ID, strings.Join(vals, ", "))
+	for _, w := range warnings {
+		out += fmt.Sprintf("\nWarnings: %s", w)
+	}
+	return out
 }
 
 func moduleUpdateRecord(ctx context.Context, namespaceID, moduleID, recordID uint64, valuesJSON string) string {

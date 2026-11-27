@@ -16,12 +16,14 @@ List functions return entity set; on empty set return `"No X found"` text.
 ### Dynamic per‑module tools (`chat.go` — `getTools()`)
 Generated at runtime by querying `DefaultModule.Find`:
 - `show_module_{handle}`, `module_search_{handle}`
-- `module_{handle}_records`, `module_{handle}_create_record`, `module_{handle}_update_record`, `module_{handle}_delete_record`
+- `module_{handle}_records`, `module_{handle}_create_record`, `module_{handle}_update_record`, `module_{handle}_delete_record`, `module_{handle}_duplicate_record`
 
 `module_create_record` with empty `values` prints available fields.
 
+`module_{handle}_duplicate_record` (specs/001-duplicate-record) копирует запись через `record.Duplicate` (`compose/service/record_duplicate.go`): значения полей переносятся (unique → суффикс « (копия)» с retry по `duplicateValue`/`store.ErrNotUnique`; Secret — в памяти, в ответе маска через `MaskRecordSecrets`; File — второй фазой новыми вложениями + Update), системные атрибуты проставляет штатный `Create` (RBAC, ревизии, bumpRecordCache). ReadOnly-модули отклоняются.
+
 ### Confirmation
-`needsConfirm()` triggers on `create_` / `delete_` prefixed tools.
+Подтверждение управляется флагом `Mutating` в `chat.ToolDef` (`aiagent.NeedsConfirmFromToolDefs`), а не префиксом имени.
 Flow: LLM suggests action → stream asks for "да" → re‑entry with tool call.
 
 ## MCP handlers (`server/compose/mcp/handlers/`)
@@ -31,7 +33,9 @@ Same 18 CRUD tools as chat, with `namespaceID` as explicit param.
 
 ### Dynamic per‑module tools (`records.go` — `initModuleRecords()`)
 Generated at startup, mirrors chat dynamic tools:
-- `module_{handle}_records`, `module_{handle}_search`, `module_{handle}_create_record`, `module_{handle}_update_record`, `module_{handle}_delete_record`
+- `module_{handle}_records`, `module_{handle}_search`, `module_{handle}_create_record`, `module_{handle}_update_record`, `module_{handle}_delete_record`, `module_{handle}_duplicate_record`
+
+MCP duplicate возвращает `{record, warnings}` с маской Secret (`makeDuplicateRecordResult`).
 
 ### Transport
 - STDIO: optional (`MCP_STDIO=true`)

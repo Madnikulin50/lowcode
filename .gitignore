@@ -46,3 +46,5 @@ server/tests/federation/var/
 
 # Local AI-tooling session data (CDP scripts, plans).
 .workai/
+*.test
+*.out

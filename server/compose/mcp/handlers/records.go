@@ -66,6 +66,12 @@ func initModuleRecords(ctx context.Context, s *server.MCPServer) {
 			mcp.WithString("recordID", mcp.Description("Record ID"), mcp.Required()),
 		), makeDeleteRecordHandler(m.NamespaceID, m.ID))
 
+		s.AddTool(mcp.NewTool("module_"+recordID+"_duplicate_record",
+			mcp.WithDescription(fmt.Sprintf("Duplicate a record by ID in module '%s' (copies all field values into a new record)", m.Name)),
+			mcp.WithString("namespaceID", mcp.Description("Namespace ID"), mcp.Required()),
+			mcp.WithString("recordID", mcp.Description("Record ID to duplicate"), mcp.Required()),
+		), makeDuplicateRecordHandler(m.NamespaceID, m.ID))
+
 		if m.Config.RecordRevisions.Enabled {
 			s.AddTool(mcp.NewTool("module_"+recordID+"_record_revisions",
 				mcp.WithDescription(fmt.Sprintf("List revisions (change history, newest first) of a record in module '%s'", m.Name)),
@@ -283,5 +289,42 @@ func makeDeleteRecordHandler(nsID, modID uint64) func(ctx context.Context, reque
 			return errorResult(err), nil
 		}
 		return textResult("Record deleted"), nil
+	}
+}
+
+// duplicateRecordResult — обёртка ответа дублирования: запись с
+// замаскированными Secret-полями + предупреждения о нескопированных файлах.
+type duplicateRecordResult struct {
+	Record   *types.Record `json:"record"`
+	Warnings []string      `json:"warnings,omitempty"`
+}
+
+func makeDuplicateRecordResult(m *types.Module, rec *types.Record, warnings []string) duplicateRecordResult {
+	return duplicateRecordResult{Record: service.MaskRecordSecrets(m, rec), Warnings: warnings}
+}
+
+func makeDuplicateRecordHandler(nsID, modID uint64) func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		ctx = withAuth(ctx)
+		args := argsMap(request)
+		recordID := parseUint64(args, "recordID")
+
+		mod, err := service.DefaultModule.FindByID(ctx, nsID, modID)
+		if err != nil || mod == nil {
+			return errorResult(fmt.Errorf("module not found: %w", err)), nil
+		}
+
+		created, warnings, errs, err := service.DefaultRecord.Duplicate(ctx, nsID, modID, recordID)
+		if err != nil {
+			return errorResult(err), nil
+		}
+		if errs != nil && len(errs.Set) > 0 {
+			var msgs []string
+			for _, e := range errs.Set {
+				msgs = append(msgs, fmt.Sprintf("%s: %s", e.Kind, e.Message))
+			}
+			return textResult("Validation errors: " + strings.Join(msgs, "; ")), nil
+		}
+		return jsonResult(makeDuplicateRecordResult(mod, created, warnings)), nil
 	}
 }
