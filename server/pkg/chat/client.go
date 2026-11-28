@@ -169,7 +169,7 @@ func DefaultModelName() string {
 }
 
 func NewClient(model string) (*Client, error) {
-	return newClient(model, nil)
+	return newClient(model, nil, nil)
 }
 
 // NewClientNoThink is NewClient with thinking explicitly disabled. Reasoning
@@ -180,14 +180,23 @@ func NewClient(model string) (*Client, error) {
 // chain-of-thought transcript to parse.
 func NewClientNoThink(model string) (*Client, error) {
 	thinking := ollamaapi.ThinkValue{Value: false}
-	return newClient(model, &thinking)
+	return newClient(model, &thinking, nil)
 }
 
-func newClient(model string, thinking *ollamaapi.ThinkValue) (*Client, error) {
+// NewClientStructured is a one-shot client for schema-bound answers: thinking
+// is disabled and Ollama constrains generation to the given JSON schema
+// (grammar decoding), which is what makes small local models usable for
+// strict machine contracts (ПТО AI gateway).
+func NewClientStructured(model string, format json.RawMessage) (*Client, error) {
+	thinking := ollamaapi.ThinkValue{Value: false}
+	return newClient(model, &thinking, format)
+}
+
+func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage) (*Client, error) {
 	if model == "" {
 		model = DefaultModelName()
 	}
-	cm, err := ollama.NewChatModel(context.Background(), &ollama.ChatModelConfig{
+	cfg := &ollama.ChatModelConfig{
 		BaseURL:  ollamaURL(),
 		Model:    model,
 		Thinking: thinking,
@@ -196,7 +205,18 @@ func newClient(model string, thinking *ollamaapi.ThinkValue) (*Client, error) {
 			return &d
 		}(),
 		HTTPClient: ollamaHTTPClient(),
-	})
+	}
+	if len(format) > 0 {
+		cfg.Format = format
+	}
+	// OLLAMA_NUM_CTX — окно контекста для длинных промптов (AI-шлюз ПТО:
+	// страницы документов). Без него Ollama молча усекает промпт до 4096.
+	if n, err := strconv.Atoi(os.Getenv("OLLAMA_NUM_CTX")); err == nil && n > 0 {
+		opts := &ollama.Options{}
+		opts.NumCtx = n
+		cfg.Options = opts
+	}
+	cm, err := ollama.NewChatModel(context.Background(), cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ollama chat model: %w", err)
 	}

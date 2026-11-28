@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -20,7 +21,11 @@ import (
 	"github.com/madnikulin50/lowcode/agents/sdk"
 	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/api"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/llm"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/processing"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/queue"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/three"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/worker"
 )
 
 // Version is the agent build version, set at link time:
@@ -88,6 +93,39 @@ func main() {
 
 	compose := sdk.NewClient(*cortezaAPI, *token, *namespaceID).WithSlug("pto")
 
+	apiSrv := api.New(api.Config{
+		Store:     store,
+		Queue:     q,
+		DB:        db,
+		Compose:   compose,
+		ComposeNS: *namespaceID,
+		Bucket:    *minioBucket,
+		PublicURL: *publicURL,
+	})
+
+	workerCtx, stopWorker := context.WithCancel(context.Background())
+	defer stopWorker()
+	if q != nil && db != nil && env("PTO_WORKER", "true") == "true" {
+		configureModels()
+		transport := llm.New(llm.Config{
+			BaseURL: *cortezaAPI,
+			Token:   *token,
+			Agent:   env("PTO_AI_AGENT", ""),
+			Timeout: 10 * time.Minute,
+		})
+		w := worker.New(worker.Config{
+			Queue:     q,
+			DB:        db,
+			Store:     store,
+			Bucket:    *minioBucket,
+			Transport: transport.Call,
+			Deliver:   apiSrv.AcceptWorkerResults,
+			Progress:  apiSrv.MirrorProgress,
+			UseOcr:    env("PTO_OCR", "true") == "true",
+		})
+		go w.Run(workerCtx)
+	}
+
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.RequestID)
@@ -105,15 +143,7 @@ func main() {
 		})
 	})
 
-	api.New(api.Config{
-		Store:     store,
-		Queue:     q,
-		DB:        db,
-		Compose:   compose,
-		ComposeNS: *namespaceID,
-		Bucket:    *minioBucket,
-		PublicURL: *publicURL,
-	}).Routes(r)
+	apiSrv.Routes(r)
 
 	srv := &http.Server{Addr: *listen, Handler: r, ReadHeaderTimeout: 15 * time.Second}
 
@@ -128,9 +158,26 @@ func main() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
+	stopWorker()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)
 	log.Printf("pto-agent stopped")
+}
+
+// configureModels — модели ролей из env: PTO_AI_MODEL (все) или
+// PTO_AI_MODEL_READER/COMPOSER/REVIEWER. Пусто — платформенный дефолт.
+func configureModels() {
+	def := func(role string) string { return "platform-ai/" + role }
+	three.ModelFor = func(role string) string {
+		if v := env("PTO_AI_MODEL_"+strings.ToUpper(role), ""); v != "" {
+			return v
+		}
+		if v := env("PTO_AI_MODEL", ""); v != "" {
+			return v
+		}
+		return def(role)
+	}
+	processing.ModelFor = three.ModelFor
 }

@@ -1,0 +1,228 @@
+package rest
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	einoSchema "github.com/cloudwego/eino/schema"
+
+	"github.com/madnikulin50/lowcode/server/pkg/aiagent"
+	"github.com/madnikulin50/lowcode/server/pkg/auth"
+	"github.com/madnikulin50/lowcode/server/pkg/chat"
+)
+
+// AI Responses gateway: a minimal OpenAI Responses-API-shaped endpoint so
+// external agents (ПТО worker) run their pipeline steps on the platform AI
+// runtime instead of a hard-wired provider key. One request = one model call:
+// no tool use, no retry loop — callers journal and validate replies themselves.
+
+type aiResponsesMessage struct {
+	Role    string          `json:"role"`
+	Content json.RawMessage `json:"content"`
+}
+
+type aiResponsesRequest struct {
+	Agent           string               `json:"agent"`
+	Model           string               `json:"model"`
+	Input           []aiResponsesMessage `json:"input"`
+	MaxOutputTokens int64                `json:"max_output_tokens"`
+	Text            struct {
+		Format struct {
+			Type   string          `json:"type"`
+			Name   string          `json:"name"`
+			Schema json.RawMessage `json:"schema"`
+		} `json:"format"`
+	} `json:"text"`
+}
+
+// aiResponsesText flattens message content: a plain string or a list of
+// {type:"input_text",text:...} parts.
+func aiResponsesText(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		return s
+	}
+	var parts []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(raw, &parts); err == nil {
+		texts := make([]string, 0, len(parts))
+		for _, p := range parts {
+			if p.Text != "" {
+				texts = append(texts, p.Text)
+			}
+		}
+		return strings.Join(texts, "\n")
+	}
+	return ""
+}
+
+func aiResponsesPrompt(req *aiResponsesRequest) (system, user string) {
+	var sys, usr strings.Builder
+	for _, m := range req.Input {
+		text := aiResponsesText(m.Content)
+		if text == "" {
+			continue
+		}
+		dst := &usr
+		if m.Role == "system" {
+			dst = &sys
+		}
+		if dst.Len() > 0 {
+			dst.WriteString("\n\n")
+		}
+		dst.WriteString(text)
+	}
+	if schema := aiResponsesSchema(req); schema != "" {
+		usr.WriteString("\n\n## Required output\nRespond with ONLY a single JSON object (no prose, no markdown fences) that satisfies this JSON Schema:\n```json\n")
+		usr.WriteString(schema)
+		usr.WriteString("\n```\n")
+	}
+	return sys.String(), usr.String()
+}
+
+func aiResponsesSchema(req *aiResponsesRequest) string {
+	s := strings.TrimSpace(string(req.Text.Format.Schema))
+	if s == "" || s == "null" {
+		return ""
+	}
+	return s
+}
+
+// MountAIResponsesRoutes — POST /ai/responses (hand-written; protected group).
+func MountAIResponsesRoutes(r chi.Router) {
+	r.Post("/ai/responses", aiResponsesHandler)
+}
+
+func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
+	if !auth.GetIdentityFromContext(r.Context()).Valid() {
+		writeAIResponsesError(w, http.StatusUnauthorized, "unauthorized", "authentication required")
+		return
+	}
+	var req aiResponsesRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20)).Decode(&req); err != nil {
+		writeAIResponsesError(w, http.StatusBadRequest, "invalid_body", err.Error())
+		return
+	}
+	system, user := aiResponsesPrompt(&req)
+	if strings.TrimSpace(system+user) == "" {
+		writeAIResponsesError(w, http.StatusBadRequest, "input_required", "input messages carry no text")
+		return
+	}
+	// "platform-ai/<role>" is the worker's role placeholder, not a model name.
+	model := strings.TrimSpace(req.Model)
+	if strings.HasPrefix(model, "platform-ai/") {
+		model = ""
+	}
+
+	started := time.Now()
+	var text, usedModel string
+	var promptTokens, completionTokens int
+
+	if schemaRaw := aiResponsesSchema(&req); schemaRaw != "" {
+		// Schema-bound call: one shot on the raw model with grammar-constrained
+		// decoding (no agent tools, no retry loop — the caller journals and
+		// validates replies itself).
+		cli, err := chat.NewClientStructured(model, req.Text.Format.Schema)
+		if err != nil {
+			writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_unavailable", err.Error())
+			return
+		}
+		msgs := make([]*einoSchema.Message, 0, 2)
+		if system != "" {
+			msgs = append(msgs, einoSchema.SystemMessage(system))
+		}
+		msgs = append(msgs, einoSchema.UserMessage(user))
+		resp, err := cli.AskWithMessages(r.Context(), msgs)
+		if err != nil {
+			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
+			return
+		}
+		text = resp.Content
+		usedModel = cli.Model()
+		if resp.ResponseMeta != nil && resp.ResponseMeta.Usage != nil {
+			promptTokens = resp.ResponseMeta.Usage.PromptTokens
+			completionTokens = resp.ResponseMeta.Usage.CompletionTokens
+		}
+	} else {
+		registry := aiagent.DefaultRegistry()
+		if registry == nil {
+			writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_unavailable", "agent registry not initialized")
+			return
+		}
+		agent := strings.TrimSpace(req.Agent)
+		if agent == "" {
+			agent = "workflow-llm"
+		}
+		if registry.Get(agent) == nil {
+			writeAIResponsesError(w, http.StatusBadRequest, "agent_unknown", "no such agent: "+agent)
+			return
+		}
+		ctx := r.Context()
+		if model != "" {
+			ctx = aiagent.ContextWithModel(ctx, model)
+		}
+		res, err := registry.RunAgentConfirmed(ctx, agent, system+"\n\n"+user, nil, false)
+		if err != nil {
+			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
+			return
+		}
+		if res == nil {
+			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", "empty result")
+			return
+		}
+		if !res.Success {
+			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", res.Error)
+			return
+		}
+		text = res.Output
+		usedModel = res.Model
+		promptTokens = res.PromptTokens
+		completionTokens = res.CompletionTokens
+	}
+
+	if usedModel == "" {
+		usedModel = req.Model
+	}
+	writeJSONResponse(w, http.StatusOK, map[string]any{
+		"id":     fmt.Sprintf("resp_%d", time.Now().UnixNano()),
+		"object": "response",
+		"status": "completed",
+		"model":  usedModel,
+		"output": []map[string]any{{
+			"type": "message",
+			"role": "assistant",
+			"content": []map[string]any{{
+				"type": "output_text",
+				"text": text,
+			}},
+		}},
+		"usage": map[string]any{
+			"input_tokens":  promptTokens,
+			"output_tokens": completionTokens,
+			"total_tokens":  promptTokens + completionTokens,
+		},
+		"service_tier":       "default",
+		"duration_ms":        time.Since(started).Milliseconds(),
+		"incomplete_details": nil,
+	})
+}
+
+func writeAIResponsesError(w http.ResponseWriter, status int, code, message string) {
+	writeJSONResponse(w, status, map[string]any{"error": map[string]any{"code": code, "message": message}})
+}
+
+func writeJSONResponse(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}

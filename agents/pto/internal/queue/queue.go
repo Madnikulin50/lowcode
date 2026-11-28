@@ -37,9 +37,12 @@ var migration005 string
 //go:embed migrations/006_processing_resume.sql
 var migration006 string
 
+//go:embed migrations/007_cancel_states.sql
+var migration007 string
+
 var migrationSQL = []string{
 	migration001, migration002, migration003,
-	migration004, migration005, migration006,
+	migration004, migration005, migration006, migration007,
 }
 
 // ErrLeaseLost — аналог RuntimeError('lease_lost').

@@ -198,23 +198,30 @@ func (s *Server) workerResults(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusRequestEntityTooLarge, "body_too_large")
 		return
 	}
-	var value map[string]any
-	if err := json.Unmarshal(body, &value); err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid_json")
+	if err := s.AcceptWorkerResults(r.Context(), kitID, body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
 		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
-	defer cancel()
-	key := fmt.Sprintf("kits/%s/results/%d.json", kitID, time.Now().UnixNano())
-	if _, err := s.cfg.Store.Put(ctx, key, strings.NewReader(string(body)), int64(len(body)), "application/json"); err != nil {
-		writeErr(w, http.StatusInternalServerError, "store_error")
-		return
-	}
-	// Зеркалирование статуса в compose (модуль processing_jobs настраивается apply.mjs).
-	if s.cfg.Compose != nil && s.cfg.Compose.HasToken() {
-		_ = s.mirrorJobStatus(ctx, kitID, value)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"accepted": true})
+}
+
+// AcceptWorkerResults — общий путь приёма результата: HTTP-handler и
+// внутренний воркер пишут через одну точку (store + зеркало в compose).
+func (s *Server) AcceptWorkerResults(ctx context.Context, kitID string, body []byte) error {
+	var value map[string]any
+	if err := json.Unmarshal(body, &value); err != nil {
+		return errors.New("invalid_json")
+	}
+	sctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	key := fmt.Sprintf("kits/%s/results/%d.json", kitID, time.Now().UnixNano())
+	if _, err := s.cfg.Store.Put(sctx, key, strings.NewReader(string(body)), int64(len(body)), "application/json"); err != nil {
+		return errors.New("store_error")
+	}
+	if s.cfg.Compose != nil && s.cfg.Compose.HasToken() {
+		_ = s.mirrorJobStatus(sctx, kitID, value)
+	}
+	return nil
 }
 
 // mirrorJobStatus — зеркалирование результата обработки в compose:
@@ -259,6 +266,9 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 			kitValues["finished_at"] = time.Now().UTC().Format(time.RFC3339)
 		}
 		_ = s.cfg.Compose.UpdateValues(ctx, "pto_kit", kits[0].ID, kitValues)
+		if result != nil {
+			s.mirrorAICalls(ctx, kits[0].ID, result)
+		}
 	}
 
 	if jobID != "" {
@@ -268,6 +278,71 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 	}
 	_, err = s.cfg.Compose.CreateValues(ctx, "pto_job", values)
 	return err
+}
+
+// MirrorProgress — промежуточный статус задания в compose (best effort):
+// старт обработки и остановки; финал приходит через AcceptWorkerResults.
+func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state, summary string) {
+	if s.cfg.Compose == nil || !s.cfg.Compose.HasToken() {
+		return
+	}
+	value := map[string]any{"jobId": jobID, "status": "running"}
+	switch state {
+	case "failed":
+		value["status"] = "failed"
+		value["issue"] = summary
+	case "running":
+	default:
+		// completed зеркалит доставка результата; транзитные ретраи пропускаем.
+		return
+	}
+	sctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	_ = s.mirrorJobStatus(sctx, kitID, value)
+}
+
+// mirrorAICalls — журнал вызовов ИИ (модуль pto_ai_call): роль, модель,
+// токены и длительность каждого платного вызова из cabinetProof.roleCalls.
+func (s *Server) mirrorAICalls(ctx context.Context, kitRecordID uint64, result map[string]any) {
+	proof, _ := result["cabinetProof"].(map[string]any)
+	calls, _ := proof["roleCalls"].([]any)
+	for _, callAny := range calls {
+		call, _ := callAny.(map[string]any)
+		if call == nil {
+			continue
+		}
+		receipt, _ := call["receipt"].(map[string]any)
+		metrics, _ := receipt["metrics"].(map[string]any)
+		usage, _ := metrics["usage"].(map[string]any)
+		num := func(v any) string {
+			switch t := v.(type) {
+			case float64:
+				return strconv.FormatInt(int64(t), 10)
+			case string:
+				if t == "" {
+					return "0"
+				}
+				return t
+			}
+			return "0"
+		}
+		str := func(v any) string {
+			if s, ok := v.(string); ok {
+				return s
+			}
+			return ""
+		}
+		values := map[string]string{
+			"kit":           strconv.FormatUint(kitRecordID, 10),
+			"role":          str(call["role"]),
+			"phase":         str(call["role"]) + "." + str(call["partId"]),
+			"model":         str(metrics["model"]),
+			"input_tokens":  num(usage["input_tokens"]),
+			"output_tokens": num(usage["output_tokens"]),
+			"duration_ms":   num(receipt["durationMs"]),
+		}
+		_, _ = s.cfg.Compose.CreateValues(ctx, "pto_ai_call", values)
+	}
 }
 
 // jobStatus — маппинг статуса воркера на Select-опции pto_job.

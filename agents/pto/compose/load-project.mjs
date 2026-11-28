@@ -26,17 +26,19 @@ const NS_ID = process.env.PTO_NS_ID || '524042499974168577'
 const MODULE_KIT = process.env.PTO_MODULE_KIT || '524042499974758401'
 const OWNER_ID = process.env.PTO_OWNER_ID || '523803913431351297' // madnikulin50@gmail.com
 const FILES_DIR = process.argv[2] || '/home/maxim/Загрузки/projects'
-const JOB_SUFFIX = process.env.PTO_JOB_SUFFIX || '20261128-01'
+const JOB_SUFFIX = process.env.PTO_JOB_SUFFIX || '20261128-03'
+const ONLY = process.env.PTO_ONLY || ''
 
 // Комплекты этой загрузки: один объект = один комплект.
+// NB: xlsx-входы пайплайном не поддерживаются (pilot_format_not_supported,
+// как и в python-референсе) — ЛСР/ВОР xlsx остаётся в compose как вложение.
 const KITS = [
   {
     kitId: 'zhukovskogo-8s3',
-    title: 'Жуковского 8с3 — ПД, ЛСР/ВОР',
+    title: 'Жуковского 8с3 — ПД',
     discipline: 'ОКН',
     files: [
       'ПР_19-08)2026 ПД_Жуковского 8с3 (1)(1).pdf',
-      'ЛСР_1_+_ВОР_+_картограммы_ред_9_—_Жуковского_8с3_2_1.xlsx',
     ],
   },
   {
@@ -129,6 +131,7 @@ function buildManifest (kit, jobId, files) {
   return {
     version: 1,
     jobId,
+    cabinetProtocol: 'INZH-THREE-AGENT-CABINET-2026.10-29.1',
     kit: { id: kit.kitId, discipline: kit.discipline, title: kit.title, projectId: kit.kitId },
     files: files.map((f, i) => ({ id: 'f' + (i + 1), path: f.path, size: f.size, sha256: f.sha256 })),
     methodology: {
@@ -140,6 +143,8 @@ function buildManifest (kit, jobId, files) {
       },
     },
     threeAgentPolicy: { version: contract.version, contractSha256: canonSha256(contract), mode: 'quantities_only' },
+    pageReadingPolicy: { version: 'INZH-PAGE-READING-2026.10-29.2', mode: 'source_bound_numbers' },
+    batchProcessing: { version: 'INZH-PAGE-BATCHES-2026.10-21.1', pagesPerPart: 20, maxPages: 500 },
     formulaInputsPolicy: { version: 'INZH-VERIFIED-FORMULA-INPUTS-2026.10-27.1', enabled: true },
     quantityOnlyPolicy: {
       version: 'INZH-QUANTITY-ONLY-2026.10-28.1', enabled: true, mode: 'quantities_only',
@@ -197,6 +202,7 @@ async function main () {
   console.log('compose:', COMPOSE_API, ' agent:', AGENT, ' dir:', FILES_DIR)
 
   for (const kit of KITS) {
+    if (ONLY && kit.kitId !== ONLY) continue
     console.log(`\n=== ${kit.kitId} — ${kit.title}`)
     const recordID = await ensureKitRecord(api, kit)
 

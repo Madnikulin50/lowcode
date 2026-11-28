@@ -1,0 +1,166 @@
+// Package llm — транспорт вызова модели для three-agent пайплайна через
+// платформенный AI-шлюз (POST /compose/ai/responses), а не напрямую через
+// провайдера: модель и её настройки живут в настройках платформы.
+package llm
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/contracts"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
+)
+
+// Config — подключение к платформе.
+type Config struct {
+	// BaseURL — origin платформы (как у sdk.Client, например http://server:80);
+	// префикс /compose или /api/compose определяется пробой, как в sdk.
+	BaseURL string
+	Token   string
+	// Agent — имя AI-агента платформы (пусто = workflow-llm, без инструментов).
+	Agent string
+	// Timeout на один вызов модели.
+	Timeout time.Duration
+}
+
+// Transport — three.Transport через платформенный шлюз.
+type Transport struct {
+	cfg    Config
+	client *http.Client
+	base   string
+}
+
+// New — конструктор.
+func New(cfg Config) *Transport {
+	if cfg.Timeout <= 0 {
+		cfg.Timeout = 10 * time.Minute
+	}
+	return &Transport{cfg: cfg, client: &http.Client{Timeout: cfg.Timeout}}
+}
+
+// discover — найти рабочий префикс compose API (/, /api).
+func (t *Transport) discover(ctx context.Context) (string, error) {
+	if t.base != "" {
+		return t.base, nil
+	}
+	raw := strings.TrimRight(strings.TrimSpace(t.cfg.BaseURL), "/")
+	raw = strings.TrimSuffix(raw, "/compose")
+	raw = strings.TrimSuffix(raw, "/api")
+	for _, origin := range []string{raw, raw + "/api"} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/compose/namespace/?limit=1", nil)
+		if err != nil {
+			continue
+		}
+		if t.cfg.Token != "" {
+			req.Header.Set("Authorization", "Bearer "+t.cfg.Token)
+		}
+		res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		if err != nil {
+			continue
+		}
+		body, _ := io.ReadAll(io.LimitReader(res.Body, 2048))
+		res.Body.Close()
+		if res.StatusCode != http.StatusNotFound && !strings.Contains(strings.ToLower(string(body)), "<html") {
+			t.base = origin
+			return origin, nil
+		}
+	}
+	return "", fmt.Errorf("no Compose API at %s", t.cfg.BaseURL)
+}
+
+// Call — один вызов модели; тело запроса и конверт ответа — форма OpenAI
+// Responses API (её же ждёт three.RoleExecutor).
+func (t *Transport) Call(body pyx.M) (pyx.M, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), t.cfg.Timeout)
+	defer cancel()
+	base, err := t.discover(ctx)
+	if err != nil {
+		return nil, err
+	}
+	payload := map[string]any{
+		"model":             pyx.GetS(body, "model"),
+		"max_output_tokens": pyx.Get(body, "max_output_tokens"),
+		"input":             pyx.Get(body, "input"),
+		"text":              pyx.Get(body, "text"),
+	}
+	if t.cfg.Agent != "" {
+		payload["agent"] = t.cfg.Agent
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/compose/ai/responses", bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	if t.cfg.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+t.cfg.Token)
+	}
+	res, err := t.client.Do(req)
+	if err != nil {
+		// Сеть/таймаут: исход запроса неизвестен — платный вызов мог дойти.
+		return nil, fmt.Errorf("openai_response_unknown: %w", err)
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
+	if err != nil {
+		return nil, fmt.Errorf("openai_response_unknown: %w", err)
+	}
+	if res.StatusCode != http.StatusOK {
+		code := "openai_response_unknown"
+		var envelope struct {
+			Error struct {
+				Code    string `json:"code"`
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(data, &envelope) == nil && envelope.Error.Code != "" {
+			// Шлюз ответил определённо: вызов не состоялся.
+			code = envelope.Error.Code
+		}
+		if res.StatusCode >= 500 && code == "openai_response_unknown" {
+			return nil, fmt.Errorf("openai_response_unknown: gateway %d", res.StatusCode)
+		}
+		return nil, &contracts.RuleBlock{Code: code}
+	}
+	var envelope pyx.M
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if err := dec.Decode(&envelope); err != nil {
+		return nil, fmt.Errorf("openai_response_unknown: invalid envelope: %w", err)
+	}
+	return normalizeNumbers(envelope).(pyx.M), nil
+}
+
+// normalizeNumbers — json.Number → int64/float64 (pyx-ожидания исполнителя).
+func normalizeNumbers(v any) any {
+	switch t := v.(type) {
+	case pyx.M:
+		for k, x := range t {
+			t[k] = normalizeNumbers(x)
+		}
+		return t
+	case []any:
+		for i, x := range t {
+			t[i] = normalizeNumbers(x)
+		}
+		return t
+	case json.Number:
+		if n, err := t.Int64(); err == nil {
+			return n
+		}
+		f, _ := t.Float64()
+		return f
+	default:
+		return v
+	}
+}

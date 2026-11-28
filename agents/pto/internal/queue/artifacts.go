@@ -552,6 +552,20 @@ func mustJSON(v map[string]any) []byte {
 	return b
 }
 
+// ResetUnconfirmedCalls — сброс вызовов без подтверждённого ответа
+// (state requested/unknown/failed и raw_output_json IS NULL). Нужен после
+// рестарта воркера: HTTP-вызов платформенного шлюза умер вместе с процессом,
+// ответ не записан, платить заново нечего (локальная модель). Записи с
+// полученным ответом (received/completed) неизменяемы и не трогаются.
+func (q *Queue) ResetUnconfirmedCalls(db *sql.DB, job *Job) (int64, error) {
+	res, err := db.Exec(`DELETE FROM inzh.agent_calls
+		WHERE job_id=$1 AND raw_output_json IS NULL AND state IN ('requested','unknown','failed')`, job.ID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 // ReceiveAgentResponse — порт receive_agent_response: состояние requested → received.
 func (q *Queue) ReceiveAgentResponse(db *sql.DB, job *Job, phase string, output map[string]any, response map[string]any, duration int) error {
 	if err := q.Renew(db, job); err != nil {
