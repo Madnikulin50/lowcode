@@ -6,12 +6,14 @@ package api
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -29,7 +31,7 @@ import (
 type Config struct {
 	Store      *storage.ObjectStore
 	Queue      *queue.Queue
-	DB         interface{} // *sql.DB после подключения (опционально)
+	DB         *sql.DB // nil — очередь выключена
 	Compose    *sdk.Client
 	ComposeNS  uint64
 	Bucket     string
@@ -48,7 +50,7 @@ func New(cfg Config) *Server { return &Server{cfg: cfg} }
 func (s *Server) Routes(r chi.Router) {
 	r.Route("/kits/{kitID}", func(r chi.Router) {
 		r.Post("/files", s.uploadFile)
-		r.Get("/files/{fileID}", s.downloadFile)
+		r.Get("/files/*", s.downloadFile)
 		r.Post("/processing", s.startProcessing)
 		r.Post("/worker-results", s.workerResults)
 		r.Get("/vor.xlsx", s.vorXlsx)
@@ -121,9 +123,16 @@ func (s *Server) saveFile(w http.ResponseWriter, r *http.Request, kitID, path st
 }
 
 // downloadFile — выдача оригинала/страницы из MinIO (Range поддерживается store).
+// fileID — остаток пути после /files/: "<sha256>/<имя>" (wildcard, т.к. содержит '/').
+// chi при наличии RawPath (напр. %2B в имени) отдаёт wildcard в percent-encoded виде.
 func (s *Server) downloadFile(w http.ResponseWriter, r *http.Request) {
 	kitID := chi.URLParam(r, "kitID")
-	fileID := chi.URLParam(r, "fileID")
+	fileID := chi.URLParam(r, "*")
+	if strings.Contains(fileID, "%") {
+		if dec, err := url.PathUnescape(fileID); err == nil {
+			fileID = dec
+		}
+	}
 	key, err := storage.SafeKey("kits/" + kitID + "/originals/" + fileID)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid_key")
@@ -163,16 +172,10 @@ func (s *Server) startProcessing(w http.ResponseWriter, r *http.Request) {
 	}
 	sum := sha256.Sum256(raw)
 	digest := hex.EncodeToString(sum[:])
-	if s.cfg.Queue == nil {
+	if s.cfg.Queue == nil || s.cfg.DB == nil {
 		writeErr(w, http.StatusServiceUnavailable, "queue_disabled")
 		return
 	}
-	db, ok := s.cfg.DB.(interface {
-		Begin() (interface{ Commit() error }, error)
-	})
-	_ = db
-	_ = ok
-	// Очередь требует *sql.DB; при отсутствии — сохраняем манифест в store.
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	key := fmt.Sprintf("kits/%s/manifests/%s.json", chi.URLParam(r, "kitID"), digest)
@@ -180,7 +183,11 @@ func (s *Server) startProcessing(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "store_error")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"jobId": jobID, "manifestHash": digest, "queued": false})
+	if _, err := s.cfg.Queue.ImportJob(s.cfg.DB, queue.ManifestJob{ID: jobID, Manifest: string(raw), Hash: digest}); err != nil {
+		writeErr(w, http.StatusConflict, "job_import_failed: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"jobId": jobID, "manifestHash": digest, "queued": true})
 }
 
 // workerResults — приём результата обработки (three.Body) и запись в compose.
@@ -210,32 +217,73 @@ func (s *Server) workerResults(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"accepted": true})
 }
 
+// mirrorJobStatus — зеркалирование результата обработки в compose:
+// запись pto_job (по job_id) и статус записи pto_kit (по kit_id).
 func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[string]any) error {
 	result, _ := value["result"].(map[string]any)
 	status, _ := value["status"].(string)
 	issue, _ := value["issue"].(string)
-	values := map[string]string{
-		"kit_id": kitID,
-		"status": status,
-		"issue":  issue,
-	}
-	if result != nil {
-		if raw, err := json.Marshal(result); err == nil {
-			values["result_json"] = string(raw)
-		}
-	}
-	module := "processing_jobs"
+	jobID, _ := value["jobId"].(string)
 	ns, err := s.cfg.Compose.ResolveNamespace(ctx)
 	if err != nil {
 		return err
 	}
 	s.cfg.Compose.WithNamespace(ns)
-	existing, err := s.cfg.Compose.ListRecords(ctx, module, fmt.Sprintf("kit_id = %q", kitID))
-	if err == nil && len(existing) > 0 {
-		return s.cfg.Compose.UpdateValues(ctx, module, existing[0].ID, values)
+
+	values := map[string]string{
+		"status": jobStatus(status, result != nil),
+		"issue":  issue,
 	}
-	_, err = s.cfg.Compose.CreateValues(ctx, module, values)
+	if jobID != "" {
+		values["job_id"] = jobID
+	}
+
+	kitStatus := ""
+	switch values["status"] {
+	case "done":
+		kitStatus = "done"
+	case "failed", "cancelled":
+		kitStatus = "blocked"
+	default:
+		kitStatus = "processing"
+	}
+	if kits, err := s.cfg.Compose.ListRecords(ctx, "pto_kit", fmt.Sprintf("kit_id = %q", kitID)); err == nil && len(kits) > 0 {
+		values["kit"] = fmt.Sprint(kits[0].ID)
+		kitValues := map[string]string{"status": kitStatus}
+		if result != nil {
+			if raw, err := json.Marshal(result); err == nil {
+				kitValues["result"] = string(raw)
+			}
+		}
+		if kitStatus == "done" || kitStatus == "blocked" {
+			kitValues["finished_at"] = time.Now().UTC().Format(time.RFC3339)
+		}
+		_ = s.cfg.Compose.UpdateValues(ctx, "pto_kit", kits[0].ID, kitValues)
+	}
+
+	if jobID != "" {
+		if existing, err := s.cfg.Compose.ListRecords(ctx, "pto_job", fmt.Sprintf("job_id = %q", jobID)); err == nil && len(existing) > 0 {
+			return s.cfg.Compose.UpdateValues(ctx, "pto_job", existing[0].ID, values)
+		}
+	}
+	_, err = s.cfg.Compose.CreateValues(ctx, "pto_job", values)
 	return err
+}
+
+// jobStatus — маппинг статуса воркера на Select-опции pto_job.
+func jobStatus(status string, hasResult bool) string {
+	switch status {
+	case "pending", "running", "delivering", "done", "failed", "cancelled":
+		return status
+	case "completed", "finished", "success":
+		return "done"
+	case "error", "stopped", "needs_review", "blocked":
+		return "failed"
+	}
+	if hasResult {
+		return "done"
+	}
+	return "running"
 }
 
 // vorXlsx — выгрузка Excel по сохранённому результату.

@@ -682,6 +682,7 @@ export async function ensureChart (api, nsID, def) {
 }
 
 export async function ensurePage (api, nsID, def) {
+  def = { visible: true, ...def }
   const list = setOf(await api('GET', `/namespace/${nsID}/page/?handle=${encodeURIComponent(def.handle)}&limit=200`))
   const existing = list.find(p => p.handle === def.handle && !p.deletedAt)
   let page

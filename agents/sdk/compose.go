@@ -377,7 +377,15 @@ func (c *Client) UpdateValues(ctx context.Context, handle string, recordID uint6
 	if err != nil {
 		return err
 	}
-	payload := make([]RecordValue, 0, len(values))
+	// REST update валидирует required-поля по переданным values,
+	// поэтому шлём полный набор: существующие значения + изменения.
+	payload := make([]RecordValue, 0, len(rec.Values)+len(values))
+	for _, v := range rec.Values {
+		if _, overridden := values[v.Name]; overridden {
+			continue
+		}
+		payload = append(payload, v)
+	}
 	for k, v := range values {
 		payload = append(payload, RecordValue{Name: k, Value: v})
 	}

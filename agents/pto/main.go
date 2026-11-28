@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"flag"
 	"log"
@@ -13,9 +14,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	_ "github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/madnikulin50/lowcode/agents/sdk"
+	"github.com/madnikulin50/lowcode/agents/sdk/storage"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/api"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/queue"
 )
 
 // Version is the agent build version, set at link time:
@@ -55,7 +60,33 @@ func main() {
 		*token = sdk.SelfToken(*cortezaAPI)
 	}
 
-	_ = context.Background()
+	store, err := storage.NewObjectStore(storage.MinioConfig{
+		Endpoint: *minioEndpoint,
+		Access:   *minioAccess,
+		Secret:   *minioSecret,
+		Bucket:   *minioBucket,
+		Secure:   *minioSecure,
+	})
+	if err != nil {
+		log.Fatalf("minio: %v", err)
+	}
+	if err := store.EnsureBucket(context.Background()); err != nil {
+		log.Printf("ensure bucket %s: %v", *minioBucket, err)
+	}
+
+	var q *queue.Queue
+	var db *sql.DB
+	if *dbDSN != "" {
+		q = queue.New(*dbDSN)
+		if db, err = q.Connect(); err != nil {
+			log.Printf("queue connect: %v", err)
+			q = nil
+		} else if err = q.Migrate(db); err != nil {
+			log.Printf("queue migrate: %v", err)
+		}
+	}
+
+	compose := sdk.NewClient(*cortezaAPI, *token, *namespaceID).WithSlug("pto")
 
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
@@ -68,17 +99,27 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"ok":        true,
 			"version":   Version,
-			"queue":     *dbDSN != "",
+			"queue":     q != nil,
 			"bucket":    *minioBucket, "minio": *minioEndpoint, "secure": *minioSecure, "minioAuth": *minioAccess != "" && *minioSecret != "",
 			"namespace": *namespaceID,
 		})
 	})
 
+	api.New(api.Config{
+		Store:     store,
+		Queue:     q,
+		DB:        db,
+		Compose:   compose,
+		ComposeNS: *namespaceID,
+		Bucket:    *minioBucket,
+		PublicURL: *publicURL,
+	}).Routes(r)
+
 	srv := &http.Server{Addr: *listen, Handler: r, ReadHeaderTimeout: 15 * time.Second}
 
 	go func() {
 		log.Printf("pto-agent %s listening on %s (api=%s public=%s bucket=%s minio=%s queue=%t ns=%d)",
-			Version, *listen, *cortezaAPI, *publicURL, *minioBucket, *minioEndpoint, *dbDSN != "", *namespaceID)
+			Version, *listen, *cortezaAPI, *publicURL, *minioBucket, *minioEndpoint, q != nil, *namespaceID)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("listen: %v", err)
 		}
