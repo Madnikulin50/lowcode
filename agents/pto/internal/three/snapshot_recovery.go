@@ -209,6 +209,7 @@ func RecoverReaderOriginalRefs(wire, context pyx.M) (pyx.M, pyx.M) {
 	if documents, ok := outputs["documents"].(pyx.L); ok && len(documents) > 0 {
 		kept := pyx.L{}
 		dropped := []string{}
+		rebound := []string{}
 		for _, dAny := range documents {
 			dm, ok := dAny.(pyx.M)
 			if !ok {
@@ -217,9 +218,24 @@ func RecoverReaderOriginalRefs(wire, context pyx.M) (pyx.M, pyx.M) {
 			}
 			refs := filterTo(pyx.GetL(dm, "sourceRefs"), originals)
 			if len(refs) == 0 {
-				dropped = append(dropped, pyx.GetS(dm, "id"))
+				// Документ — идентичность уровня файла (альбом ПД): модель
+				// ссылается на страницу титула из другой части. Перепривязка
+				// к доставленным этой части страницам того же файла — refs
+				// отражают реально прочитанный диапазон, идентичность цела.
+				fileID := pyx.GetS(dm, "fileId")
+				for _, p := range pyx.GetL(context, "originalPages") {
+					pm, ok := p.(pyx.M)
+					if ok && pyx.GetS(pm, "fileId") == fileID {
+						refs = append(refs, pyx.M{"fileId": fileID, "page": pyx.Get(pm, "page"), "region": nil})
+					}
+				}
+				if len(refs) == 0 {
+					dropped = append(dropped, pyx.GetS(dm, "id"))
+					changed = true
+					continue
+				}
+				rebound = append(rebound, pyx.GetS(dm, "id"))
 				changed = true
-				continue
 			}
 			dc := pyx.DeepCopyM(dm)
 			dc["sourceRefs"] = refs
@@ -227,6 +243,9 @@ func RecoverReaderOriginalRefs(wire, context pyx.M) (pyx.M, pyx.M) {
 		}
 		if len(dropped) > 0 {
 			journal["droppedDocumentIds"] = dropped
+		}
+		if len(rebound) > 0 {
+			journal["reboundDocumentIds"] = rebound
 		}
 		outputs["documents"] = kept
 	}
@@ -286,6 +305,80 @@ func RecoverReaderOriginalRefs(wire, context pyx.M) (pyx.M, pyx.M) {
 	fixed := pyx.DeepCopyM(wire)
 	fixed["outputs"] = pyx.DeepCopyM(outputs)
 	return fixed, journal
+}
+
+// RecoverQuestionBindings — grammar-декодинг Ollama не навязывает minLength
+// строк, а модель привязывает вопросы к сущностям вне области части.
+// Детерминированная нормализация parameterBindings вопросов (unknowns):
+// отбрасываются привязки с пустым entityId/field, с неизвестной сущностью
+// (нет ни в состоянии, ни в ответе) и с полем, которого у сущности нет —
+// ровно те случаи, что валидатор режет кодами response_schema_invalid и
+// question_parameter_unknown. Сам вопрос сохраняется, замены журналируются.
+func RecoverQuestionBindings(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	known := map[string]pyx.M{}
+	for _, e := range pyx.GetL(context, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			known[pyx.GetS(em, "id")] = em
+		}
+	}
+	for _, e := range pyx.GetL(outputs, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			known[pyx.GetS(em, "id")] = em
+		}
+	}
+	unknowns, ok := outputs["unknowns"].(pyx.L)
+	if !ok || len(unknowns) == 0 {
+		return wire, nil
+	}
+	changed := false
+	dropped := 0
+	fixed := make(pyx.L, 0, len(unknowns))
+	for _, qAny := range unknowns {
+		q, ok := qAny.(pyx.M)
+		if !ok {
+			fixed = append(fixed, qAny)
+			continue
+		}
+		bindings, ok := q["parameterBindings"].(pyx.L)
+		if !ok || len(bindings) == 0 {
+			fixed = append(fixed, qAny)
+			continue
+		}
+		kept := pyx.L{}
+		for _, bAny := range bindings {
+			bm, ok := bAny.(pyx.M)
+			if !ok {
+				kept = append(kept, bAny)
+				continue
+			}
+			entityID := pyx.GetS(bm, "entityId")
+			field := pyx.GetS(bm, "field")
+			entity := known[entityID]
+			if entityID == "" || field == "" || entity == nil || !pyx.Has(entityValues(entity), field) {
+				dropped++
+				changed = true
+				continue
+			}
+			kept = append(kept, bAny)
+		}
+		if len(kept) != len(bindings) {
+			qc := pyx.DeepCopyM(q)
+			qc["parameterBindings"] = kept
+			fixed = append(fixed, qc)
+		} else {
+			fixed = append(fixed, qAny)
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	out := pyx.DeepCopyM(wire)
+	out["outputs"].(pyx.M)["unknowns"] = fixed
+	return out, pyx.M{"droppedInvalidBindings": int64(dropped)}
 }
 
 // RecoverDuplicateRuleChecks — локальные модели иногда повторяют проверку

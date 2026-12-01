@@ -1162,6 +1162,10 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 		if recovery != nil {
 			metrics["readerOriginalRefsRecovery"] = recovery
 		}
+		wire, recovery = RecoverQuestionBindings(wire, validationContext)
+		if recovery != nil {
+			metrics["questionBindingsRecovery"] = recovery
+		}
 		wire, recovery = RecoverDuplicateRuleChecks(wire)
 		if recovery != nil {
 			metrics["duplicateRuleChecksRecovery"] = recovery
