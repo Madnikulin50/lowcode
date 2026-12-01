@@ -138,7 +138,19 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 	if err := dec.Decode(&envelope); err != nil {
 		return nil, fmt.Errorf("openai_response_unknown: invalid envelope: %w", err)
 	}
-	return normalizeNumbers(envelope).(pyx.M), nil
+	envelope = normalizeNumbers(envelope).(pyx.M)
+	// Fail-fast против молчаливого усечения промпта: если модель получила
+	// заметно меньше токенов, чем весит запрос, дальнейшая валидация ответа
+	// бессмысленна — она будет про контекст, которого модель не видела.
+	// Порог 8 байт/токен — с запасом от реальных 4–6 для нашего JSON.
+	if usage, ok := envelope["usage"].(pyx.M); ok {
+		if inputTokens := pyx.Num(pyx.Get(usage, "input_tokens")); inputTokens > 0 {
+			if int64(len(raw)) > inputTokens*8 {
+				return nil, &contracts.RuleBlock{Code: "prompt_truncated"}
+			}
+		}
+	}
+	return envelope, nil
 }
 
 // normalizeNumbers — json.Number → int64/float64 (pyx-ожидания исполнителя).

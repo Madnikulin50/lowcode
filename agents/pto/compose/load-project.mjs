@@ -144,7 +144,7 @@ function buildManifest (kit, jobId, files) {
     },
     threeAgentPolicy: { version: contract.version, contractSha256: canonSha256(contract), mode: 'quantities_only' },
     pageReadingPolicy: { version: 'INZH-PAGE-READING-2026.10-29.2', mode: 'source_bound_numbers' },
-    batchProcessing: { version: 'INZH-PAGE-BATCHES-2026.10-21.1', pagesPerPart: 20, maxPages: 500 },
+    batchProcessing: { version: 'INZH-PAGE-BATCHES-2026.12-01.1', pagesPerPart: 5, maxPages: 500 },
     formulaInputsPolicy: { version: 'INZH-VERIFIED-FORMULA-INPUTS-2026.10-27.1', enabled: true },
     quantityOnlyPolicy: {
       version: 'INZH-QUANTITY-ONLY-2026.10-28.1', enabled: true, mode: 'quantities_only',

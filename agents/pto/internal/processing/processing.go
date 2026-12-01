@@ -362,7 +362,13 @@ var _ = contracts.NewBlock
 // ---- batch_policy ----
 
 // BatchPolicy — порт batch_policy.POLICY.
-var BatchPolicy = pyx.M{"version": "INZH-PAGE-BATCHES-2026.10-21.1", "pagesPerPart": int64(20), "maxPages": int64(500)}
+//
+// Версия 2026.12-01.1: pagesPerPart 20 → 5. Локальные модели платформы
+// (окно 16–32k токенов) физически не вмещают 20-страничную часть
+// (промпт 90–150 КБ): модель отвечала про усечённый контекст, и валидация
+// контракта останавливала обработку. Часть из 5 страниц ≈ 50 КБ ≈ 13k
+// токенов вместе с правилами — помещается с запасом.
+var BatchPolicy = pyx.M{"version": "INZH-PAGE-BATCHES-2026.12-01.1", "pagesPerPart": int64(5), "maxPages": int64(500)}
 
 // BatchEnabled — порт batch_policy.enabled.
 func BatchEnabled(manifest pyx.M) bool {

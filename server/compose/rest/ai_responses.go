@@ -66,7 +66,7 @@ func aiResponsesText(raw json.RawMessage) string {
 	return ""
 }
 
-func aiResponsesPrompt(req *aiResponsesRequest) (system, user string) {
+func aiResponsesPrompt(req *aiResponsesRequest, includeSchema bool) (system, user string) {
 	var sys, usr strings.Builder
 	for _, m := range req.Input {
 		text := aiResponsesText(m.Content)
@@ -82,7 +82,11 @@ func aiResponsesPrompt(req *aiResponsesRequest) (system, user string) {
 		}
 		dst.WriteString(text)
 	}
-	if schema := aiResponsesSchema(req); schema != "" {
+	// Схема в текст промпта добавляется только когда grammar-декодинг
+	// недоступен (agent-путь). В structured-пути Ollama получает схему как
+	// format и навязывает её грамматикой — текстовая копия в 50 КБ лишь
+	// съедала бы окно контекста.
+	if schema := aiResponsesSchema(req); includeSchema && schema != "" {
 		usr.WriteString("\n\n## Required output\nRespond with ONLY a single JSON object (no prose, no markdown fences) that satisfies this JSON Schema:\n```json\n")
 		usr.WriteString(schema)
 		usr.WriteString("\n```\n")
@@ -113,7 +117,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		writeAIResponsesError(w, http.StatusBadRequest, "invalid_body", err.Error())
 		return
 	}
-	system, user := aiResponsesPrompt(&req)
+	system, user := aiResponsesPrompt(&req, aiResponsesSchema(&req) == "")
 	if strings.TrimSpace(system+user) == "" {
 		writeAIResponsesError(w, http.StatusBadRequest, "input_required", "input messages carry no text")
 		return

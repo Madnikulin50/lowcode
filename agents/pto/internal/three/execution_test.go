@@ -716,7 +716,8 @@ func canonCopyM(m pyx.M) pyx.M {
 }
 
 func TestRepairOneScopedCycleThenConfirmation(t *testing.T) {
-	prepared, blobs, size := prepareFixturePages(t, 21)
+	// 6 страниц = 2 части при pagesPerPart=5 (топология кейса: p0001 + p0002).
+	prepared, blobs, size := prepareFixturePages(t, 6)
 	prepared["inputSha256"] = digestOf2(prepared)
 	m := threeManifest(t, prepared, size)
 	m["threeAgentRepairPolicy"] = pyx.DeepCopy(three.RepairPolicyDbg())
