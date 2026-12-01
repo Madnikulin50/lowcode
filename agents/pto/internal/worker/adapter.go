@@ -75,6 +75,15 @@ func callToM(c *queue.AgentCall) pyx.M {
 	}
 }
 
+// ResetAgentCall — сброс записи вызова при расхождении дайджеста запроса
+// (восстановленный из JSONB контекст меняет каноническую форму чисел).
+// Локальная модель: повторный вызов бесплатен, несовпавшая запись
+// бесполезна — её ответ нельзя проверить против другого запроса.
+func (a *queueAdapter) ResetAgentCall(job pyx.M, phase string) error {
+	_, err := a.db.Exec(`DELETE FROM inzh.agent_calls WHERE job_id=$1 AND phase=$2`, a.job.ID, phase)
+	return err
+}
+
 // AgentCalls — все вызовы задания.
 func (a *queueAdapter) AgentCalls(job pyx.M) []pyx.M {
 	calls, err := a.q.AgentCalls(a.db, a.job)

@@ -1,6 +1,7 @@
 package queue
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -31,7 +32,9 @@ func (q *Queue) Prepared(db *sql.DB, job *Job, inputSHA string) (map[string]any,
 		return nil, err
 	}
 	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&m); err != nil {
 		return nil, err
 	}
 	return m, nil

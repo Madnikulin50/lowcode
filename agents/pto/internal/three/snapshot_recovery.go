@@ -73,9 +73,10 @@ func RecoverPartIdEcho(wire, context pyx.M) (pyx.M, pyx.M) {
 	return fixed, pyx.M{"returned": got, "expected": expected}
 }
 
-// RecoverUnknownRowRefs — модель привязывает вопрос (unknowns) к rowId,
-// которого нет среди строк/материалов её же ответа. Несуществующие ссылки
-// отбрасываются (сам вопрос сохраняется), замена журналируется.
+// RecoverUnknownRowRefs — модель привязывает вопрос (unknowns) или проверку
+// правила (ruleChecks) к rowId, которого нет среди строк/материалов её же
+// ответа. Несуществующие ссылки отбрасываются (сам вопрос/проверка
+// сохраняются), замена журналируется.
 func RecoverUnknownRowRefs(wire pyx.M) (pyx.M, pyx.M) {
 	outputs, ok := wire["outputs"].(pyx.M)
 	if !ok {
@@ -89,43 +90,202 @@ func RecoverUnknownRowRefs(wire pyx.M) (pyx.M, pyx.M) {
 			}
 		}
 	}
-	unknowns, ok := outputs["unknowns"].(pyx.L)
-	if !ok || len(unknowns) == 0 {
-		return wire, nil
-	}
 	changed := false
 	dropped := []string{}
-	fixedUnknowns := make(pyx.L, 0, len(unknowns))
-	for _, qAny := range unknowns {
-		q, ok := qAny.(pyx.M)
-		if !ok {
-			fixedUnknowns = append(fixedUnknowns, qAny)
-			continue
-		}
-		refs := pyx.GetL(q, "rowIds")
+	filterRefs := func(owner pyx.M, field string) pyx.M {
+		refs := pyx.GetL(owner, field)
 		kept := pyx.L{}
+		dirty := false
 		for _, r := range refs {
 			if allowed[pyx.Str(r)] {
 				kept = append(kept, r)
 			} else {
 				dropped = append(dropped, pyx.Str(r))
+				dirty = true
 				changed = true
 			}
 		}
-		if len(kept) != len(refs) {
-			qc := pyx.DeepCopyM(q)
-			qc["rowIds"] = kept
-			fixedUnknowns = append(fixedUnknowns, qc)
-		} else {
-			fixedUnknowns = append(fixedUnknowns, q)
+		if !dirty {
+			return owner
 		}
+		oc := pyx.DeepCopyM(owner)
+		oc[field] = kept
+		return oc
+	}
+	if unknowns, ok := outputs["unknowns"].(pyx.L); ok && len(unknowns) > 0 {
+		fixed := make(pyx.L, 0, len(unknowns))
+		for _, qAny := range unknowns {
+			if q, ok := qAny.(pyx.M); ok {
+				fixed = append(fixed, filterRefs(q, "rowIds"))
+			} else {
+				fixed = append(fixed, qAny)
+			}
+		}
+		outputs["unknowns"] = fixed
+	}
+	if checks, ok := outputs["ruleChecks"].(pyx.L); ok && len(checks) > 0 {
+		fixed := make(pyx.L, 0, len(checks))
+		for _, cAny := range checks {
+			if c, ok := cAny.(pyx.M); ok {
+				fixed = append(fixed, filterRefs(c, "rowIds"))
+			} else {
+				fixed = append(fixed, cAny)
+			}
+		}
+		outputs["ruleChecks"] = fixed
 	}
 	if !changed {
 		return wire, nil
 	}
 	fixed := pyx.DeepCopyM(wire)
-	fixed["outputs"].(pyx.M)["unknowns"] = fixedUnknowns
+	fixedOutputs := pyx.DeepCopyM(outputs)
+	fixed["outputs"] = fixedOutputs
 	return fixed, pyx.M{"droppedRowIds": dropped}
+}
+
+// RecoverReaderOriginalRefs — модель ссылается на страницы вне доставленных
+// этой части оригиналов (печатные номера листов вместо порядковых, ссылки
+// на соседние части). Детерминированная нормализация по правилам
+// валидатора: ссылки фильтруются до допустимых страниц; элемент, не
+// оставшийся ни с одной допустимой ссылкой, отбрасывается — факт, который
+// модель не могла прочитать, недостоверен по определению. Все замены
+// журналируются.
+func RecoverReaderOriginalRefs(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	originals := pagesOf(pyx.GetL(context, "originalPages"))
+	if len(originals) == 0 {
+		return wire, nil
+	}
+	trusted := pagesOf(pyx.GetL(context, "readerContextSourceRefs"))
+	changed := false
+	journal := pyx.M{}
+
+	filterTo := func(refs pyx.L, allowed map[pyx.RefKey]bool) pyx.L {
+		kept := pyx.L{}
+		for _, r := range refs {
+			rm, ok := r.(pyx.M)
+			if !ok {
+				continue
+			}
+			k := pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}
+			if allowed[k] {
+				kept = append(kept, r)
+			} else {
+				changed = true
+			}
+		}
+		return kept
+	}
+
+	if entities, ok := outputs["entities"].(pyx.L); ok && len(entities) > 0 {
+		kept := pyx.L{}
+		dropped := []string{}
+		for _, eAny := range entities {
+			em, ok := eAny.(pyx.M)
+			if !ok {
+				kept = append(kept, eAny)
+				continue
+			}
+			refs := filterTo(pyx.GetL(em, "sourceRefs"), originals)
+			if len(refs) == 0 {
+				dropped = append(dropped, pyx.GetS(em, "id"))
+				changed = true
+				continue
+			}
+			ec := pyx.DeepCopyM(em)
+			ec["sourceRefs"] = refs
+			kept = append(kept, ec)
+		}
+		if len(dropped) > 0 {
+			journal["droppedEntityIds"] = dropped
+		}
+		entities2 := kept
+		outputs["entities"] = entities2
+	}
+
+	if documents, ok := outputs["documents"].(pyx.L); ok && len(documents) > 0 {
+		kept := pyx.L{}
+		dropped := []string{}
+		for _, dAny := range documents {
+			dm, ok := dAny.(pyx.M)
+			if !ok {
+				kept = append(kept, dAny)
+				continue
+			}
+			refs := filterTo(pyx.GetL(dm, "sourceRefs"), originals)
+			if len(refs) == 0 {
+				dropped = append(dropped, pyx.GetS(dm, "id"))
+				changed = true
+				continue
+			}
+			dc := pyx.DeepCopyM(dm)
+			dc["sourceRefs"] = refs
+			kept = append(kept, dc)
+		}
+		if len(dropped) > 0 {
+			journal["droppedDocumentIds"] = dropped
+		}
+		outputs["documents"] = kept
+	}
+
+	if facts, ok := outputs["assignmentFacts"].(pyx.L); ok && len(facts) > 0 {
+		kept := pyx.L{}
+		dropped := 0
+		for _, fAny := range facts {
+			fm, ok := fAny.(pyx.M)
+			if !ok {
+				kept = append(kept, fAny)
+				continue
+			}
+			refs := pyx.GetL(fm, "sourceRefs")
+			pages := pagesOf(refs)
+			if pyx.Subset(pages, originals) && len(pages) > 0 {
+				kept = append(kept, fAny)
+				continue
+			}
+			allowed := originals
+			if pyx.GetS(fm, "kind") == "conflict" {
+				merged := map[pyx.RefKey]bool{}
+				for k := range originals {
+					merged[k] = true
+				}
+				for k := range trusted {
+					merged[k] = true
+				}
+				allowed = merged
+			}
+			filtered := filterTo(refs, allowed)
+			hasOriginal := false
+			for _, r := range filtered {
+				rm := r.(pyx.M)
+				if originals[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}] {
+					hasOriginal = true
+				}
+			}
+			if len(filtered) == 0 || (pyx.GetS(fm, "kind") == "conflict" && !hasOriginal) {
+				dropped++
+				changed = true
+				continue
+			}
+			fc := pyx.DeepCopyM(fm)
+			fc["sourceRefs"] = filtered
+			kept = append(kept, fc)
+		}
+		if dropped > 0 {
+			journal["droppedAssignmentFacts"] = int64(dropped)
+		}
+		outputs["assignmentFacts"] = kept
+	}
+
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"] = pyx.DeepCopyM(outputs)
+	return fixed, journal
 }
 
 // RecoverDuplicateRuleChecks — локальные модели иногда повторяют проверку
