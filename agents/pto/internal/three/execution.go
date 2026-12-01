@@ -1133,6 +1133,26 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 		if recovery != nil {
 			metrics["conciseSpecificationPublishing"] = recovery
 		}
+		wire, recovery = RecoverSnapshotEcho(wire, validationContext, metrics)
+		if recovery != nil {
+			metrics["snapshotEchoRecovery"] = recovery
+		}
+		wire, recovery = RecoverPartIdEcho(wire, validationContext)
+		if recovery != nil {
+			metrics["partIdEchoRecovery"] = recovery
+		}
+		wire, recovery = RecoverUnknownRowRefs(wire)
+		if recovery != nil {
+			metrics["unknownRowRefsRecovery"] = recovery
+		}
+		wire, recovery = RecoverDuplicateRuleChecks(wire)
+		if recovery != nil {
+			metrics["duplicateRuleChecksRecovery"] = recovery
+		}
+		wire, recovery = RecoverRuleCheckCoverage(wire, validationContext)
+		if recovery != nil {
+			metrics["ruleCheckCoverageRecovery"] = recovery
+		}
 		if role == "reviewer" {
 			validationContext = pyx.DeepCopyM(validationContext)
 			validationContext["deferUnknownReviewerInputs"] = true

@@ -106,7 +106,23 @@ func sleep(ctx context.Context, d time.Duration) bool {
 func (w *Worker) runJob(ctx context.Context, job *queue.Job) {
 	logEvent("pto_job_claimed", map[string]any{"jobId": job.ID, "kitId": job.KitID, "attempts": job.Attempts})
 	started := time.Now()
+	// LLM-вызовы на локальной модели идут десятками минут — аренду (5 мин)
+	// продлеваем фоном, иначе ответ не запишется (lease_lost) и вызов потеряется.
+	renewStop := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(2 * time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-renewStop:
+				return
+			case <-ticker.C:
+				_ = w.cfg.Queue.Renew(w.cfg.DB, job)
+			}
+		}
+	}()
 	outcome, err := w.process(ctx, job)
+	close(renewStop)
 	elapsed := time.Since(started).Milliseconds()
 	if err == nil {
 		status := pyx.GetS(outcome, "status")
@@ -115,7 +131,8 @@ func (w *Worker) runJob(ctx context.Context, job *queue.Job) {
 			return
 		}
 		logEvent("pto_job_done", map[string]any{"jobId": job.ID, "status": status, "durationMs": elapsed})
-		w.progress(ctx, job, "reviewer", "completed", pyx.GetS(pyx.GetM(outcome, "chief"), "summary"))
+		// Финальный статус зеркалит доставка (AcceptWorkerResults); отдельный
+		// progress здесь перезаписывал бы его промежуточным «running».
 		return
 	}
 	var stopped *processing.ProcessingStopped

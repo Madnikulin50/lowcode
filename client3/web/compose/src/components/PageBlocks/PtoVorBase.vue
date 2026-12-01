@@ -88,9 +88,14 @@ const kitId = computed(() => {
 })
 
 const agentBase = computed(() => {
-  const base = (options.value.agentUrl || '/pto').replace(/\/$/, '')
-  return base
+  const fallback = `${window.CortezaAPI || ''}/compose/pto`
+  return (options.value.agentUrl || fallback).replace(/\/$/, '')
 })
+
+const authHeaders = () => {
+  const token = window.__auth?.accessTokenFn?.() || ''
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 const statusLabel = (row) => ({
   confirmed: 'Подтверждено',
@@ -127,7 +132,7 @@ async function load () {
   processing.value = true
   try {
     const res = await fetch(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/vor.json`, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...authHeaders() },
       credentials: 'same-origin',
     })
     if (!res.ok) {

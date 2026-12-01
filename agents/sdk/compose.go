@@ -320,6 +320,18 @@ func (c *Client) ListRecords(ctx context.Context, handle, query string) ([]Recor
 	return unwrapSet[Record](raw)
 }
 
+// FilterRecords — записи по выражению-фильтру DAL (параметр query списка
+// записей), например `kit_id = 'abc'` или `status = 'open'`. Строковые
+// литералы — только в одинарных кавычках (двойные DAL отклоняет).
+func (c *Client) FilterRecords(ctx context.Context, handle, filter string) ([]Record, error) {
+	return c.ListRecords(ctx, handle, filter)
+}
+
+// QuoteFilterString — строковый литерал для DAL-фильтра (одинарные кавычки).
+func QuoteFilterString(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
 func (c *Client) GetRecord(ctx context.Context, handle string, recordID uint64) (*Record, error) {
 	nsID, err := c.ResolveNamespace(ctx)
 	if err != nil {

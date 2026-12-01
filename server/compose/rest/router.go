@@ -63,6 +63,7 @@ func MountRoutes() func(r chi.Router) {
 			MountStockReorderRoutes(r)
 			MountMCPHTTPBridge(r)
 			MountAIResponsesRoutes(r)
+			MountPtoProxyRoutes(r)
 			MountHealthRoutes(r)
 			rag.MountRoutes(r)
 		})

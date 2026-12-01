@@ -30,6 +30,8 @@ import NavigationConfigurator from './Navigation/Configurator.vue'
 import ProgressBase from './ProgressBase.vue'
 import PtoVorBase from './PtoVorBase.vue'
 import PtoVorConfigurator from './PtoVorConfigurator.vue'
+import PtoActionsBase from './PtoActionsBase.vue'
+import PtoActionsConfigurator from './PtoActionsConfigurator.vue'
 import ProgressConfigurator from './ProgressConfigurator.vue'
 import RecordBase from './RecordBase.vue'
 import RecordConfigurator from './RecordConfigurator.vue'
@@ -109,6 +111,8 @@ const Registry = {
   ProgressConfigurator,
   PtoVorBase,
   PtoVorConfigurator,
+  PtoActionsBase,
+  PtoActionsConfigurator,
   GeometryBase,
   GeometryConfigurator,
   TabsBase,

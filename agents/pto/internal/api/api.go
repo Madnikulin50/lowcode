@@ -52,6 +52,7 @@ func (s *Server) Routes(r chi.Router) {
 		r.Post("/files", s.uploadFile)
 		r.Get("/files/*", s.downloadFile)
 		r.Post("/processing", s.startProcessing)
+		r.Post("/restart", s.restartProcessing)
 		r.Post("/worker-results", s.workerResults)
 		r.Get("/vor.xlsx", s.vorXlsx)
 		r.Get("/vor.json", s.vorJSON)
@@ -190,6 +191,78 @@ func (s *Server) startProcessing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"jobId": jobID, "manifestHash": digest, "queued": true})
 }
 
+// restartProcessing — повторная постановка последнего манифеста комплекта:
+// манифест неизменяем, поэтому jobId заменяется на новый (остальное —
+// байт-в-байт), задание встаёт в очередь заново. Сохранённые ответы модели
+// привязаны к jobId, поэтому вызовы будут выполнены заново.
+func (s *Server) restartProcessing(w http.ResponseWriter, r *http.Request) {
+	kitID := chi.URLParam(r, "kitID")
+	if s.cfg.Queue == nil || s.cfg.DB == nil {
+		writeErr(w, http.StatusServiceUnavailable, "queue_disabled")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	// Последний валидный манифест — из очереди (ListBucket лексикографичен,
+	// а среди последних заданий могут быть неудачные рестарты старых манифестов).
+	rows, err := s.cfg.DB.QueryContext(ctx,
+		`SELECT manifest_json FROM inzh.jobs WHERE kit_id=$1 ORDER BY created_at DESC LIMIT 20`, kitID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "queue_error")
+		return
+	}
+	var raw string
+	for rows.Next() {
+		var candidate string
+		if err := rows.Scan(&candidate); err != nil {
+			continue
+		}
+		var probe map[string]any
+		if json.Unmarshal([]byte(candidate), &probe) == nil &&
+			probe["cabinetProtocol"] == three.CabinetProtocol {
+			raw = candidate
+			break
+		}
+	}
+	rows.Close()
+	if raw == "" {
+		writeErr(w, http.StatusNotFound, "manifest_not_found")
+		return
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal([]byte(raw), &manifest); err != nil {
+		writeErr(w, http.StatusInternalServerError, "manifest_invalid")
+		return
+	}
+	jobID := fmt.Sprintf("%s-restart-%d", kitID, time.Now().Unix())
+	manifest["jobId"] = jobID
+	canonical, err := canonJSON(manifest)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "manifest_invalid")
+		return
+	}
+	sum := sha256.Sum256(canonical)
+	digest := hex.EncodeToString(sum[:])
+	key := fmt.Sprintf("kits/%s/manifests/%s.json", kitID, digest)
+	if _, err := s.cfg.Store.Put(ctx, key, strings.NewReader(string(canonical)), int64(len(canonical)), "application/json"); err != nil {
+		writeErr(w, http.StatusInternalServerError, "store_error")
+		return
+	}
+	if _, err := s.cfg.Queue.ImportJob(s.cfg.DB, queue.ManifestJob{ID: jobID, Manifest: string(canonical), Hash: digest}); err != nil {
+		writeErr(w, http.StatusConflict, "job_import_failed: "+err.Error())
+		return
+	}
+	// Комплект снова в работе.
+	if s.cfg.Compose != nil && s.cfg.Compose.HasToken() {
+		go func() {
+			mctx, mcancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer mcancel()
+			_ = s.mirrorJobStatus(mctx, kitID, map[string]any{"jobId": jobID, "status": "pending"})
+		}()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"jobId": jobID, "manifestHash": digest, "queued": true})
+}
+
 // workerResults — приём результата обработки (three.Body) и запись в compose.
 func (s *Server) workerResults(w http.ResponseWriter, r *http.Request) {
 	kitID := chi.URLParam(r, "kitID")
@@ -225,54 +298,77 @@ func (s *Server) AcceptWorkerResults(ctx context.Context, kitID string, body []b
 }
 
 // mirrorJobStatus — зеркалирование результата обработки в compose:
-// запись pto_job (по job_id) и статус записи pto_kit (по kit_id).
+// запись pto_job (по job_id), статус/фаза/итог pto_kit, вопросы pto_question.
 func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[string]any) error {
 	result, _ := value["result"].(map[string]any)
 	status, _ := value["status"].(string)
 	issue, _ := value["issue"].(string)
 	jobID, _ := value["jobId"].(string)
+	phase, _ := value["phase"].(string)
+	note, _ := value["note"].(string)
 	ns, err := s.cfg.Compose.ResolveNamespace(ctx)
 	if err != nil {
 		return err
 	}
 	s.cfg.Compose.WithNamespace(ns)
 
+	jobState := jobStatus(status, result != nil)
+	issueText, actionText := humanizeIssue(issue)
 	values := map[string]string{
-		"status": jobStatus(status, result != nil),
-		"issue":  issue,
+		"status":      jobState,
+		"issue":       issue,
+		"issue_text":  issueText,
+		"action_text": actionText,
 	}
 	if jobID != "" {
 		values["job_id"] = jobID
 	}
-
-	kitStatus := ""
-	switch values["status"] {
-	case "done":
-		kitStatus = "done"
-	case "failed", "cancelled":
-		kitStatus = "blocked"
-	default:
-		kitStatus = "processing"
+	if phase != "" {
+		values["phase"] = phase
 	}
-	if kits, err := s.cfg.Compose.ListRecords(ctx, "pto_kit", fmt.Sprintf("kit_id = %q", kitID)); err == nil && len(kits) > 0 {
+	if note != "" {
+		values["progress_note"] = note
+	}
+
+	kitStatus := kitStateFor(status, jobState)
+	if kits, err := s.cfg.Compose.FilterRecords(ctx, "pto_kit", "kit_id = "+sdk.QuoteFilterString(kitID)); err == nil && len(kits) > 0 {
 		values["kit"] = fmt.Sprint(kits[0].ID)
 		kitValues := map[string]string{"status": kitStatus}
+		if phase != "" {
+			kitValues["phase"] = phase
+		}
+		if note != "" {
+			kitValues["progress_note"] = note
+		}
+		if issue != "" {
+			kitValues["issue_text"] = issueText
+			kitValues["action_text"] = actionText
+		}
 		if result != nil {
 			if raw, err := json.Marshal(result); err == nil {
 				kitValues["result"] = string(raw)
 			}
+			if chief, ok := value["chief"].(map[string]any); ok {
+				if summary, ok := chief["summary"].(string); ok && summary != "" {
+					kitValues["summary"] = summary
+				}
+			}
 		}
-		if kitStatus == "done" || kitStatus == "blocked" {
+		switch kitStatus {
+		case "review", "done", "blocked":
 			kitValues["finished_at"] = time.Now().UTC().Format(time.RFC3339)
+			kitValues["phase"] = "done"
+			kitValues["progress_note"] = ""
 		}
 		_ = s.cfg.Compose.UpdateValues(ctx, "pto_kit", kits[0].ID, kitValues)
 		if result != nil {
 			s.mirrorAICalls(ctx, kits[0].ID, result)
+			s.mirrorQuestions(ctx, kits[0].ID, result)
 		}
 	}
 
 	if jobID != "" {
-		if existing, err := s.cfg.Compose.ListRecords(ctx, "pto_job", fmt.Sprintf("job_id = %q", jobID)); err == nil && len(existing) > 0 {
+		if existing, err := s.cfg.Compose.FilterRecords(ctx, "pto_job", "job_id = "+sdk.QuoteFilterString(jobID)); err == nil && len(existing) > 0 {
 			return s.cfg.Compose.UpdateValues(ctx, "pto_job", existing[0].ID, values)
 		}
 	}
@@ -280,8 +376,89 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 	return err
 }
 
-// MirrorProgress — промежуточный статус задания в compose (best effort):
-// старт обработки и остановки; финал приходит через AcceptWorkerResults.
+// kitStateFor — честный статус комплекта: итог обработки важнее факта
+// завершения задания (blocked_draft — это «требует внимания», не «готово»).
+func kitStateFor(outcomeStatus, jobState string) string {
+	switch outcomeStatus {
+	case "calculated_draft":
+		return "review"
+	case "blocked", "blocked_draft":
+		return "blocked"
+	}
+	switch jobState {
+	case "done":
+		return "done"
+	case "failed", "cancelled":
+		return "blocked"
+	}
+	return "processing"
+}
+
+// mirrorQuestions — материализация вопросов пайплайна (unknowns) в модуль
+// pto_question; дедупликация по тексту вопроса в рамках комплекта.
+func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result map[string]any) {
+	questions := []map[string]any{}
+	for _, key := range []string{"unknowns", "readerUnknowns", "composerUnknowns"} {
+		for _, qAny := range sliceOf(result[key]) {
+			if q, ok := qAny.(map[string]any); ok {
+				questions = append(questions, q)
+			}
+		}
+	}
+	if len(questions) == 0 {
+		return
+	}
+	existing := map[string]bool{}
+	if records, err := s.cfg.Compose.ListRecords(ctx, "pto_question", ""); err == nil {
+		for _, r := range records {
+			m := map[string]string{}
+			for _, v := range r.Values {
+				m[v.Name] = v.Value
+			}
+			if m["kit"] == fmt.Sprint(kitRecordID) {
+				existing[m["question"]] = true
+			}
+		}
+	}
+	for _, q := range questions {
+		text := firstString(q, "question", "text", "summary", "description")
+		if text == "" || existing[text] {
+			continue
+		}
+		refs := map[string]any{}
+		for _, k := range []string{"rowIds", "sourceRefs", "area", "impact", "requiredDecision"} {
+			if v, ok := q[k]; ok && v != nil {
+				refs[k] = v
+			}
+		}
+		refsRaw, _ := json.Marshal(refs)
+		_, _ = s.cfg.Compose.CreateValues(ctx, "pto_question", map[string]string{
+			"kit":         fmt.Sprint(kitRecordID),
+			"question":    text,
+			"status":      "open",
+			"source_refs": string(refsRaw),
+		})
+		existing[text] = true
+	}
+}
+
+func sliceOf(v any) []any {
+	if l, ok := v.([]any); ok {
+		return l
+	}
+	return nil
+}
+
+func firstString(m map[string]any, keys ...string) string {
+	for _, k := range keys {
+		if s, ok := m[k].(string); ok && strings.TrimSpace(s) != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// MirrorProgress — зеркалирование хода обработки (фаза + заметка) в compose.
 func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state, summary string) {
 	if s.cfg.Compose == nil || !s.cfg.Compose.HasToken() {
 		return
@@ -292,9 +469,14 @@ func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state,
 		value["status"] = "failed"
 		value["issue"] = summary
 	case "running":
+		value["phase"] = phase
+		value["note"] = summary
 	default:
-		// completed зеркалит доставка результата; транзитные ретраи пропускаем.
-		return
+		// completed фазы; итог зеркалит доставка результата.
+		if phase == "" {
+			return
+		}
+		value["phase"] = phase
 	}
 	sctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -350,9 +532,18 @@ func jobStatus(status string, hasResult bool) string {
 	switch status {
 	case "pending", "running", "delivering", "done", "failed", "cancelled":
 		return status
+	case "calculated_draft", "blocked_draft":
+		// Итог обработки (даже с остановкой) — задание своё отработало;
+		// бизнес-статус живёт на комплекте.
+		return "done"
+	case "blocked":
+		if hasResult {
+			return "done"
+		}
+		return "failed"
 	case "completed", "finished", "success":
 		return "done"
-	case "error", "stopped", "needs_review", "blocked":
+	case "error", "stopped", "needs_review":
 		return "failed"
 	}
 	if hasResult {

@@ -1,0 +1,19 @@
+label: PTO kit VOR
+empty: VOR rows are not calculated yet
+noKit: Open a PTO kit record
+loadError: Failed to load VOR
+position: Position
+section: Section
+quantity: Quantity
+unit: Unit
+basis: Basis
+status: Status
+checks: Remarks
+byPD: Per design docs
+kitIdField: Kit ID field
+kitIdFieldPlaceholder: kit_id
+kitIdFieldHelp: Record field holding the PTO kit ID. Empty — record ID.
+agentUrl: PTO agent URL
+agentUrlHelp: Base URL of the PTO agent (default proxy /pto).
+showBasis: Show basis
+showChecks: Show remarks

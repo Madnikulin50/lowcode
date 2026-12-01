@@ -111,7 +111,7 @@ func main() {
 			BaseURL: *cortezaAPI,
 			Token:   *token,
 			Agent:   env("PTO_AI_AGENT", ""),
-			Timeout: 10 * time.Minute,
+			Timeout: aiTimeout(),
 		})
 		w := worker.New(worker.Config{
 			Queue:     q,
@@ -164,6 +164,17 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(ctx)
 	log.Printf("pto-agent stopped")
+}
+
+// aiTimeout — таймаут одного вызова модели (PTO_AI_TIMEOUT, default 60m):
+// локальная CPU-модель генерирует большие структурированные ответы десятки минут.
+func aiTimeout() time.Duration {
+	if v := env("PTO_AI_TIMEOUT", ""); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			return d
+		}
+	}
+	return 60 * time.Minute
 }
 
 // configureModels — модели ролей из env: PTO_AI_MODEL (все) или
