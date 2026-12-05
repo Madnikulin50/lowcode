@@ -486,3 +486,88 @@ func RecoverRuleCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"].(pyx.M)["ruleChecks"] = kept
 	return fixed, pyx.M{"droppedRuleIds": dropped, "filledRuleIds": missing}
 }
+
+// RecoverEmptyRequiredStrings — grammar-декодинг Ollama не навязывает
+// minLength: модель присылает пустые обязательные строки. Нормализация
+// выходов composer'а: элементы без идентичности (пустые id/name/
+// operationKey/unit/objectId, sourceUrl у находки) отбрасываются; пустые
+// обоснования у строк (classificationReason/workZoneReason) заполняются
+// честным маркером «не указано моделью» — содержание не выдумывается.
+func RecoverEmptyRequiredStrings(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	changed := false
+	journal := pyx.M{}
+	fillReason := "Не указано моделью — требует проверки ревьюером."
+
+	cleanList := func(key string, identity []string, reasons []string) {
+		items, ok := outputs[key].(pyx.L)
+		if !ok || len(items) == 0 {
+			return
+		}
+		kept := pyx.L{}
+		dropped := []string{}
+		filled := 0
+		for _, itAny := range items {
+			im, ok := itAny.(pyx.M)
+			if !ok {
+				kept = append(kept, itAny)
+				continue
+			}
+			empty := false
+			for _, f := range identity {
+				if pyx.GetS(im, f) == "" {
+					empty = true
+				}
+			}
+			if empty {
+				dropped = append(dropped, pyx.GetS(im, "id"))
+				changed = true
+				continue
+			}
+			needFix := false
+			for _, f := range reasons {
+				if pyx.GetS(im, f) == "" {
+					needFix = true
+				}
+			}
+			if needFix {
+				cp := pyx.DeepCopyM(im)
+				for _, f := range reasons {
+					if pyx.GetS(cp, f) == "" {
+						cp[f] = fillReason
+						filled++
+					}
+				}
+				kept = append(kept, cp)
+				changed = true
+				continue
+			}
+			kept = append(kept, itAny)
+		}
+		if len(dropped) > 0 {
+			journal["dropped_"+key] = dropped
+		}
+		if filled > 0 {
+			journal["filled_"+key] = int64(filled)
+		}
+		outputs[key] = kept
+	}
+
+	cleanList("rows", []string{"id", "name", "objectId", "operationKey", "unit"},
+		[]string{"classificationReason", "workZoneReason"})
+	cleanList("materials", []string{"id", "name", "objectId", "operationKey", "unit"},
+		[]string{"classificationReason", "workZoneReason"})
+	cleanList("findings", []string{"id", "parameter", "sourceUrl", "sourceTitle", "applicability"}, nil)
+	cleanList("workSuggestions", []string{"id", "name", "reason"}, nil)
+	cleanList("referencePlan", []string{"rowId", "reason", "key"}, nil)
+
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"] = pyx.DeepCopyM(outputs)
+	return fixed, journal
+}

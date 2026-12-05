@@ -884,7 +884,6 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 			panic(rb("three_agent_source_context_incomplete"))
 		}
 		if resumed == nil || resumed.NeedsComposer {
-			runner.RequireSavedCall("composer", "global")
 			data := providerState("composer", "global")
 			for k, v := range sourceContext {
 				data[k] = v
@@ -901,9 +900,23 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 					pyx.GetL(state, "sectionNeeds"), pyx.GetL(state, "coverage"))
 				data["sourceInventory"] = inventory.Context(report)
 			}
-			wire, receipt := runner.Call("composer", "global", pyx.L{}, pyx.L{}, data)
-			persist("composer", "global", wire, receipt)
-			freshOutput = pyx.DeepCopyM(pyx.GetM(wire, "outputs"))
+			// Иерархическая композиция: сущности, не влезающие в окно модели,
+			// разбиваются на группы (composer.three.gNN, каждая фиксируется),
+			// выходы сливаются программно. Одна группа = прежний "global".
+			groupOutputs := []pyx.M{}
+			for _, g := range composerGroups(data) {
+				partID := pyx.GetS(g, "partId")
+				runner.RequireSavedCall("composer", partID)
+				wire, receipt := runner.Call("composer", partID, pyx.L{}, pyx.L{}, pyx.GetM(g, "data"))
+				persist("composer", partID, wire, receipt)
+				groupOutputs = append(groupOutputs, pyx.DeepCopyM(pyx.GetM(wire, "outputs")))
+			}
+			mergedOutput, mergeJournal := mergeComposerOutputs(groupOutputs)
+			if mergeJournal != nil {
+				saveStageArtifact(q, job, "composer-merge.three", mergeJournal,
+					pyx.M{"passed": true, "artifactSha256": Digest(mergeJournal), "programOnly": true})
+			}
+			freshOutput = mergedOutput
 			if resumed != nil {
 				output = pyx.DeepCopyM(resumed.Merge(freshOutput))
 			} else {
