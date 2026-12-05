@@ -75,6 +75,21 @@ func callToM(c *queue.AgentCall) pyx.M {
 	}
 }
 
+// PartState — состояние части (PartLedger исполнителя).
+func (a *queueAdapter) PartState(job pyx.M, kind, partID string) (string, int, error) {
+	return a.q.PartState(a.db, a.job, kind, partID)
+}
+
+// PartAttempt — неудачная попытка части (PartLedger).
+func (a *queueAdapter) PartAttempt(job pyx.M, kind, partID, errCode string, maxAttempts int) (int, error) {
+	return a.q.PartAttempt(a.db, a.job, kind, partID, errCode, maxAttempts)
+}
+
+// PartDone — часть завершена (PartLedger).
+func (a *queueAdapter) PartDone(job pyx.M, kind, partID string) error {
+	return a.q.PartDone(a.db, a.job, kind, partID)
+}
+
 // ResetAgentCall — сброс записи вызова при расхождении дайджеста запроса
 // (восстановленный из JSONB контекст меняет каноническую форму чисел).
 // Локальная модель: повторный вызов бесплатен, несовпавшая запись

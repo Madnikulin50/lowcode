@@ -193,15 +193,25 @@ func TestCompactUnknownAliasBlocksWithoutExtraRequest(t *testing.T) {
 	})
 	job := pyx.M{"id": "job"}
 	outcome := three.Execute(q, job, m, prepared, three.ExecuteOptions{Transport: transport})
-	diagnostic := pyx.GetM(outcome, "diagnostic")
-	if pyx.GetS(diagnostic, "code") != "compact_source_reference_invalid" {
-		t.Fatalf("diagnostic=%v", diagnostic)
+	// Платформенная семантика: нерезолвящийся compact-alias в sourceRefs
+	// сущности отбрасывается recovery (readerOriginalRefsRecovery) — сущность
+	// с недостоверной ссылкой не попадает в результат, часть засчитывается.
+	result := pyx.GetM(outcome, "result")
+	for _, e := range pyx.GetL(result, "effectiveFacts") {
+		if strings.Contains(canonjson.MustCanonical(e), "not-a-real-source") {
+			t.Fatalf("invalid alias leaked into results: %v", e)
+		}
 	}
-	if len(requests) != 1 {
-		t.Fatalf("requests=%d want 1", len(requests))
+	for _, e := range pyx.GetL(result, "effectiveFacts") {
+		t.Fatalf("entity with invalid alias must be dropped: %v", e)
 	}
-	calls := q.AgentCalls(job)
-	if len(calls) != 1 || pyx.GetS(calls[0], "state") != "received" {
-		t.Fatalf("calls=%v", calls)
+	// Часть засчитана → конвейер идёт дальше: reader + composer + reviewer.
+	if len(requests) != 3 {
+		t.Fatalf("requests=%d want 3", len(requests))
+	}
+	for _, c := range q.AgentCalls(job) {
+		if st := pyx.GetS(c, "state"); st != "received" && st != "completed" {
+			t.Fatalf("call state=%v", st)
+		}
 	}
 }

@@ -150,8 +150,8 @@ func TestRetryBackoffAndFailures(t *testing.T) {
 	if found {
 		t.Fatal("retry should leave job pending, not failed")
 	}
-	// attempts>=5 с протухшей арендой → attempts_exhausted при следующем claim.
-	if _, err := db.Exec(`UPDATE inzh.jobs SET attempts=5,state='running',lease_until=now()-interval '1 minute',lease_owner='gone',available_at=now() WHERE id=$1`, id); err != nil {
+	// attempts>=10 с протухшей арендой → attempts_exhausted при следующем claim.
+	if _, err := db.Exec(`UPDATE inzh.jobs SET attempts=10,state='running',lease_until=now()-interval '1 minute',lease_owner='gone',available_at=now() WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = q.Claim(db, "")

@@ -2,6 +2,7 @@
 package three
 
 import (
+	"sync"
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
@@ -258,6 +259,9 @@ type RoleExecutor struct {
 	Transport  Transport
 	ReplayOnly bool
 
+	// mu — защита ленивых кэшей страниц при параллельном чтении частей.
+	mu sync.Mutex
+
 	Pages map[pyx.RefKey]pyx.M
 
 	// ReferencePartID — порт reference_part_id (по умолчанию global).
@@ -417,6 +421,8 @@ func (e *RoleExecutor) GeometryMeasurement(coverage pyx.L, entities []pyx.M, row
 // LocalSourceEvidence — порт local_source_evidence(): полные локальные aids
 // для coverage-аудита; никогда не в provider data.
 func (e *RoleExecutor) LocalSourceEvidence(refs pyx.L) pyx.L {
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	if e.LocalAuditPages == nil {
 		e.LocalAuditPages = map[pyx.RefKey]pyx.M{}
 	}
@@ -447,6 +453,8 @@ func (e *RoleExecutor) LocalSourceEvidence(refs pyx.L) pyx.L {
 
 // PageEvidence — порт page_evidence(): bounded подсказки страниц с кэшем.
 func (e *RoleExecutor) PageEvidence(refs pyx.L) pyx.L {
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	if e.ReadingPages == nil {
 		e.ReadingPages = map[pyx.RefKey]pyx.M{}
 	}
@@ -1057,7 +1065,10 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 			compactM[k] = v
 		}
 	}
-	return e.AcceptOutput(role, partID, key, data, validationContext, compactM, record, output, metrics, duration, fresh, digest, snapshot)
+	return e.acceptReplayGuard(role, partID, key, data, validationContext, compactM, record, output, metrics,
+		duration, fresh, digest, snapshot, func() (pyx.M, pyx.M) {
+			return e.Call(role, partID, scopePages, originalPages, data)
+		})
 }
 
 // QueueRecorder — опциональный интерфейс записи контекста.
@@ -1079,6 +1090,37 @@ func deliveryTexts(content pyx.L) []string {
 		}
 	}
 	return out
+}
+
+
+// acceptReplayGuard — платформенная защита от «отравленного» реплея: если
+// сохранённый ответ больше не проходит разбор/валидацию (ответ был обрезан,
+// правила валидации эволюционировали), запись сбрасывается и вызов
+// выполняется заново один раз. Локальная модель — повтор бесплатен; в
+// референсе (платные вызовы) здесь была жёсткая остановка.
+func (e *RoleExecutor) acceptReplayGuard(role, partID, key string, data, validationContext, compactSources, record, output, metrics pyx.M,
+	duration int, fresh bool, digest, snapshot string, retry func() (pyx.M, pyx.M)) (res pyx.M, rec pyx.M) {
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		if fresh {
+			panic(r)
+		}
+		if _, stopped := r.(*processing.ProcessingStopped); stopped {
+			panic(r)
+		}
+		resetter, ok := e.Queue.(interface{ ResetAgentCall(job pyx.M, phase string) error })
+		if !ok {
+			panic(r)
+		}
+		if err := resetter.ResetAgentCall(e.Job, key); err != nil {
+			panic(r)
+		}
+		res, rec = retry()
+	}()
+	return e.AcceptOutput(role, partID, key, data, validationContext, compactSources, record, output, metrics, duration, fresh, digest, snapshot)
 }
 
 // AcceptOutput — порт accept_output.

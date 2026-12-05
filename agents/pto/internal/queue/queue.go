@@ -43,9 +43,13 @@ var migration007 string
 //go:embed migrations/008_job_history.sql
 var migration008 string
 
+//go:embed migrations/009_job_parts.sql
+var migration009 string
+
 var migrationSQL = []string{
 	migration001, migration002, migration003,
 	migration004, migration005, migration006, migration007, migration008,
+	migration009,
 }
 
 // ErrLeaseLost — аналог RuntimeError('lease_lost').
@@ -206,7 +210,7 @@ func (q *Queue) Claim(db *sql.DB, onlyID string) (*Job, error) {
 	defer func() { _ = tx.Rollback() }()
 	// Просроченные попытки явно падают, а не висят вечно.
 	if _, err := tx.Exec(`UPDATE inzh.jobs SET state='failed',error_code='attempts_exhausted',updated_at=now()
-		WHERE attempts>=5 AND state IN ('pending','running','delivering') AND (lease_until IS NULL OR lease_until<now())`); err != nil {
+		WHERE attempts>=10 AND state IN ('pending','running','delivering') AND (lease_until IS NULL OR lease_until<now())`); err != nil {
 		return nil, err
 	}
 	var j Job
@@ -365,7 +369,7 @@ func (q *Queue) Retry(db *sql.DB, job *Job, errorCode string) error {
 	if delay > 300 {
 		delay = 300
 	}
-	_, err := db.Exec(`UPDATE inzh.jobs SET state=CASE WHEN attempts>=5 THEN 'failed' ELSE 'pending' END,error_code=$1,
+	_, err := db.Exec(`UPDATE inzh.jobs SET state=CASE WHEN attempts>=10 THEN 'failed' ELSE 'pending' END,error_code=$1,
 		available_at=now()+$2*interval '1 second',lease_until=NULL,lease_owner=NULL,updated_at=now()
 		WHERE id=$3 AND lease_owner=$4`, errorCode, delay, job.ID, job.LeaseOwner)
 	return err

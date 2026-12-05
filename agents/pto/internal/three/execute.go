@@ -2,6 +2,8 @@
 package three
 
 import (
+	"strings"
+	"sync"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -26,9 +28,19 @@ var debugPTO = os.Getenv("PTO_DEBUG") == "1"
 type ExecuteOptions struct {
 	Transport  Transport
 	ReplayOnly bool
+	// ReaderParallel — сколько reader-частей вызывать одновременно (1 = последовательно).
+	ReaderParallel int
 	// Continuation/ImportedEvidence — активные пути продолжения (этап 3+).
 	Continuation     any
 	ImportedEvidence any
+}
+
+// PartLedger — необязательный журнал состояния частей (изоляция отказов).
+// Реализуется адаптером очереди (inzh.job_parts).
+type PartLedger interface {
+	PartState(job pyx.M, kind, partID string) (string, int, error)
+	PartAttempt(job pyx.M, kind, partID, errCode string, maxAttempts int) (int, error)
+	PartDone(job pyx.M, kind, partID string) error
 }
 
 // sourceContextComplete — порт _complete_source_context (базовый: только
@@ -427,6 +439,10 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		for k, v := range state {
 			data[k] = v
 		}
+		// Токен-боксы чтения нужны программным проверкам (SourceChecks),
+		// а не модели: в промпте composer'а они съедают десятки КБ окна
+		// (reviewer-пакеты уже вырезают их в reviewer_context).
+		delete(data, "readingEvidence")
 		return data
 	}
 
@@ -659,11 +675,24 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		if resumed != nil {
 			readerBatches = resumed.ReadParts
 		}
-		for _, part := range readerBatches {
-			if importedState != nil {
-				break
-			}
-			phase = "reader"
+		// Платформенная адаптация (этап «большие документы»):
+		//  - части читателя НЕЗАВИСИМЫ: накопленное состояние (entities/
+		//    assignmentFacts предыдущих частей) в промпт не переносится —
+		//    дайджест части стабилен, части параллелятся, дедупликацию
+		//    сущностей выполняет composer (он видит объединение);
+		//  - изоляция отказов: часть с исчерпанными попытками (job_parts)
+		//    пропускается, её страницы фиксируются покрытием unreadable,
+		//    задание завершается частичным результатом вместо blocked;
+		//  - параллельное чтение: до opts.ReaderParallel вызовов одновременно,
+		//    merge результатов — последовательно в порядке частей.
+		type partOutcome struct {
+			wire, receipt pyx.M
+			gap           bool
+			err           error
+		}
+		ledger, _ := q.(PartLedger)
+		partMaxAttempts := 3
+		readerData := func(part processing.Part) (pyx.L, pyx.M) {
 			pageIDs := map[string]bool{}
 			for _, id := range part.PageIDs {
 				pageIDs[id] = true
@@ -694,8 +723,8 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 				"projectId":  pyx.Get(pyx.GetM(manifest, "kit"), "projectId"),
 				"discipline": pyx.Get(pyx.GetM(manifest, "kit"), "discipline")},
 				"documents":       documents,
-				"entities":        pyx.Get(state, "entities"),
-				"assignmentFacts": pyx.Get(state, "assignmentFacts"),
+				"entities":        pyx.L{},
+				"assignmentFacts": pyx.L{},
 				"partCount":       int64(len(batches)),
 				"clarifications":  pyx.Get(manifest, "clarifications")}
 			if inventory.Enabled(manifest) {
@@ -704,9 +733,119 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 			if workRegistry != nil {
 				data["workRegistry"] = RegistryContext(workRegistry, state)
 			}
-			wire, receipt := runner.Call("reader", part.ID, scope, scope, data)
-			persist("reader", part.ID, wire, receipt)
-			readings = append(readings, [2]any{part.ID, pyx.GetM(wire, "outputs")})
+			return scope, data
+		}
+		partGap := func(part processing.Part) pyx.M {
+			coverage := pyx.L{}
+			pageIDs := map[string]bool{}
+			for _, id := range part.PageIDs {
+				pageIDs[id] = true
+			}
+			for _, p := range pyx.GetL(prepared, "pages") {
+				pm := p.(pyx.M)
+				if !pageIDs[pyx.GetS(pm, "id")] {
+					continue
+				}
+				coverage = append(coverage, pyx.M{"fileId": pyx.Get(pm, "fileId"), "page": pyx.Get(pm, "page"),
+					"status": "unreadable", "reason": "part_failed"})
+			}
+			return pyx.M{"coverage": coverage, "documents": pyx.L{}, "entities": pyx.L{},
+				"assignmentFacts": pyx.L{}, "constraints": pyx.L{}, "pdComments": pyx.L{},
+				"unknowns": pyx.L{}, "ruleChecks": pyx.L{}}
+		}
+		outcomes := map[string]*partOutcome{}
+		var outcomesMu sync.Mutex
+		if importedState == nil {
+			parallel := opts.ReaderParallel
+			if parallel < 1 {
+				parallel = 1
+			}
+			sem := make(chan struct{}, parallel)
+			var wg sync.WaitGroup
+			for _, partAny := range readerBatches {
+				part := partAny
+				if ledger != nil {
+					if st, _, err := ledger.PartState(job, "reader", part.ID); err == nil && st == "failed" {
+						outcomes[part.ID] = &partOutcome{gap: true}
+						continue
+					}
+				}
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					sem <- struct{}{}
+					defer func() { <-sem }()
+					defer func() {
+						if r := recover(); r != nil {
+							if _, ok := r.(*processing.ProcessingStopped); ok {
+								outcomesMu.Lock()
+								outcomes[part.ID] = &partOutcome{err: r.(error)}
+								outcomesMu.Unlock()
+								return
+							}
+							err, ok := r.(error)
+							if !ok {
+								err = rb("reader_part_failed")
+							}
+							outcomesMu.Lock()
+							outcomes[part.ID] = &partOutcome{err: err}
+							outcomesMu.Unlock()
+						}
+					}()
+					scope, data := readerData(part)
+					wire, receipt := runner.Call("reader", part.ID, scope, scope, data)
+					outcomesMu.Lock()
+					outcomes[part.ID] = &partOutcome{wire: wire, receipt: receipt}
+					outcomesMu.Unlock()
+				}()
+			}
+			wg.Wait()
+		}
+		for _, part := range readerBatches {
+			if importedState != nil {
+				break
+			}
+			phase = "reader"
+			res := outcomes[part.ID]
+			if res == nil {
+				res = &partOutcome{err: rb("reader_part_failed")}
+			}
+			if res.err != nil {
+				if _, stopped := res.err.(*processing.ProcessingStopped); stopped {
+					panic(res.err)
+				}
+				code := res.err.Error()
+				if rbErr, ok := res.err.(*contracts.RuleBlock); ok {
+					code = rbErr.Code
+				}
+				// Транзиентные инфраструктурные ошибки (шлюз/модель недоступны)
+				// не сжигают попытки части: ретрай всего задания с backoff.
+				if strings.HasPrefix(code, "openai_response_unknown") || code == "ai_call_failed" {
+					panic(res.err)
+				}
+				attempts := partMaxAttempts
+				if ledger != nil {
+					if n, err := ledger.PartAttempt(job, "reader", part.ID, code, partMaxAttempts); err == nil {
+						attempts = n
+					}
+				}
+				if attempts < partMaxAttempts {
+					// Попытки не исчерпаны — обычный ретрай задания.
+					panic(res.err)
+				}
+				res = &partOutcome{gap: true}
+				outcomes[part.ID] = res
+			}
+			if res.gap {
+				result["issues"] = append(pyx.GetL(result, "issues"), pyx.M{"rowId": nil, "code": "part_failed:" + part.ID})
+				readings = append(readings, [2]any{part.ID, partGap(part)})
+			} else {
+				persist("reader", part.ID, res.wire, res.receipt)
+				readings = append(readings, [2]any{part.ID, pyx.GetM(res.wire, "outputs")})
+				if ledger != nil {
+					_ = ledger.PartDone(job, "reader", part.ID)
+				}
+			}
 			state = MergeReadings(readings, nil)
 			RegistrySeed(state, workRegistry)
 			checkSourceNumbers()

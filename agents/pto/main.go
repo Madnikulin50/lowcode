@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -18,14 +19,14 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/madnikulin50/lowcode/agents/sdk"
-	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/api"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/llm"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/processing"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/queue"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/three"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/worker"
+	"github.com/madnikulin50/lowcode/agents/sdk"
+	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 )
 
 // Version is the agent build version, set at link time:
@@ -114,14 +115,15 @@ func main() {
 			Timeout: aiTimeout(),
 		})
 		w := worker.New(worker.Config{
-			Queue:     q,
-			DB:        db,
-			Store:     store,
-			Bucket:    *minioBucket,
-			Transport: transport.Call,
-			Deliver:   apiSrv.AcceptWorkerResults,
-			Progress:  apiSrv.MirrorProgress,
-			UseOcr:    env("PTO_OCR", "true") == "true",
+			Queue:          q,
+			DB:             db,
+			Store:          store,
+			Bucket:         *minioBucket,
+			Transport:      transport.Call,
+			Deliver:        apiSrv.AcceptWorkerResults,
+			Progress:       apiSrv.MirrorProgress,
+			UseOcr:         env("PTO_OCR", "true") == "true",
+			ReaderParallel: atoiEnv("PTO_READER_PARALLEL", 2),
 		})
 		go w.Run(workerCtx)
 	}
@@ -135,10 +137,10 @@ func main() {
 	r.Handle("/metrics", promhttp.Handler())
 	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
-			"ok":        true,
-			"version":   Version,
-			"queue":     q != nil,
-			"bucket":    *minioBucket, "minio": *minioEndpoint, "secure": *minioSecure, "minioAuth": *minioAccess != "" && *minioSecret != "",
+			"ok":      true,
+			"version": Version,
+			"queue":   q != nil,
+			"bucket":  *minioBucket, "minio": *minioEndpoint, "secure": *minioSecure, "minioAuth": *minioAccess != "" && *minioSecret != "",
 			"namespace": *namespaceID,
 		})
 	})
@@ -164,6 +166,16 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(ctx)
 	log.Printf("pto-agent stopped")
+}
+
+// atoiEnv — целое из env с дефолтом.
+func atoiEnv(k string, def int) int {
+	if v := env(k, ""); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return def
 }
 
 // aiTimeout — таймаут одного вызова модели (PTO_AI_TIMEOUT, default 60m):

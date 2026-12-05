@@ -19,7 +19,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/contracts"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/prep"
@@ -27,6 +26,7 @@ import (
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/queue"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/three"
+	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 )
 
 // Config — зависимости воркера.
@@ -43,6 +43,8 @@ type Config struct {
 	Poll     time.Duration
 	UseOcr   bool
 	TempDir  string
+	// ReaderParallel — сколько reader-частей вызывать одновременно (default 2).
+	ReaderParallel int
 }
 
 // Worker — цикл обработки.
@@ -231,7 +233,10 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 		logEvent("pto_unconfirmed_calls_reset", map[string]any{"jobId": job.ID, "count": n})
 	}
 
-	outcome = three.Execute(adapter, jobMap, manifest, prepared, three.ExecuteOptions{Transport: w.cfg.Transport})
+	outcome = three.Execute(adapter, jobMap, manifest, prepared, three.ExecuteOptions{
+		Transport:      w.cfg.Transport,
+		ReaderParallel: w.cfg.ReaderParallel,
+	})
 
 	summary := pyx.GetS(pyx.GetM(outcome, "chief"), "summary")
 	if pyx.GetS(outcome, "issue") == "three_agent_saved_work_missing" {
