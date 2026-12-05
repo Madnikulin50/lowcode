@@ -368,7 +368,7 @@ var _ = contracts.NewBlock
 // (промпт 90–150 КБ): модель отвечала про усечённый контекст, и валидация
 // контракта останавливала обработку. Часть из 5 страниц ≈ 50 КБ ≈ 13k
 // токенов вместе с правилами — помещается с запасом.
-var BatchPolicy = pyx.M{"version": "INZH-PAGE-BATCHES-2026.12-01.1", "pagesPerPart": int64(5), "maxPages": int64(500)}
+var BatchPolicy = pyx.M{"version": "INZH-PAGE-BATCHES-2026.12-05.1", "pagesPerPart": int64(5), "maxPages": int64(500), "mode": "semantic"}
 
 // BatchEnabled — порт batch_policy.enabled.
 func BatchEnabled(manifest pyx.M) bool {
@@ -397,6 +397,7 @@ func Parts(prepared pyx.M, imageSizes map[string]int64) []Part {
 	size := 0
 	pdfBytes := int64(0)
 	imageBytes := int64(0)
+	semantic := pyx.GetS(BatchPolicy, "mode") == "semantic"
 	for _, pageAny := range pyx.GetL(prepared, "pages") {
 		page := pageAny.(pyx.M)
 		cost := len(canonjson.MustCanonical(page))
@@ -404,7 +405,11 @@ func Parts(prepared pyx.M, imageSizes map[string]int64) []Part {
 		if imageSizes != nil {
 			imageSize = imageSizes[pyx.GetS(page, "pagePdfSha256")]
 		}
-		if len(current) > 0 && (len(current) >= int(pyx.Num(pyx.Get(BatchPolicy, "pagesPerPart"))) ||
+		// Семантическая граница: страница начинает новый раздел — новая часть,
+		// даже если лимит страниц не исчерпан (часть = законченный смысловой блок).
+		sectionBreak := semantic && len(current) > 0 && sectionHeading(page) != ""
+		if len(current) > 0 && (sectionBreak ||
+			len(current) >= int(pyx.Num(pyx.Get(BatchPolicy, "pagesPerPart"))) ||
 			size+cost > 384*1024 ||
 			pdfBytes+pyx.Num(pyx.Get(page, "pagePdfBytes")) > 24*1024*1024 ||
 			imageBytes+imageSize > 32*1024*1024 ||
