@@ -19,6 +19,9 @@ interface PageBlockStyle {
   variants: PageBlockStyleVariants;
   wrap?: PageBlockStyleWrap;
   border?: PageBlockStyleBorder;
+  // Минимальная высота блока в px ("300"); пусто/отсутствует — дефолт типа.
+  // Мержится существующим apply(), валидация — на чтении (webapp).
+  minHeight?: string;
 }
 
 interface Visibility {

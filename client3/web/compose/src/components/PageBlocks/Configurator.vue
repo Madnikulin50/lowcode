@@ -204,6 +204,30 @@
                 />
                 <label class="form-check-label">{{ $t('border.show') }}</label>
               </div>
+
+              <div class="mt-2">
+                <label
+                  class="form-label fw-semibold"
+                  for="blockMinHeight"
+                >
+                  {{ $t('minHeight.label') }}
+                </label>
+                <div class="input-group">
+                  <input
+                    id="blockMinHeight"
+                    v-model="block.style.minHeight"
+                    type="number"
+                    min="50"
+                    step="10"
+                    class="form-control"
+                    :placeholder="$t('minHeight.placeholder')"
+                  />
+                  <span class="input-group-text">px</span>
+                </div>
+                <div class="form-text text-muted">
+                  {{ $t('minHeight.description') }}
+                </div>
+              </div>
             </div>
           </div>
 

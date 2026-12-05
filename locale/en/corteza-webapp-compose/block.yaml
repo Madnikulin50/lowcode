@@ -366,6 +366,10 @@ general:
     modal: Modal
     fullscreen: Fullscreen
   wrap: Display block as a card
+  minHeight:
+    label: Minimum height
+    placeholder: Type default
+    description: The block cannot be resized below this height in the page builder (in px). Leave empty to use the default for this block type.
   hidden:
     label: Hidden
   refresh:

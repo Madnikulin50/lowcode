@@ -677,7 +677,7 @@ import PageBlocksConfigurator from 'corteza-webapp-compose/src/components/PageBl
 import RecordModal from 'corteza-webapp-compose/src/components/Public/Record/Modal'
 import MagnificationModal from 'corteza-webapp-compose/src/components/Public/Page/Block/Modal'
 import { fetchID } from 'corteza-webapp-compose/src/lib/block'
-import { normalizeXYWH } from 'corteza-webapp-compose/src/lib/block-layout'
+import { normalizeXYWH, defaultRowsForBlock } from 'corteza-webapp-compose/src/lib/block-layout'
 import { handle, useNsI18n, composables } from 'corteza-lib/vue/dist'
 import ScenarioConfigurator from 'corteza-webapp-compose/src/components/Public/Page/Scenarios'
 import { Modal } from 'bootstrap'
@@ -1110,7 +1110,7 @@ function appendBlock (block, msg) {
 function calculateNewBlockPosition (block) {
   if (blocks.value.length) {
     const maxY = blocks.value.filter(({ meta }) => !meta.hidden).map((b) => b.xywh[1]).reduce((acc, val) => acc > val ? acc : val, 0)
-    block.xywh = [0, maxY + 2, 20, 15]
+    block.xywh = [0, maxY + 2, 20, defaultRowsForBlock(block)]
   }
 }
 

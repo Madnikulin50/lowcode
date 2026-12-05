@@ -33,7 +33,7 @@
           :x="item.x"
           :y="item.y"
           :min-w="6"
-          :min-h="5"
+          :min-h="minRowsForBlock(blocks[item.i])"
           :class="{ 'h-100': isStretchable, 'grid-item--compact': isCompactBlock(item.i), 'grid-item--print-expand': blocks[item.i].kind === 'Metric', 'grid-item--print-page': blocks[item.i].kind === 'IFrame', 'grid-item--no-print': ['RuleChain', 'Automation'].includes(blocks[item.i].kind) }"
           :style="{
             'touch-action': editable ? 'none' : 'auto',
@@ -74,7 +74,7 @@
 defineOptions({ i18nOptions: { namespaces: 'page' } })
 import { shallowRef, ref, computed, watch, onBeforeUnmount, nextTick } from 'vue'
 import { GridLayout, GridItem } from '../../lib/vue-grid-layout'
-import { normalizeXYWH, xywhSignature } from '../../lib/block-layout'
+import { normalizeXYWH, xywhSignature, minRowsForBlock } from '../../lib/block-layout'
 
 const props = defineProps({
   blocks: {
