@@ -158,6 +158,9 @@ func (w *Worker) runJob(ctx context.Context, job *queue.Job) {
 	logEvent("pto_job_failed", map[string]any{"jobId": job.ID, "code": code, "error": err.Error(), "durationMs": elapsed})
 	if rerr := w.cfg.Queue.Retry(w.cfg.DB, job, code); rerr != nil {
 		logEvent("pto_job_retry_error", map[string]any{"jobId": job.ID, "error": rerr.Error()})
+	} else if w.cfg.Progress != nil {
+		w.cfg.Progress(ctx, job.KitID, job.ID, "", "waiting",
+			fmt.Sprintf("Повтор после «%s» (попытка %d из 10)", code, job.Attempts+1), -1)
 	}
 	if job.Attempts+1 >= 5 {
 		w.progress(ctx, job, "", "failed", code)
@@ -198,11 +201,27 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	jobMap["_progress"] = func(phase, state, summary string, resumePhase any) {
 		percent := -1
 		note := summary
+		// Прогресс монотонный: ретрай задания заново проходит intake/
+		// extraction, но завершённые части чтения не исчезают — пол
+		// процента считается от них (иначе UI «падал» на 2% при каждом
+		// транзиентном ретрае).
+		readerFloor := func() int {
+			if readerTotal > 0 {
+				return 5 + 75*w.readerPartsDone(job)/readerTotal
+			}
+			return 0
+		}
 		switch phase {
 		case "intake":
 			percent = 2
+			if f := readerFloor(); f > percent {
+				percent = f
+			}
 		case "extraction":
 			percent = 4
+			if f := readerFloor(); f > percent {
+				percent = f
+			}
 		case "reader":
 			done := w.readerPartsDone(job)
 			if readerTotal > 0 {

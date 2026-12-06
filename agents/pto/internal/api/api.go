@@ -481,6 +481,10 @@ func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state,
 	case "failed":
 		value["status"] = "failed"
 		value["issue"] = summary
+	case "waiting":
+		// Ретрай с backoff: задание в очереди, заметка о причине повтора.
+		value["status"] = "pending"
+		value["note"] = summary
 	case "running":
 		value["phase"] = phase
 		value["note"] = summary
