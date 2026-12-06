@@ -194,6 +194,7 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	// времени части. readerTotal заполняется после подготовки документов.
 	readerTotal := 0
 	readStarted := time.Now()
+	readBaseline := 0
 	jobMap["_progress"] = func(phase, state, summary string, resumePhase any) {
 		percent := -1
 		note := summary
@@ -210,8 +211,10 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 					percent = 80
 				}
 				note = fmt.Sprintf("Чтение: часть %d из %d", done, readerTotal)
-				if done > 0 && done < readerTotal {
-					eta := time.Since(readStarted) / time.Duration(done) * time.Duration(readerTotal-done)
+				// ETA по частям, завершённым в ЭТОМ заходе (baseline на старте):
+				// счётчик в job_parts переживает рестарты, время — нет.
+				if fresh := done - readBaseline; fresh > 0 && done < readerTotal {
+					eta := time.Since(readStarted) / time.Duration(fresh) * time.Duration(readerTotal-done)
 					note += " · осталось ≈ " + humanDuration(eta)
 				}
 			}
@@ -257,6 +260,7 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	w.progress(ctx, job, "extraction", "completed", "")
 	readerTotal = len(processing.Parts(prepared, nil))
 	readStarted = time.Now()
+	readBaseline = w.readerPartsDone(job)
 
 	// Повторный заход после рестарта: вызовы, убитые вместе с прошлым
 	// процессом (ответ не записан), сбрасываем — иначе immutable-журнал
