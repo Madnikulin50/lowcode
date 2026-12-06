@@ -987,3 +987,80 @@ func stringsToAny(in []string) pyx.L {
 	}
 	return out
 }
+
+// RecoverRowCheckCoverage — reviewer обязан проверить каждую строку пакета
+// ровно раз (rowChecks по rowContextHashes контекста); модель пропускает
+// строки или проверяет выдуманные. Нормализация: чужие rowId отбрасываются,
+// пропущенные строки получают needs_review с точным хешем контекста,
+// дубли схлопываются (needs_review важнее).
+func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	expected := pyx.GetM(context, "rowContextHashes")
+	if len(expected) == 0 {
+		return wire, nil
+	}
+	checks, _ := outputs["rowChecks"].(pyx.L)
+	order := []string{}
+	byID := map[string]pyx.M{}
+	dropped := 0
+	for _, cAny := range checks {
+		cm, ok := cAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		id := pyx.GetS(cm, "rowId")
+		if pyx.Get(expected, id) == nil {
+			dropped++
+			continue
+		}
+		cm = pyx.DeepCopyM(cm)
+		cm["rowContextSha256"] = pyx.Get(expected, id)
+		if pyx.GetS(cm, "reason") == "" {
+			cm["reason"] = "Обоснование не указано моделью — требует проверки ревьюером."
+		}
+		if prev, seen := byID[id]; seen {
+			if pyx.GetS(prev, "verdict") != "needs_review" && pyx.GetS(cm, "verdict") == "needs_review" {
+				byID[id] = cm
+			}
+			continue
+		}
+		order = append(order, id)
+		byID[id] = cm
+	}
+	missing := 0
+	for id := range expected {
+		if _, seen := byID[id]; !seen {
+			byID[id] = pyx.M{"rowId": id, "rowContextSha256": pyx.Get(expected, id),
+				"verdict": "needs_review", "reason": "Строка не проверена моделью — требует проверки ревьюером.",
+				"checkedSourceRefs": pyx.L{}, "questionIds": pyx.L{}}
+			order = append(order, id)
+			missing++
+		}
+	}
+	if dropped == 0 && missing == 0 && len(order) == len(checks) {
+		unchanged := true
+		for _, cAny := range checks {
+			cm, ok := cAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			id := pyx.GetS(cm, "rowId")
+			if pyx.GetS(cm, "rowContextSha256") != pyx.Str(pyx.Get(expected, id)) {
+				unchanged = false
+			}
+		}
+		if unchanged {
+			return wire, nil
+		}
+	}
+	kept := make(pyx.L, 0, len(order))
+	for _, id := range order {
+		kept = append(kept, byID[id])
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["rowChecks"] = kept
+	return fixed, pyx.M{"droppedUnknownRowChecks": int64(dropped), "filledMissingRowChecks": int64(missing)}
+}
