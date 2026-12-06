@@ -809,3 +809,181 @@ func RecoverFindingCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"].(pyx.M)["findingChecks"] = kept
 	return fixed, pyx.M{"droppedUnknownFindingIds": int64(dropped), "filledMissingFindingChecks": int64(missing)}
 }
+
+// RecoverRowEntityFields — composer привязывает входы строк к полям сущностей;
+// модель ошибается в имени поля/идентификаторе (после OCR-слоя — особенно).
+// Нормализация: ссылки на несуществующие сущности/поля отбрасываются
+// (строка остаётся, готовность падает честно), сущность, на которую строка
+// ссылается, но забыла внести в entityIds, добавляется (провенанс реальный).
+func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	entities := map[string]pyx.M{}
+	for _, e := range pyx.GetL(context, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			entities[pyx.GetS(em, "id")] = em
+		}
+	}
+	if len(entities) == 0 {
+		return wire, nil
+	}
+	validRef := func(entityID, fieldName string) bool {
+		em := entities[entityID]
+		if em == nil {
+			return false
+		}
+		_, ok := entityValues(em)[fieldName]
+		return ok
+	}
+	changed := false
+	droppedRefs := 0
+	repairedProvenance := 0
+
+	for _, key := range []string{"rows", "materials"} {
+		rows, ok := outputs[key].(pyx.L)
+		if !ok {
+			continue
+		}
+		for ri, rAny := range rows {
+			rm, ok := rAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			rowChanged := false
+			cp := pyx.M{}
+			for k, v := range rm {
+				cp[k] = v
+			}
+			entityIDs := pyx.ToStrList(pyx.Get(cp, "entityIds"))
+			ensureEntity := func(id string) {
+				if !containsString(entityIDs, id) {
+					entityIDs = append(entityIDs, id)
+					repairedProvenance++
+					rowChanged = true
+				}
+			}
+			if inputs, ok := cp["inputs"].(pyx.L); ok {
+				kept := pyx.L{}
+				for _, iAny := range inputs {
+					im, ok := iAny.(pyx.M)
+					if !ok {
+						kept = append(kept, iAny)
+						continue
+					}
+					if pyx.GetS(im, "valueSource") == "entity" {
+						id, f := pyx.GetS(im, "entityId"), pyx.GetS(im, "field")
+						if !validRef(id, f) {
+							droppedRefs++
+							rowChanged = true
+							continue
+						}
+						ensureEntity(id)
+					}
+					kept = append(kept, iAny)
+				}
+				if len(kept) != len(inputs) {
+					cp["inputs"] = kept
+				}
+			}
+			if chain, ok := cp["calculationChain"].(pyx.M); ok {
+				nodesChanged := false
+				nodes := pyx.L{}
+				for _, nAny := range pyx.GetL(chain, "nodes") {
+					nm, ok := nAny.(pyx.M)
+					if !ok {
+						nodes = append(nodes, nAny)
+						continue
+					}
+					nodeInputs, _ := nm["inputs"].(pyx.L)
+					keptN := pyx.L{}
+					nChanged := false
+					for _, iAny := range nodeInputs {
+						im, ok := iAny.(pyx.M)
+						if !ok {
+							keptN = append(keptN, iAny)
+							continue
+						}
+						if pyx.GetS(im, "source") == "entity" {
+							id, f := pyx.GetS(im, "entityId"), pyx.GetS(im, "field")
+							if !validRef(id, f) {
+								droppedRefs++
+								nChanged = true
+								continue
+							}
+							ensureEntity(id)
+						}
+						keptN = append(keptN, iAny)
+					}
+					if nChanged {
+						nc := pyx.DeepCopyM(nm)
+						nc["inputs"] = keptN
+						nodes = append(nodes, nc)
+						nodesChanged = true
+					} else {
+						nodes = append(nodes, nAny)
+					}
+				}
+				if nodesChanged {
+					cc := pyx.DeepCopyM(chain)
+					cc["nodes"] = nodes
+					cp["calculationChain"] = cc
+					rowChanged = true
+				}
+			}
+			if scopeM, ok := cp["compositionScope"].(pyx.M); ok {
+				bindings, _ := scopeM["layerBindings"].(pyx.L)
+				keptB := pyx.L{}
+				bChanged := false
+				for _, bAny := range bindings {
+					bm, ok := bAny.(pyx.M)
+					if !ok {
+						keptB = append(keptB, bAny)
+						continue
+					}
+					id, f := pyx.GetS(bm, "entityId"), pyx.GetS(bm, "field")
+					if !validRef(id, f) {
+						droppedRefs++
+						bChanged = true
+						continue
+					}
+					ensureEntity(id)
+					keptB = append(keptB, bAny)
+				}
+				if bChanged {
+					sc := pyx.DeepCopyM(scopeM)
+					sc["layerBindings"] = keptB
+					cp["compositionScope"] = sc
+					rowChanged = true
+				}
+			}
+			if b, ok := cp["projectQuantityBinding"].(pyx.M); ok && b != nil {
+				if !validRef(pyx.GetS(b, "entityId"), pyx.GetS(b, "field")) {
+					delete(cp, "projectQuantityBinding")
+					droppedRefs++
+					rowChanged = true
+				}
+			}
+			if rowChanged {
+				cp["entityIds"] = stringsToAny(entityIDs)
+				rows[ri] = cp
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"] = pyx.DeepCopyM(outputs)
+	return fixed, pyx.M{"droppedEntityRefs": int64(droppedRefs), "repairedProvenance": int64(repairedProvenance)}
+}
+
+func stringsToAny(in []string) pyx.L {
+	out := pyx.L{}
+	for _, s := range in {
+		out = append(out, s)
+	}
+	return out
+}
