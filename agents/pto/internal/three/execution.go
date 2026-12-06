@@ -1222,6 +1222,14 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 		if recovery != nil {
 			metrics["coverageScopeRecovery"] = recovery
 		}
+		wire, recovery = RecoverQuestionRequiredStrings(wire)
+		if recovery != nil {
+			metrics["questionStringsRecovery"] = recovery
+		}
+		wire, recovery = RecoverFindingCheckCoverage(wire, validationContext)
+		if recovery != nil {
+			metrics["findingCheckCoverageRecovery"] = recovery
+		}
 		wire, recovery = RecoverDuplicateRuleChecks(wire)
 		if recovery != nil {
 			metrics["duplicateRuleChecksRecovery"] = recovery

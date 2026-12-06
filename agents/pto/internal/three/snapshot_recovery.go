@@ -1,6 +1,7 @@
 package three
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
@@ -670,4 +671,127 @@ func CompactPageEvidence(aids pyx.L) pyx.L {
 		out = append(out, cp)
 	}
 	return out
+}
+
+// RecoverQuestionRequiredStrings — grammar не навязывает minLength: пустые
+// обязательные строки вопроса (missingItem/reason/requestedDocumentOrParameter/
+// decisionKey) отклоняют весь ответ. Заполняются честным маркером — вопрос
+// сохраняется, ревьюер видит, что формулировку дала не модель.
+func RecoverQuestionRequiredStrings(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	unknowns, ok := outputs["unknowns"].(pyx.L)
+	if !ok || len(unknowns) == 0 {
+		return wire, nil
+	}
+	changed := false
+	filled := 0
+	out := make(pyx.L, 0, len(unknowns))
+	for i, qAny := range unknowns {
+		q, ok := qAny.(pyx.M)
+		if !ok {
+			out = append(out, qAny)
+			continue
+		}
+		needFix := false
+		for _, f := range []string{"id", "missingItem", "reason", "requestedDocumentOrParameter", "decisionKey"} {
+			if pyx.GetS(q, f) == "" {
+				needFix = true
+			}
+		}
+		if !needFix {
+			out = append(out, qAny)
+			continue
+		}
+		qc := pyx.DeepCopyM(q)
+		if pyx.GetS(qc, "id") == "" {
+			qc["id"] = fmt.Sprintf("auto-%d", i+1)
+		}
+		for _, f := range []string{"missingItem", "reason", "requestedDocumentOrParameter", "decisionKey"} {
+			if pyx.GetS(qc, f) == "" {
+				qc[f] = "Не указано моделью — требует уточнения ревьюером."
+				filled++
+			}
+		}
+		changed = true
+		out = append(out, qc)
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["unknowns"] = out
+	return fixed, pyx.M{"filledQuestionStrings": int64(filled)}
+}
+
+// RecoverFindingCheckCoverage — reviewer обязан проверить каждую находку
+// ровно раз; модель пропускает или выдумывает findingId. Нормализация как
+// у ruleChecks: чужие id отбрасываются, пропущенные находки получают
+// консервативный вердикт needs_review, дубли схлопываются.
+func RecoverFindingCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	expected := []string{}
+	expectedSet := map[string]bool{}
+	for _, f := range pyx.GetL(context, "findings") {
+		if fm, ok := f.(pyx.M); ok {
+			id := pyx.GetS(fm, "id")
+			if id != "" && !expectedSet[id] {
+				expected = append(expected, id)
+				expectedSet[id] = true
+			}
+		}
+	}
+	checks, ok := outputs["findingChecks"].(pyx.L)
+	if !ok {
+		if len(expected) == 0 {
+			return wire, nil
+		}
+		checks = pyx.L{}
+	}
+	order := []string{}
+	byID := map[string]pyx.M{}
+	dropped := 0
+	for _, cAny := range checks {
+		cm, ok := cAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		id := pyx.GetS(cm, "findingId")
+		if !expectedSet[id] {
+			dropped++
+			continue
+		}
+		if prev, seen := byID[id]; seen {
+			if pyx.GetS(prev, "status") != "needs_review" && pyx.GetS(cm, "status") == "needs_review" {
+				byID[id] = cm
+			}
+			continue
+		}
+		order = append(order, id)
+		byID[id] = cm
+	}
+	missing := 0
+	for _, id := range expected {
+		if _, seen := byID[id]; !seen {
+			byID[id] = pyx.M{"findingId": id, "status": "needs_review",
+				"reason": "Находка не проверена моделью — требует проверки ревьюером."}
+			order = append(order, id)
+			missing++
+		}
+	}
+	if dropped == 0 && missing == 0 && len(order) == len(checks) {
+		return wire, nil
+	}
+	kept := make(pyx.L, 0, len(order))
+	for _, id := range order {
+		kept = append(kept, byID[id])
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["findingChecks"] = kept
+	return fixed, pyx.M{"droppedUnknownFindingIds": int64(dropped), "filledMissingFindingChecks": int64(missing)}
 }
