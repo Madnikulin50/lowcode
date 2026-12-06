@@ -165,7 +165,10 @@ func (w *Worker) runJob(ctx context.Context, job *queue.Job) {
 		w.cfg.Progress(ctx, job.KitID, job.ID, "", "waiting",
 			fmt.Sprintf("Повтор после «%s» (попытка %d из 10)", code, job.Attempts+1), -1)
 	}
-	if job.Attempts+1 >= 5 {
+	if job.Attempts+1 >= 10 {
+		// Терминальный «failed» — только при реальном исчерпании попыток
+		// (лимит очереди 10); преждевременный mirror писал «Причину
+		// остановки» в комплект, который на деле продолжал ретраиться.
 		w.progress(ctx, job, "", "failed", code)
 	}
 }

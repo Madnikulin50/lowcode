@@ -350,6 +350,11 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 		if issue != "" {
 			kitValues["issue_text"] = issueText
 			kitValues["action_text"] = actionText
+		} else if kitStatus == "processing" || kitStatus == "review" || kitStatus == "done" {
+			// Комплект снова в работе/готов — причина прошлой остановки
+			// неактуальна и не должна висеть рядом со статусом «В обработке».
+			kitValues["issue_text"] = ""
+			kitValues["action_text"] = ""
 		}
 		if result != nil {
 			if raw, err := json.Marshal(result); err == nil {
