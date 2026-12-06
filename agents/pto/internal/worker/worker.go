@@ -195,11 +195,18 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	adapter := &queueAdapter{q: w.cfg.Queue, db: w.cfg.DB, job: job}
 	jobMap := pyx.M{"id": job.ID, "manifestHash": job.ManifestHash, "manifest_hash": job.ManifestHash}
 	jobMap["_control"] = func() error { return w.control(ctx, job) }
+	// Прогресс для UI: весовая модель стадий; чтение (70–80% времени) —
+	// пропорционально завершённым частям из job_parts, с ETA по среднему
+	// времени части. readerTotal заполняется после подготовки документов.
+	readerTotal := 0
+	readStarted := time.Now()
+	readBaseline := 0
 	// Heartbeat: во время долгих вызовов модели карточка не должна выглядеть
 	// зависшей — раз в минуту обновляем заметку («вызов идёт N мин», занятость
 	// Ollama соседями), если события прогресса молчат дольше 90 секунд.
 	hb := &struct {
 		sync.Mutex
+		phase   string
 		note    string
 		percent int
 		last    time.Time
@@ -216,10 +223,20 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 			case <-ticker.C:
 			}
 			hb.Lock()
-			note, pct, last := hb.note, hb.percent, hb.last
+			phase, note, pct, last := hb.phase, hb.note, hb.percent, hb.last
 			hb.Unlock()
 			if note == "" || time.Since(last) < 90*time.Second {
 				continue
+			}
+			// Живой пересчёт чтения: пул фиксирует части по ходу, заметка
+			// из последнего события устаревает за долгим вызовом.
+			if phase == "reader" && readerTotal > 0 {
+				done := w.readerPartsDone(job)
+				pct = 5 + 75*done/readerTotal
+				if pct > 80 {
+					pct = 80
+				}
+				note = fmt.Sprintf("Чтение: часть %d из %d", done, readerTotal)
 			}
 			suffix := fmt.Sprintf(" · вызов идёт %d мин", int(time.Since(last).Minutes())+1)
 			if w.cfg.AIStatus != nil {
@@ -232,12 +249,6 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 			w.progressPct(ctx, job, "", "running", note+suffix, pct)
 		}
 	}()
-	// Прогресс для UI: весовая модель стадий; чтение (70–80% времени) —
-	// пропорционально завершённым частям из job_parts, с ETA по среднему
-	// времени части. readerTotal заполняется после подготовки документов.
-	readerTotal := 0
-	readStarted := time.Now()
-	readBaseline := 0
 	jobMap["_progress"] = func(phase, state, summary string, resumePhase any) {
 		percent := -1
 		note := summary
@@ -285,7 +296,7 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 			note = "Проверка ВОР"
 		}
 		hb.Lock()
-		hb.note, hb.percent, hb.last = note, percent, time.Now()
+		hb.phase, hb.note, hb.percent, hb.last = phase, note, percent, time.Now()
 		hb.Unlock()
 		w.progressPct(ctx, job, phase, state, note, percent)
 	}

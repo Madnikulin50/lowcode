@@ -794,6 +794,11 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 					}()
 					scope, data := readerData(part)
 					wire, receipt := runner.Call("reader", part.ID, scope, scope, data)
+					// Фиксация сразу в пуле: merge-фаза ждёт ВСЕ части, и без
+					// этого прогресс (done/total) замирал до конца чтения.
+					if ledger != nil {
+						_ = ledger.PartDone(job, "reader", part.ID)
+					}
 					outcomesMu.Lock()
 					outcomes[part.ID] = &partOutcome{wire: wire, receipt: receipt}
 					outcomesMu.Unlock()
