@@ -181,7 +181,7 @@ func atoiEnv(k string, def int) int {
 	return def
 }
 
-// aiTimeout — таймаут одного вызова модели (PTO_AI_TIMEOUT, default 60m):
+// aiTimeout — таймаут одного вызова модели (PTO_AI_TIMEOUT, default 120m):
 // локальная CPU-модель генерирует большие структурированные ответы десятки минут.
 func aiTimeout() time.Duration {
 	if v := env("PTO_AI_TIMEOUT", ""); v != "" {
@@ -189,7 +189,7 @@ func aiTimeout() time.Duration {
 			return d
 		}
 	}
-	return 60 * time.Minute
+	return 120 * time.Minute
 }
 
 // configureModels — модели ролей из env: PTO_AI_MODEL (все) или

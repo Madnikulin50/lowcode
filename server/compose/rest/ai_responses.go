@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"errors"
+	"io"
 	"os"
 	"strconv"
 	"encoding/json"
@@ -207,17 +209,36 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 			msgs = append(msgs, einoSchema.SystemMessage(system))
 		}
 		msgs = append(msgs, einoSchema.UserMessage(user))
-		resp, err := cli.AskWithMessages(r.Context(), msgs)
+		// Стриминг: чанки текут с первых секунд генерации — таймаут первого
+		// байта не срабатывает на долгих ответах локальной модели, обрыв
+		// соединения виден сразу, а не через 30 минут молчаливого ожидания.
+		sr, err := cli.Stream(r.Context(), msgs)
 		if err != nil {
 			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
 			return
 		}
-		text = resp.Content
-		usedModel = cli.Model()
-		if resp.ResponseMeta != nil && resp.ResponseMeta.Usage != nil {
-			promptTokens = resp.ResponseMeta.Usage.PromptTokens
-			completionTokens = resp.ResponseMeta.Usage.CompletionTokens
+		defer sr.Close()
+		var sb strings.Builder
+		for {
+			chunk, err := sr.Recv()
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
+				return
+			}
+			if chunk == nil {
+				continue
+			}
+			sb.WriteString(chunk.Content)
+			if chunk.ResponseMeta != nil && chunk.ResponseMeta.Usage != nil {
+				promptTokens = chunk.ResponseMeta.Usage.PromptTokens
+				completionTokens = chunk.ResponseMeta.Usage.CompletionTokens
+			}
 		}
+		text = sb.String()
+		usedModel = cli.Model()
 	} else {
 		registry := aiagent.DefaultRegistry()
 		if registry == nil {

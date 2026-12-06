@@ -229,9 +229,9 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 // ResponseHeaderTimeout covers a hung Ollama before the first byte.
 func ollamaHTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.ResponseHeaderTimeout = 30 * time.Minute
+	transport.ResponseHeaderTimeout = 60 * time.Minute
 	return &http.Client{
-		Timeout:   45 * time.Minute,
+		Timeout:   90 * time.Minute,
 		Transport: transport,
 	}
 }

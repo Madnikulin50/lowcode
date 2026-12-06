@@ -369,6 +369,14 @@ func (q *Queue) Retry(db *sql.DB, job *Job, errorCode string) error {
 	if delay > 300 {
 		delay = 300
 	}
+	// Транзиентные перегрузки ИИ (шлюз/Ollama заняты): ретрай через 5 секунд
+	// гарантированно падает снова и жжёт попытки — ждём дольше (90с → 15мин).
+	if errorCode == "ai_call_failed" || errorCode == "openai_response_unknown" {
+		delay = 90 << min(job.Attempts, 4)
+		if delay > 900 {
+			delay = 900
+		}
+	}
 	_, err := db.Exec(`UPDATE inzh.jobs SET state=CASE WHEN attempts>=10 THEN 'failed' ELSE 'pending' END,error_code=$1,
 		available_at=now()+$2*interval '1 second',lease_until=NULL,lease_owner=NULL,updated_at=now()
 		WHERE id=$3 AND lease_owner=$4`, errorCode, delay, job.ID, job.LeaseOwner)
