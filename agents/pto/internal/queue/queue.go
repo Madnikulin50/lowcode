@@ -215,7 +215,7 @@ func (q *Queue) Claim(db *sql.DB, onlyID string) (*Job, error) {
 	}
 	var j Job
 	err = tx.QueryRow(`WITH candidate AS (
-		SELECT id FROM inzh.jobs WHERE attempts<5 AND (
+		SELECT id FROM inzh.jobs WHERE attempts<10 AND (
 		 (state='pending' AND available_at<=now()) OR
 		 (state IN ('running','delivering') AND lease_until<now())
 		) AND ($1::text IS NULL OR id=$1) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
