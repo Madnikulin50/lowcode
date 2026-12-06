@@ -475,7 +475,20 @@ func RecoverRuleCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 			missing = append(missing, id)
 		}
 	}
-	if len(dropped) == 0 && len(missing) == 0 {
+	// Пустое обоснование проверки (grammar не навязывает minLength) —
+	// честный маркер вместо отказа всего ответа.
+	filledReasons := 0
+	for i, cAny := range kept {
+		cm, ok := cAny.(pyx.M)
+		if !ok || pyx.GetS(cm, "reason") != "" {
+			continue
+		}
+		cc := pyx.DeepCopyM(cm)
+		cc["reason"] = "Обоснование не указано моделью — требует проверки ревьюером."
+		kept[i] = cc
+		filledReasons++
+	}
+	if len(dropped) == 0 && len(missing) == 0 && filledReasons == 0 {
 		return wire, nil
 	}
 	for _, id := range missing {
@@ -485,7 +498,8 @@ func RecoverRuleCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	}
 	fixed := pyx.DeepCopyM(wire)
 	fixed["outputs"].(pyx.M)["ruleChecks"] = kept
-	return fixed, pyx.M{"droppedRuleIds": dropped, "filledRuleIds": missing}
+	return fixed, pyx.M{"droppedRuleIds": dropped, "filledRuleIds": missing,
+		"filledRuleCheckReasons": int64(filledReasons)}
 }
 
 // RecoverEmptyRequiredStrings — grammar-декодинг Ollama не навязывает

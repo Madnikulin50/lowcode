@@ -1129,51 +1129,17 @@ func (e *RoleExecutor) acceptReplayGuard(role, partID, key string, data, validat
 	return e.AcceptOutput(role, partID, key, data, validationContext, compactSources, record, output, metrics, duration, fresh, digest, snapshot)
 }
 
-// AcceptOutput — порт accept_output.
-func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationContext pyx.M, compactSources pyx.M,
-	record, output, metrics pyx.M, duration int, fresh bool, digest, snapshot string) (pyx.M, pyx.M) {
-	phase := Phases[role]
-	if pyx.GetS(output, "status") != "completed" {
-		if pyx.GetS(output, "incompleteReason") == "max_output_tokens" {
-			limit := pyx.Get(metrics, "maxOutputTokens")
-			if limit == nil {
-				switch role {
-				case "reader":
-					limit = int64(processing.MaxReaderOutputTokens)
-				case "composer":
-					limit = int64(processing.MaxComposerOutputTokens)
-				default:
-					limit = int64(processing.MaxOutputTokens)
-				}
-			}
-			panic(processing.NewLimit("openai_output_token_limit", nil, limit, phase))
-		}
-		panic(rb("openai_response_incomplete"))
+// NormalizeWire — разбор compact-ссылок, детерминированные recovery и
+// строгая валидация ответа роли. Выделено из AcceptOutput: офлайн-проверка
+// сохранённых ответов (journal-фикстуры) гоняет тот же код, что и боевой
+// путь, — новые классы ошибок ловятся тестами, а не ночными прогонами.
+// Паникует ContractError/RuleBlock с кодом нарушения.
+func NormalizeWire(role string, wire, validationContext, compactSources, data, manifest, metrics pyx.M) pyx.M {
+	if len(compactSources) > 0 {
+		wire = ExpandSources(wire, compactSources).(pyx.M)
 	}
-	if pyx.Num(pyx.Get(output, "textCount")) != 1 {
-		panic(rb("openai_output_missing_or_refused"))
-	}
-	var wire pyx.M
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				if ce, ok := r.(*ContractError); ok {
-					err := rb("three_agent_response_invalid")
-					panic(contractErrorWithCode(err, ce.Code, ce.Path))
-				}
-				panic(r)
-			}
-		}()
-		v, err := parseJSONPreservingNumbers(pyx.GetS(output, "text"))
-		if err != nil {
-			panic(contractErrorWithCode(rb("three_agent_response_invalid"), "invalid_json", err.Error()))
-		}
-		wire = v.(pyx.M)
-		if len(compactSources) > 0 {
-			wire = ExpandSources(wire, compactSources).(pyx.M)
-		}
-		var recovery pyx.M
-		wire, recovery = RecoverReaderSourceIDs(role, wire, validationContext)
+	var recovery pyx.M
+
 		if recovery != nil {
 			metrics["readerSourceIdRecovery"] = recovery
 		}
@@ -1182,11 +1148,11 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 			metrics["readerOperationIntents"] = recovery
 		}
 		if role == "composer" {
-			wire, recovery = NormalizeChainInputs(wire, e.Manifest, toMList(pyx.GetL(data, "entities")))
+			wire, recovery = NormalizeChainInputs(wire, manifest, toMList(pyx.GetL(data, "entities")))
 			if recovery != nil {
 				metrics["composerChainInputRecovery"] = recovery
 			}
-			if normalized := NormalizeMeasuredFormulas(wire, e.Manifest); len(normalized) > 0 {
+			if normalized := NormalizeMeasuredFormulas(wire, manifest); len(normalized) > 0 {
 				metrics["measuredFormulaAliases"] = normalized
 			}
 		}
@@ -1305,6 +1271,51 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 				panic(contractErrorWithCode(err, "reader_document_identity_mismatch", ""))
 			}
 		}
+	
+	return wire
+}
+
+// AcceptOutput — порт accept_output.
+func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationContext pyx.M, compactSources pyx.M,
+	record, output, metrics pyx.M, duration int, fresh bool, digest, snapshot string) (pyx.M, pyx.M) {
+	phase := Phases[role]
+	if pyx.GetS(output, "status") != "completed" {
+		if pyx.GetS(output, "incompleteReason") == "max_output_tokens" {
+			limit := pyx.Get(metrics, "maxOutputTokens")
+			if limit == nil {
+				switch role {
+				case "reader":
+					limit = int64(processing.MaxReaderOutputTokens)
+				case "composer":
+					limit = int64(processing.MaxComposerOutputTokens)
+				default:
+					limit = int64(processing.MaxOutputTokens)
+				}
+			}
+			panic(processing.NewLimit("openai_output_token_limit", nil, limit, phase))
+		}
+		panic(rb("openai_response_incomplete"))
+	}
+	if pyx.Num(pyx.Get(output, "textCount")) != 1 {
+		panic(rb("openai_output_missing_or_refused"))
+	}
+	var wire pyx.M
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				if ce, ok := r.(*ContractError); ok {
+					err := rb("three_agent_response_invalid")
+					panic(contractErrorWithCode(err, ce.Code, ce.Path))
+				}
+				panic(r)
+			}
+		}()
+		v, err := parseJSONPreservingNumbers(pyx.GetS(output, "text"))
+		if err != nil {
+			panic(contractErrorWithCode(rb("three_agent_response_invalid"), "invalid_json", err.Error()))
+		}
+		wire = v.(pyx.M)
+		wire = NormalizeWire(role, wire, validationContext, compactSources, data, e.Manifest, metrics)
 	}()
 	if fresh || pyx.GetS(record, "state") == "received" {
 		_ = e.Queue.FinishAgentCall(e.Job, key, "completed", wire, metrics, duration, "")
