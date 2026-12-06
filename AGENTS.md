@@ -78,6 +78,48 @@ MCP duplicate возвращает `{record, warnings}` с маской Secret (
 - Конституция читается всеми speckit-командами на каждом шаге — правила
   языка и quality gates оттуда действуют на все артефакты.
 
+## Kafka ingest (прием данных из Kafka, specs/002-kafka-ingest)
+
+Managed consumer на модуль: конфиг в `ModuleConfigConnector` (type `kafka` +
+`kafkaEnabled`, `kafkaRuleChainID`/`kafkaWorkflowRef` (взаимоисключающие),
+`kafkaRunAsUserID` (обязателен при включении; UI подставляет текущего
+пользователя), `kafkaMaxAttempts` (0 → 3), `kafkaDLQ` (*bool, nil → true),
+SASL — `kafkaUsername`/`kafkaPassword` или `secretRefs["kafkaPassword"]`).
+
+- **Сервис** `kafkaIngest` (`compose/service/kafka_ingest.go`, глобал
+  `DefaultKafkaIngest`): пул подписок по moduleID; reconcile из пост-коммит
+  хуков `module.Create`/`updater` и из compose `Activate` (`ReconcileAll`).
+  Цикл: FetchMessage → process → CommitMessages (коммит только после успеха);
+  ошибки чтения — backoff до 30с; попытки обработки ≤ maxAttempts с backoff →
+  DLQ → коммит; ошибка DLQ — без коммита. Паника consumer'а логируется со
+  стеком и не роняет сервер.
+- **Обработка** (`process`): chain (`DefaultRuleEngine.RunWithLog`, вход —
+  envelope `topic/key/value/partition/offset/json`, результат —
+  `ChainResult.Output`) → workflow (`automationService.ExecWorkflowByRef`,
+  результат — `Results`) → direct (JSON value → `mapToRecordSet` →
+  `record.Create`). В chain/workflow переменные с именами полей модуля →
+  значения записи; `__skip` truthy — осознанное отклонение (счётчик skipped,
+  коммит). Запись — от run-as identity (`kafkaRunAsLookup`, паттерн
+  workflow.go: ServiceUser-lookup → полные роли).
+- **DLQ**: лениво создаваемый модуль `kafka_dlq` в namespace (конверт +
+  error + source_module); пишется под `auth.ServiceUser()` (в тестах
+  системные пользователи и bypass-роль регистрируются вручную:
+  `auth.SetSystemUsers/SetSystemRoles` + `rbac.BypassRole.Make` в
+  rbacService — иначе "not allowed to create modules").
+- **Валидация конфига**: `validateModuleConnectorConfig` в module.Create и
+  handleUpdate (тексты ошибок RU — contracts/kafka-ingest-config.md).
+- **REST**: `GET /namespace/{ns}/module/{id}/kafka-ingest/status`
+  (rest/kafka_ingest.go, hand-written) — state/lastError/counters в памяти
+  (сбрасываются при рестарте). Проверка соединения — существующий
+  `POST /connector/test` (`testKafka`: dial + ReadPartitions).
+- **UI**: ConnectorSettings.vue — kafka-секция (SASL, переключатель приема,
+  run-as/attempts/chain/workflow/DLQ, кнопка статуса); клиентский метод
+  `kafkaIngestStatus` — hand-written в api-clients/compose.ts.
+- **Тесты**: `kafka_ingest_test.go` — фейковый `kafkaMessageReader`
+  (переменная-фабрика `newKafkaMessageReader`), подмена
+  `kafkaRunAsLookup`/`workflowExec`; модуль для reconcile загружать с
+  Fields (`modSvc.FindByID`), иначе маппинг/обработка видят пустой Fields.
+
 ## Vue 2 → Vue 3 Conversion Summary
 
 ### Completed (all files in `PageBlocks/` and subdirs)

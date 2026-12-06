@@ -313,6 +313,9 @@ func Activate(ctx context.Context) (err error) {
 		return err
 	}
 
+	// kafka-прием: поднять подписки всех модулей с включенным приемом (FR-004)
+	DefaultKafkaIngest.ReconcileAll(ctx)
+
 	return
 }
 

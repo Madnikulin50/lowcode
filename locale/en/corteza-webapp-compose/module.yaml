@@ -459,6 +459,33 @@ connector:
     topicPlaceholder: events
     group: Consumer group
     groupPlaceholder: corteza
+    username: SASL username
+    usernamePlaceholder: Username (if required)
+    password: SASL password
+    passwordPlaceholder: Password
+    passwordHint: For production use secretRefs — a reference to a Vault secret.
+    ingest:
+      enabled: Consume Kafka messages into this module
+      runAsUserID: Record writer (run-as)
+      runAsUserIDPlaceholder: User ID
+      runAsUserIDHint: Records are created on behalf of this user; defaults to you.
+      maxAttempts: Processing attempts
+      maxAttemptsPlaceholder: '3'
+      maxAttemptsHint: After the last attempt the message goes to the DLQ.
+      ruleChainID: Processing chain (ID)
+      ruleChainIDPlaceholder: rule chain ID
+      ruleChainIDHint: The message goes through the chain first; the record is built from its output. Mutually exclusive with a workflow.
+      workflowRef: Processing workflow (handle or ID)
+      workflowRefPlaceholder: ingest-events
+      workflowRefHint: The record is created after the workflow finishes. Mutually exclusive with a chain.
+      dlq: Write unprocessed messages to the DLQ
+      dlqHint: The kafka_dlq module is created automatically on the first failure.
+      statusRefresh: Refresh status
+      statusCounters: 'received: {received}, written: {written}, skipped: {skipped}, failed: {failed}, DLQ: {dlq}'
+      status:
+        running: running
+        stopped: stopped
+        error: error
     hint: Reading starts at the latest topic messages; the broker must be reachable from the server.
   redis:
     host: Host

@@ -60,3 +60,14 @@ func resolveWorkflowRef(svc *workflow, ref string) (uint64, error) {
 	}
 	return 0, fmt.Errorf("workflow %q not found", ref)
 }
+
+// WorkflowRefExists reports whether ref (numeric ID or handle) resolves to
+// an existing workflow - used by compose module config validation (kafka
+// ingest) without starting anything.
+func WorkflowRefExists(ref string) bool {
+	if DefaultWorkflow == nil {
+		return false
+	}
+	_, err := resolveWorkflowRef(DefaultWorkflow, ref)
+	return err == nil
+}

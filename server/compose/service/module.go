@@ -388,6 +388,10 @@ func (svc module) Create(ctx context.Context, new *types.Module) (*types.Module,
 		// Verify dal system field mappings
 		_ = handleDalSysFieldEncodingUpdate(new)
 
+		if err = validateModuleConnectorConfig(ctx, new); err != nil {
+			return err
+		}
+
 		aProps.setChanged(new)
 
 		if err = store.CreateComposeModule(ctx, s, new); err != nil {
@@ -423,6 +427,7 @@ func (svc module) Create(ctx context.Context, new *types.Module) (*types.Module,
 
 	if err == nil {
 		recordResourceVersion(ctx, svc.store, types.ResourceVersionModule, new.NamespaceID, new.ID)
+		DefaultKafkaIngest.ReconcileModule(ctx, new)
 	}
 
 	return new, svc.recordAction(ctx, aProps, ModuleActionCreate, err)
@@ -649,6 +654,10 @@ func (svc module) updater(ctx context.Context, namespaceID, moduleID uint64, act
 		return err
 	})
 
+	if err == nil {
+		DefaultKafkaIngest.ReconcileModule(ctx, m)
+	}
+
 	return m, svc.recordAction(ctx, aProps, action, err)
 }
 
@@ -723,6 +732,10 @@ func (svc module) handleUpdate(ctx context.Context, upd *types.Module) moduleUpd
 
 		if err = validateModuleDedupRules(ctx, upd); err != nil {
 			return moduleUnchanged, ModuleErrDedupConfigurationInvalidMissingConstraint()
+		}
+
+		if err = validateModuleConnectorConfig(ctx, upd); err != nil {
+			return moduleUnchanged, err
 		}
 
 		if !svc.ac.CanUpdateModule(ctx, res) {

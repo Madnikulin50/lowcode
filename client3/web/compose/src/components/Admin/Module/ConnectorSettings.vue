@@ -344,9 +344,6 @@
     </template>
 
     <template v-if="cfg.type === 'kafka'">
-      <div class="alert alert-info small">
-        {{ $t('connector.notImplemented', { type: 'Kafka' }) }}
-      </div>
       <div class="row">
         <div class="col-12">
           <div class="mb-3">
@@ -384,6 +381,128 @@
           </div>
         </div>
       </div>
+      <div class="row">
+        <div class="col-12 col-lg-6">
+          <div class="mb-3">
+            <label class="form-label text-primary">{{ t('kafka.username') }}</label>
+            <input
+              v-model="cfg.kafkaUsername"
+              class="form-control"
+              type="text"
+              :placeholder="t('kafka.usernamePlaceholder')"
+            >
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="mb-3">
+            <label class="form-label text-primary">{{ t('kafka.password') }}</label>
+            <input
+              v-model="cfg.kafkaPassword"
+              class="form-control"
+              type="password"
+              :placeholder="t('kafka.passwordPlaceholder')"
+            >
+            <div class="form-text">{{ t('kafka.passwordHint') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <hr>
+      <div class="form-check form-switch mb-3">
+        <input
+          id="kafka-ingest-enabled"
+          v-model="cfg.kafkaEnabled"
+          class="form-check-input"
+          type="checkbox"
+        >
+        <label class="form-check-label" for="kafka-ingest-enabled">{{ t('kafka.ingest.enabled') }}</label>
+      </div>
+
+      <template v-if="cfg.kafkaEnabled">
+        <div class="row">
+          <div class="col-12 col-lg-6">
+            <div class="mb-3">
+              <label class="form-label text-primary">{{ t('kafka.ingest.runAsUserID') }}</label>
+              <input
+                v-model="cfg.kafkaRunAsUserID"
+                class="form-control"
+                type="text"
+                :placeholder="t('kafka.ingest.runAsUserIDPlaceholder')"
+              >
+              <div class="form-text">{{ t('kafka.ingest.runAsUserIDHint') }}</div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="mb-3">
+              <label class="form-label text-primary">{{ t('kafka.ingest.maxAttempts') }}</label>
+              <input
+                v-model.number="cfg.kafkaMaxAttempts"
+                class="form-control"
+                type="number"
+                min="1"
+                :placeholder="t('kafka.ingest.maxAttemptsPlaceholder')"
+              >
+              <div class="form-text">{{ t('kafka.ingest.maxAttemptsHint') }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 col-lg-6">
+            <div class="mb-3">
+              <label class="form-label text-primary">{{ t('kafka.ingest.ruleChainID') }}</label>
+              <input
+                v-model="cfg.kafkaRuleChainID"
+                class="form-control"
+                type="text"
+                :placeholder="t('kafka.ingest.ruleChainIDPlaceholder')"
+                :disabled="!!cfg.kafkaWorkflowRef"
+              >
+              <div class="form-text">{{ t('kafka.ingest.ruleChainIDHint') }}</div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="mb-3">
+              <label class="form-label text-primary">{{ t('kafka.ingest.workflowRef') }}</label>
+              <input
+                v-model="cfg.kafkaWorkflowRef"
+                class="form-control"
+                type="text"
+                :placeholder="t('kafka.ingest.workflowRefPlaceholder')"
+                :disabled="!!cfg.kafkaRuleChainID"
+              >
+              <div class="form-text">{{ t('kafka.ingest.workflowRefHint') }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input
+            id="kafka-ingest-dlq"
+            v-model="cfg.kafkaDLQ"
+            class="form-check-input"
+            type="checkbox"
+          >
+          <label class="form-check-label" for="kafka-ingest-dlq">{{ t('kafka.ingest.dlq') }}</label>
+          <div class="form-text">{{ t('kafka.ingest.dlqHint') }}</div>
+        </div>
+
+        <div class="mb-3">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            :disabled="statusLoading"
+            @click="loadIngestStatus"
+          >
+            {{ t('kafka.ingest.statusRefresh') }}
+          </button>
+          <span v-if="ingestStatus" class="ms-2 small">
+            <span :class="ingestStatus.state === 'running' ? 'text-success' : (ingestStatus.state === 'error' ? 'text-danger' : 'text-muted')">
+              {{ t('kafka.ingest.status.' + ingestStatus.state) }}
+            </span>
+            <span v-if="ingestStatus.lastError" class="text-danger ms-2">{{ ingestStatus.lastError }}</span>
+            <span class="text-muted ms-2">{{ $t('connector.kafka.ingest.statusCounters', ingestStatus.counters) }}</span>
+          </span>
+        </div>
+      </template>
       <p class="text-muted small">{{ t('kafka.hint') }}</p>
     </template>
 
@@ -633,17 +752,19 @@
 </template>
 
 <script setup>
-import { computed, ref, getCurrentInstance } from 'vue'
+import { computed, ref, getCurrentInstance, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n({ useScope: 'global' })
 const t = (key) => $t('connector.' + key, { default: key })
 
-const { $ComposeAPI } = getCurrentInstance().appContext.config.globalProperties
+const { $ComposeAPI, $auth } = getCurrentInstance().appContext.config.globalProperties
 
 const testing = ref(false)
 const testResult = ref(null)
 const testError = ref('')
+const ingestStatus = ref(null)
+const statusLoading = ref(false)
 
 const props = defineProps({
   module: {
@@ -707,6 +828,33 @@ function testConnection () {
     .finally(() => {
       testing.value = false
     })
+}
+
+// При включении приема подставляем разумные значения по умолчанию:
+// run-as — текущий пользователь, DLQ — вкл, попытки — 3 (FR-005, FR-009)
+watch(() => cfg.value.kafkaEnabled, (on) => {
+  if (!on) return
+  if (!cfg.value.kafkaRunAsUserID) {
+    cfg.value.kafkaRunAsUserID = $auth?.user?.userID || ''
+  }
+  if (cfg.value.kafkaDLQ === undefined) {
+    cfg.value.kafkaDLQ = true
+  }
+  if (!cfg.value.kafkaMaxAttempts) {
+    cfg.value.kafkaMaxAttempts = 3
+  }
+  loadIngestStatus()
+})
+
+function loadIngestStatus () {
+  const namespaceID = props.module.namespaceID
+  const moduleID = props.module.moduleID
+  if (!namespaceID || !moduleID) return
+  statusLoading.value = true
+  $ComposeAPI.kafkaIngestStatus({ namespaceID, moduleID })
+    .then((r) => { ingestStatus.value = r })
+    .catch(() => { ingestStatus.value = null })
+    .finally(() => { statusLoading.value = false })
 }
 
 function addHeader () {

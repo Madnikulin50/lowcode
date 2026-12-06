@@ -11,12 +11,15 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/madnikulin50/lowcode/server/compose/types"
 	"github.com/madnikulin50/lowcode/server/pkg/errors"
 	"github.com/madnikulin50/lowcode/server/pkg/vault"
 	"github.com/madnikulin50/lowcode/server/store"
+	"github.com/segmentio/kafka-go"
+	"github.com/segmentio/kafka-go/sasl/plain"
 )
 
 type connectorSvc struct {
@@ -76,7 +79,9 @@ func (svc *connectorSvc) Test(ctx context.Context, cfg types.ModuleConfigConnect
 		return svc.testDB(ctx, cfg)
 	case "1c-odata":
 		return svc.test1C(ctx, cfg)
-	case "mongodb", "kafka", "redis", "grpc":
+	case "kafka":
+		return svc.testKafka(ctx, cfg)
+	case "mongodb", "redis", "grpc":
 		return errors.Internal("connector test not implemented for %s", cfg.Type)
 	default:
 		return errors.Internal("unknown connector type: %s", cfg.Type)
@@ -130,6 +135,8 @@ func resolveConnectorSecrets(ctx context.Context, cfg types.ModuleConfigConnecto
 			cfg.RedisPass = value
 		case field == "oneCPassword":
 			cfg.OneCPassword = value
+		case field == "kafkaPassword":
+			cfg.KafkaPassword = value
 		case strings.HasPrefix(field, "restHeader:"):
 			header := strings.TrimPrefix(field, "restHeader:")
 			if header == "" {
@@ -734,4 +741,37 @@ func (svc *connectorSvc) do1CHTTP(ctx context.Context, method, reqURL string, he
 	}
 
 	return raw, nil
+}
+
+// testKafka — проверка соединения kafka-приема (contracts/kafka-ingest-config.md):
+// dial первого брокера + чтение метаданных топика. cfg уже с разрешёнными
+// SecretRefs (Test разрешает их до диспатча).
+func (svc *connectorSvc) testKafka(ctx context.Context, cfg types.ModuleConfigConnector) error {
+	brokers := splitKafkaBrokers(cfg.KafkaBrokers)
+	if len(brokers) == 0 {
+		return errors.Internal("kafka: укажите брокеров")
+	}
+	if cfg.KafkaTopic == "" {
+		return errors.Internal("kafka: укажите топик")
+	}
+
+	dialer := &kafka.Dialer{Timeout: 5 * time.Second}
+	if cfg.KafkaPassword != "" {
+		dialer.SASLMechanism = plain.Mechanism{Username: cfg.KafkaUsername, Password: cfg.KafkaPassword}
+	}
+
+	conn, err := dialer.DialContext(ctx, "tcp", brokers[0])
+	if err != nil {
+		return fmt.Errorf("kafka: не удалось подключиться к %s: %w", brokers[0], err)
+	}
+	defer func() { _ = conn.Close() }()
+
+	parts, err := conn.ReadPartitions(cfg.KafkaTopic)
+	if err != nil {
+		return fmt.Errorf("kafka: не удалось прочитать топик %q: %w", cfg.KafkaTopic, err)
+	}
+	if len(parts) == 0 {
+		return fmt.Errorf("kafka: топик %q не найден", cfg.KafkaTopic)
+	}
+	return nil
 }

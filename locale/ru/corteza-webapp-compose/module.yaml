@@ -471,6 +471,33 @@ connector:
     topicPlaceholder: events
     group: Группа потребителей
     groupPlaceholder: corteza
+    username: Пользователь SASL
+    usernamePlaceholder: Имя пользователя (если требуется)
+    password: Пароль SASL
+    passwordPlaceholder: Пароль
+    passwordHint: Для продакшена используйте secretRefs — ссылку на секрет из Vault.
+    ingest:
+      enabled: Принимать сообщения из Kafka в этот модуль
+      runAsUserID: Пользователь для записи (run-as)
+      runAsUserIDPlaceholder: ID пользователя
+      runAsUserIDHint: От имени этого пользователя создаются записи; по умолчанию — вы.
+      maxAttempts: Попыток обработки
+      maxAttemptsPlaceholder: '3'
+      maxAttemptsHint: После исчерпания попыток сообщение попадает в DLQ.
+      ruleChainID: Цепочка обработки (ID)
+      ruleChainIDPlaceholder: ID rule chain
+      ruleChainIDHint: Сообщение сначала проходит цепочку; запись создаётся из её результата. Несовместимо с процессом.
+      workflowRef: Процесс обработки (handle или ID)
+      workflowRefPlaceholder: ingest-events
+      workflowRefHint: Запись создаётся после завершения процесса. Несовместимо с цепочкой.
+      dlq: Писать необработанные сообщения в DLQ
+      dlqHint: Модуль kafka_dlq создаётся автоматически при первой ошибке.
+      statusRefresh: Обновить статус
+      statusCounters: 'принято: {received}, записано: {written}, пропущено: {skipped}, ошибок: {failed}, DLQ: {dlq}'
+      status:
+        running: работает
+        stopped: остановлен
+        error: ошибка
     hint: Чтение начинается с последних сообщений топика; брокер должен быть доступен с сервера.
   redis:
     host: Хост

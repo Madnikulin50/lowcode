@@ -5110,6 +5110,24 @@ export default class Compose {
         return `/connector/test`
     }
 
+    async kafkaIngestStatus (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+        const cfg: AxiosRequestConfig = {
+            ...extra,
+            method: 'get',
+            url: this.kafkaIngestStatusEndpoint(a),
+        }
+
+        return this.api().request(cfg).then(result => stdResolve(result))
+    }
+
+    kafkaIngestStatusEndpoint (a: KV): string {
+        const {
+            namespaceID,
+            moduleID,
+        } = a || {}
+        return `/namespace/${namespaceID}/module/${moduleID}/kafka-ingest/status`
+    }
+
     async datasourcePreview (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
         const cfg: AxiosRequestConfig = {
             ...extra,

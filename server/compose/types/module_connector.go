@@ -30,6 +30,29 @@ type (
 		KafkaTopic   string `json:"kafkaTopic,omitempty"`
 		KafkaGroup   string `json:"kafkaGroup,omitempty"`
 
+		// Kafka ingest (push-режим): managed consumer на модуль, каждое
+		// сообщение -> опциональная обработка -> запись в модуль.
+		// Пустой KafkaGroup при включенном приеме -> "lowcode-ingest-<moduleID>".
+		KafkaEnabled bool `json:"kafkaEnabled,omitempty"`
+		// ID rule chain для обработки сообщения перед записью (взаимоисключающе
+		// с KafkaWorkflowRef); результат — финальные переменные цепочки.
+		KafkaRuleChainID string `json:"kafkaRuleChainID,omitempty"`
+		// handle или ID workflow для обработки сообщения перед записью;
+		// результат — выходные переменные workflow.
+		KafkaWorkflowRef string `json:"kafkaWorkflowRef,omitempty"`
+		// пользователь, от имени которого создаются записи; 0 -> включивший прием.
+		KafkaRunAsUserID uint64 `json:"kafkaRunAsUserID,string,omitempty"`
+		// попыток обработки сообщения до записи в DLQ (>= 1, по умолчанию 3).
+		KafkaMaxAttempts int `json:"kafkaMaxAttempts,omitempty"`
+		// писать сообщение в DLQ-модуль kafka_dlq после исчерпания попыток
+		// (по умолчанию true; указатель на bool, чтобы отличать "не задано").
+		KafkaDLQ *bool `json:"kafkaDLQ,omitempty"`
+
+		// SASL/PLAIN аутентификация (опционально). Пароль — plaintext здесь
+		// или через SecretRefs["kafkaPassword"] (ref всегда побеждает).
+		KafkaUsername string `json:"kafkaUsername,omitempty"`
+		KafkaPassword string `json:"kafkaPassword,omitempty"`
+
 		RedisHost string `json:"redisHost,omitempty"`
 		RedisPort int    `json:"redisPort,omitempty"`
 		RedisPass string `json:"redisPass,omitempty"`

@@ -60,6 +60,7 @@ func MountRoutes() func(r chi.Router) {
 			MountPageBlockTriggerRoutes(r)
 			MountResourceVersionRoutes(r)
 			MountRecordDraftRoutes(r)
+			MountKafkaIngestRoutes(r)
 			MountStockReorderRoutes(r)
 			MountMCPHTTPBridge(r)
 			MountAIResponsesRoutes(r)
