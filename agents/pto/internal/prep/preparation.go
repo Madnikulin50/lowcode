@@ -265,8 +265,19 @@ func PageReadingEnabled(manifest pyx.M) bool {
 // областей — распознавание требуется только при полном отсутствии текста).
 func OcrDecision(nativeText string) pyx.M {
 	noText := strings.TrimSpace(nativeText) == ""
-	return pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "required": noText,
-		"reason":        map[bool]string{true: "no_native_text", false: "native_body_available"}[noText],
+	// Битая кодировка шрифта: текст «есть», но это мусор (модель честно
+	// отвечала source_unreadable, строки ВОР не собирались). Маркер —
+	// replacement-символ �; такой текст считается отсутствующим → OCR.
+	garbled := strings.Contains(nativeText, "\uFFFD")
+	required := noText || garbled
+	reason := "native_body_available"
+	if noText {
+		reason = "no_native_text"
+	} else if garbled {
+		reason = "garbled_native_text"
+	}
+	return pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "required": required,
+		"reason":        reason,
 		"rasterRegions": pyx.L{}}
 }
 

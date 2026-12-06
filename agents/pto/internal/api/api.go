@@ -402,7 +402,7 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 		_ = s.cfg.Compose.UpdateValues(ctx, "pto_kit", kits[0].ID, kitValues)
 		if result != nil {
 			s.mirrorAICalls(ctx, kits[0].ID, result)
-			s.mirrorQuestions(ctx, kits[0].ID, result)
+			s.mirrorQuestions(ctx, kits[0].ID, result, value)
 		}
 	}
 
@@ -435,10 +435,19 @@ func kitStateFor(outcomeStatus, jobState string) string {
 
 // mirrorQuestions — материализация вопросов пайплайна (unknowns) в модуль
 // pto_question; дедупликация по тексту вопроса в рамках комплекта.
-func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result map[string]any) {
+func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result, body map[string]any) {
 	questions := []map[string]any{}
 	for _, key := range []string{"unknowns", "readerUnknowns", "composerUnknowns"} {
 		for _, qAny := range sliceOf(result[key]) {
+			if q, ok := qAny.(map[string]any); ok {
+				questions = append(questions, q)
+			}
+		}
+	}
+	// chief.questions — сведённый список (ReconcileQuestions): часть вопросов
+	// живёт только там и раньше не доходила до inbox.
+	if chief, ok := body["chief"].(map[string]any); ok {
+		for _, qAny := range sliceOf(chief["questions"]) {
 			if q, ok := qAny.(map[string]any); ok {
 				questions = append(questions, q)
 			}
