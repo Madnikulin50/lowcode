@@ -347,6 +347,11 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 	}
 
 	kitStatus := kitStateFor(status, jobState)
+	if issue == "three_agent_partial_result" && result != nil {
+		// Пайплайн дошёл до конца: черновик составлен частично (модель
+		// задала вопросы вместо строк) — это «на проверке», а не остановка.
+		kitStatus = "review"
+	}
 	if kits, err := s.cfg.Compose.FilterRecords(ctx, "pto_kit", "kit_id = "+sdk.QuoteFilterString(kitID)); err == nil && len(kits) > 0 {
 		values["kit"] = fmt.Sprint(kits[0].ID)
 		kitValues := map[string]string{"status": kitStatus}
