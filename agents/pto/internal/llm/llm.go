@@ -4,6 +4,7 @@
 package llm
 
 import (
+	"log"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -77,6 +78,10 @@ func (t *Transport) discover(ctx context.Context) (string, error) {
 // Call — один вызов модели; тело запроса и конверт ответа — форма OpenAI
 // Responses API (её же ждёт three.RoleExecutor).
 func (t *Transport) Call(body pyx.M) (pyx.M, error) {
+	return t.call(body, false)
+}
+
+func (t *Transport) call(body pyx.M, retried bool) (pyx.M, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), t.cfg.Timeout)
 	defer cancel()
 	base, err := t.discover(ctx)
@@ -110,13 +115,14 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 		// Сеть/таймаут: исход запроса неизвестен — платный вызов мог дойти.
 		return nil, fmt.Errorf("openai_response_unknown: %w", err)
 	}
-	defer res.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
+	res.Body.Close()
 	if err != nil {
 		return nil, fmt.Errorf("openai_response_unknown: %w", err)
 	}
 	if res.StatusCode != http.StatusOK {
 		code := "openai_response_unknown"
+		message := ""
 		var envelope struct {
 			Error struct {
 				Code    string `json:"code"`
@@ -126,9 +132,25 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 		if json.Unmarshal(data, &envelope) == nil && envelope.Error.Code != "" {
 			// Шлюз ответил определённо: вызов не состоялся.
 			code = envelope.Error.Code
+			message = envelope.Error.Message
 		}
 		if res.StatusCode >= 500 && code == "openai_response_unknown" {
 			return nil, fmt.Errorf("openai_response_unknown: gateway %d", res.StatusCode)
+		}
+		// Сообщение шлюза («model not found», OOM, …) — в лог: голый код
+		// ai_call_failed не даёт понять причину без ручной диагностики.
+		if message != "" {
+			log.Printf("ai gateway error: %s: %s", code, truncate(message, 300))
+		}
+		// Быстрый 5xx = генерация не началась (модель грузится, runner
+		// занят): одна внутренняя повторная попытка дешевле цикла задания.
+		if res.StatusCode >= 500 && !retried {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(20 * time.Second):
+			}
+			return t.call(body, true)
 		}
 		return nil, &contracts.RuleBlock{Code: code}
 	}
@@ -151,6 +173,13 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 		}
 	}
 	return envelope, nil
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n]
 }
 
 // normalizeNumbers — json.Number → int64/float64 (pyx-ожидания исполнителя).
