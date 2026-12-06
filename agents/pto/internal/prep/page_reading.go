@@ -79,6 +79,15 @@ func round4(v float64) any {
 	return rounded
 }
 
+// boundedPrepText — текст подготовки для evidence, до 12 КБ.
+func boundedPrepText(text string) string {
+	const budget = 12 * 1024
+	if len(text) <= budget {
+		return text
+	}
+	return text[:budget] + "\n… [текст страницы обрезан]"
+}
+
 // readingLine — native/ocr строка с токенами.
 func readingTokens(prefix string, lineIdx int, text string, x0, y0, x1, y1 float64) pyx.L {
 	tokens := pyx.L{}
@@ -259,6 +268,10 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	result := pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "pagePdfSha256": digestHex,
 		"widthPt": round4(width), "heightPt": round4(height),
 		"rotation": int64(0), "nativeLines": native, "ocrLines": ocr,
+		// Чистый текст подготовки (pdfcpu): у части PDF шрифтовая кодировка
+		// ломает ledongthuc-строки (модель отвечала source_unreadable), а
+		// nativeText подготовки читаем — даём модели оба представления.
+		"prepText": boundedPrepText(pyx.GetS(preparedPage, "nativeText")),
 		"nativeRowGroups": NativeRowGroups(native),
 		"ocrDecision":     decision, "ocrStatus": pyx.GetS(scan, "status"), "ocrError": pyx.Get(scan, "error")}
 	return wireNumbers(result).(pyx.M)
@@ -338,7 +351,7 @@ func CachedReadingPage(raw []byte, preparedPage pyx.M, directory string) pyx.M {
 	if ocrPart == nil {
 		ocrPart = pyx.M{}
 	}
-	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020", hex.EncodeToString(sum[:]), executable, ocrPart})
+	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext", hex.EncodeToString(sum[:]), executable, ocrPart})
 	root := directory
 	if root == "" {
 		root = filepath.Join(os.TempDir(), "inzh-page-reading-v1")
