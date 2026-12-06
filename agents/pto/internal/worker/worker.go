@@ -5,6 +5,7 @@
 package worker
 
 import (
+	"sync"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -45,6 +46,8 @@ type Config struct {
 	TempDir  string
 	// ReaderParallel — сколько reader-частей вызывать одновременно (default 2).
 	ReaderParallel int
+	// AIStatus — загруженные модели Ollama (для heartbeat-наблюдаемости).
+	AIStatus func(ctx context.Context) ([]string, error)
 }
 
 // Worker — цикл обработки.
@@ -192,6 +195,43 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	adapter := &queueAdapter{q: w.cfg.Queue, db: w.cfg.DB, job: job}
 	jobMap := pyx.M{"id": job.ID, "manifestHash": job.ManifestHash, "manifest_hash": job.ManifestHash}
 	jobMap["_control"] = func() error { return w.control(ctx, job) }
+	// Heartbeat: во время долгих вызовов модели карточка не должна выглядеть
+	// зависшей — раз в минуту обновляем заметку («вызов идёт N мин», занятость
+	// Ollama соседями), если события прогресса молчат дольше 90 секунд.
+	hb := &struct {
+		sync.Mutex
+		note    string
+		percent int
+		last    time.Time
+	}{percent: -1, last: time.Now()}
+	hbDone := make(chan struct{})
+	defer close(hbDone)
+	go func() {
+		ticker := time.NewTicker(60 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-hbDone:
+				return
+			case <-ticker.C:
+			}
+			hb.Lock()
+			note, pct, last := hb.note, hb.percent, hb.last
+			hb.Unlock()
+			if note == "" || time.Since(last) < 90*time.Second {
+				continue
+			}
+			suffix := fmt.Sprintf(" · вызов идёт %d мин", int(time.Since(last).Minutes())+1)
+			if w.cfg.AIStatus != nil {
+				sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+				if models, err := w.cfg.AIStatus(sctx); err == nil && len(models) > 1 {
+					suffix += " · Ollama занята: " + strings.Join(models, ", ")
+				}
+				cancel()
+			}
+			w.progressPct(ctx, job, "", "running", note+suffix, pct)
+		}
+	}()
 	// Прогресс для UI: весовая модель стадий; чтение (70–80% времени) —
 	// пропорционально завершённым частям из job_parts, с ETA по среднему
 	// времени части. readerTotal заполняется после подготовки документов.
@@ -244,6 +284,9 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 			percent = 93
 			note = "Проверка ВОР"
 		}
+		hb.Lock()
+		hb.note, hb.percent, hb.last = note, percent, time.Now()
+		hb.Unlock()
 		w.progressPct(ctx, job, phase, state, note, percent)
 	}
 	jobMap["_three_agent_sequence"] = int64(0)

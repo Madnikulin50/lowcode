@@ -121,6 +121,44 @@ func aiResponsesConcurrency() int {
 // MountAIResponsesRoutes — POST /ai/responses (hand-written; protected group).
 func MountAIResponsesRoutes(r chi.Router) {
 	r.Post("/ai/responses", aiResponsesHandler)
+	r.Get("/ai/status", aiStatusHandler)
+}
+
+// aiStatusHandler — состояние ИИ-слоя для наблюдаемости (ПТО-воркер
+// показывает его в прогрессе): занятость семафора генераций и загруженные
+// в Ollama модели (чужие модели = конкуренция за CPU/RAM).
+func aiStatusHandler(w http.ResponseWriter, r *http.Request) {
+	if !auth.GetIdentityFromContext(r.Context()).Valid() {
+		writeAIResponsesError(w, http.StatusUnauthorized, "unauthorized", "authentication required")
+		return
+	}
+	out := map[string]any{
+		"concurrency": map[string]any{
+			"capacity": cap(aiResponsesSem),
+			"inUse":    len(aiResponsesSem),
+		},
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, chat.EffectiveOllamaURL()+"/api/ps", nil)
+	if err == nil {
+		if res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req); err == nil {
+			var ps struct {
+				Models []struct {
+					Name      string `json:"name"`
+					Size      int64  `json:"size"`
+					ExpiresAt string `json:"expires_at"`
+				} `json:"models"`
+			}
+			if json.NewDecoder(res.Body).Decode(&ps) == nil {
+				models := make([]map[string]any, 0, len(ps.Models))
+				for _, m := range ps.Models {
+					models = append(models, map[string]any{"name": m.Name, "sizeBytes": m.Size, "expiresAt": m.ExpiresAt})
+				}
+				out["models"] = models
+			}
+			res.Body.Close()
+		}
+	}
+	writeJSONResponse(w, http.StatusOK, out)
 }
 
 func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {

@@ -124,6 +124,9 @@ func main() {
 			Progress:       apiSrv.MirrorProgress,
 			UseOcr:         env("PTO_OCR", "true") == "true",
 			ReaderParallel: atoiEnv("PTO_READER_PARALLEL", 2),
+			AIStatus: func(ctx context.Context) ([]string, error) {
+				return transport.Status(ctx)
+			},
 		})
 		go w.Run(workerCtx)
 	}

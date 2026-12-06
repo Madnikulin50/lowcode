@@ -486,7 +486,9 @@ func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state,
 		value["status"] = "pending"
 		value["note"] = summary
 	case "running":
-		value["phase"] = phase
+		if phase != "" {
+			value["phase"] = phase
+		}
 		value["note"] = summary
 	default:
 		// completed фазы; итог зеркалит доставка результата.

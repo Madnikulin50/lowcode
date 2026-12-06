@@ -176,3 +176,37 @@ func normalizeNumbers(v any) any {
 		return v
 	}
 }
+
+// Status — загруженные в Ollama модели (через шлюз): чужие модели означают
+// конкуренцию за CPU/RAM — причина затяжных вызовов, видимая в UI.
+func (t *Transport) Status(ctx context.Context) ([]string, error) {
+	base, err := t.discover(ctx)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/compose/ai/status", nil)
+	if err != nil {
+		return nil, err
+	}
+	if t.cfg.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+t.cfg.Token)
+	}
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	var out struct {
+		Models []struct {
+			Name string `json:"name"`
+		} `json:"models"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(out.Models))
+	for _, m := range out.Models {
+		names = append(names, m.Name)
+	}
+	return names, nil
+}
