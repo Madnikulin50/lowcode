@@ -7,8 +7,12 @@
       <div v-else-if="error" class="alert alert-warning mb-0">
         {{ error }}
       </div>
+      <div v-else-if="processingRemote" class="d-flex align-items-center gap-2 text-secondary">
+        <span class="spinner-border spinner-border-sm" />
+        Обработка в работе — ВОР появится по завершении.
+      </div>
       <div v-else-if="!rows.length" class="text-secondary">
-        {{ $t('ptoVor.empty') }}
+        {{ $t('ptoVor.empty', 'Строки ВОР ещё не рассчитаны') }}
       </div>
       <table v-else class="table table-sm table-hover align-middle mb-0">
         <thead class="sticky-top bg-body">
@@ -77,6 +81,7 @@ const { processing, isProcessing, options } = usePageBlockBase(props, {})
 const rows = ref([])
 const summary = ref('')
 const error = ref('')
+const processingRemote = ref(false)
 
 const kitId = computed(() => {
   const field = options.value.kitIdField
@@ -126,7 +131,7 @@ async function load () {
   rows.value = []
   summary.value = ''
   if (!kitId.value) {
-    error.value = 'ptoVor.noKit'
+    error.value = 'Откройте запись комплекта ПТО'
     return
   }
   processing.value = true
@@ -136,14 +141,15 @@ async function load () {
       credentials: 'same-origin',
     })
     if (!res.ok) {
-      error.value = `ptoVor.loadError:${res.status}`
+      error.value = `Не удалось загрузить ВОР (HTTP ${res.status})`
       return
     }
     const data = await res.json()
+    processingRemote.value = !!data.processing
     rows.value = data.rows || []
     summary.value = data.chief?.summary || ''
   } catch (e) {
-    error.value = 'ptoVor.loadError'
+    error.value = 'Не удалось загрузить ВОР'
   } finally {
     processing.value = false
   }

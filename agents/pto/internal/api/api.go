@@ -634,6 +634,18 @@ func (s *Server) vorJSON(w http.ResponseWriter, r *http.Request) {
 	kitID := chi.URLParam(r, "kitID")
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
+	// Идёт новая обработка — старый результат (в т.ч. прошлая остановка)
+	// не показываем: блок получает честное «в работе».
+	if s.cfg.DB != nil {
+		var state string
+		if err := s.cfg.DB.QueryRowContext(ctx,
+			`SELECT state FROM inzh.jobs WHERE kit_id=$1 ORDER BY created_at DESC LIMIT 1`, kitID).Scan(&state); err == nil {
+			if state == "pending" || state == "running" || state == "delivering" {
+				writeJSON(w, http.StatusOK, map[string]any{"rows": []any{}, "chief": map[string]any{}, "processing": true})
+				return
+			}
+		}
+	}
 	keys, err := s.cfg.Store.ListBucket(ctx, s.cfg.Bucket, "kits/"+kitID+"/results/")
 	if err != nil || len(keys) == 0 {
 		writeJSON(w, http.StatusOK, map[string]any{"rows": []any{}, "chief": map[string]any{}})
