@@ -9,12 +9,15 @@ import (
 	"time"
 )
 
-// testDSN — локальная БД test13; пропускаем тест, если недоступна.
+// testDSN — ОТДЕЛЬНАЯ БД для интеграционных тестов очереди: тесты сеют
+// задания, которые воркеры реального стенда подхватывали бы первыми
+// (ORDER BY available_at), блокируя боевые комплекты.
+// Пропускаем тест, если БД недоступна.
 func testDSN() string {
 	if d := os.Getenv("PTO_TEST_DSN"); d != "" {
 		return d
 	}
-	return "postgres://postgres:Zse45rdx@127.0.0.1:5432/test13?sslmode=disable"
+	return "postgres://postgres:Zse45rdx@127.0.0.1:5432/pto_queue_test?sslmode=disable"
 }
 
 func testDB(t *testing.T) *sql.DB {
