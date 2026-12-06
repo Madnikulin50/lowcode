@@ -999,10 +999,12 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 		return wire, nil
 	}
 	expected := pyx.GetM(context, "rowContextHashes")
-	if len(expected) == 0 {
+	checks, _ := outputs["rowChecks"].(pyx.L)
+	if len(expected) == 0 && len(checks) == 0 {
 		return wire, nil
 	}
-	checks, _ := outputs["rowChecks"].(pyx.L)
+	// Пакет без строк (rowContextHashes пуст): любые проверки модели —
+	// выдумка, отбрасываются все (валидатор требует got==expected==0).
 	order := []string{}
 	byID := map[string]pyx.M{}
 	dropped := 0

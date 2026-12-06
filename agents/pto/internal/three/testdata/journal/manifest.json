@@ -57,5 +57,6 @@
  "zhuk-reader_three_p0023-3870.json": "pass",
  "zhuk-reader_three_p0026-3870.json": "pass",
  "zhuk-reader_three_p0030-3870.json": "reader_document_identity_mismatch",
- "rekt-composer_entity_fields-0558.json": "pass"
+ "rekt-composer_entity_fields-0558.json": "pass",
+ "rekt-reviewer_rowchecks-0558.json": "pass"
 }
