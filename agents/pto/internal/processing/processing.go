@@ -361,6 +361,12 @@ var _ = contracts.NewBlock
 
 // ---- batch_policy ----
 
+// partTextBudget — бюджет canonical-стоимости страниц одной части.
+// Canonical страницы включает nativeText: 384 КБ референса ≈ 100k токенов —
+// не влезает в окно локальной модели (fail-fast prompt_truncated). 48 КБ ≈
+// 15–20k токенов: с инструкциями и правилами остаётся запас на генерацию.
+const partTextBudget = 48 * 1024
+
 // BatchPolicy — порт batch_policy.POLICY.
 //
 // Версия 2026.12-01.1: pagesPerPart 20 → 5. Локальные модели платформы
@@ -410,7 +416,7 @@ func Parts(prepared pyx.M, imageSizes map[string]int64) []Part {
 		sectionBreak := semantic && len(current) > 0 && sectionHeading(page) != ""
 		if len(current) > 0 && (sectionBreak ||
 			len(current) >= int(pyx.Num(pyx.Get(BatchPolicy, "pagesPerPart"))) ||
-			size+cost > 384*1024 ||
+			size+cost > partTextBudget ||
 			pdfBytes+pyx.Num(pyx.Get(page, "pagePdfBytes")) > 24*1024*1024 ||
 			imageBytes+imageSize > 32*1024*1024 ||
 			pyx.GetS(current[len(current)-1].(pyx.M), "documentId") != pyx.GetS(page, "documentId")) {

@@ -571,3 +571,57 @@ func RecoverEmptyRequiredStrings(wire pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"] = pyx.DeepCopyM(outputs)
 	return fixed, journal
 }
+
+// RecoverCoverageScope — модель отчитывается покрытием за страницы вне
+// назначенной части (видит фрагмент документа и «вспоминает» соседние
+// страницы). Нормализация: записи вне scope отбрасываются, отсутствующие
+// страницы scope дополняются честной записью unreadable/coverage_omitted —
+// модель их не отчитала. Дубликаты страниц схлопываются (первая запись).
+func RecoverCoverageScope(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	coverage, ok := outputs["coverage"].(pyx.L)
+	if !ok || len(coverage) == 0 {
+		return wire, nil
+	}
+	scope := pagesOf(pyx.GetL(context, "scopePages"))
+	if len(scope) == 0 {
+		return wire, nil
+	}
+	changed := false
+	dropped := 0
+	seen := map[pyx.RefKey]bool{}
+	kept := pyx.L{}
+	for _, pAny := range coverage {
+		pm, ok := pAny.(pyx.M)
+		if !ok {
+			kept = append(kept, pAny)
+			continue
+		}
+		k := pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}
+		if !scope[k] || seen[k] {
+			dropped++
+			changed = true
+			continue
+		}
+		seen[k] = true
+		kept = append(kept, pAny)
+	}
+	omitted := 0
+	for k := range scope {
+		if !seen[k] {
+			kept = append(kept, pyx.M{"fileId": k.FileID, "page": k.Page,
+				"status": "unreadable", "reason": "coverage_omitted"})
+			omitted++
+			changed = true
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["coverage"] = kept
+	return fixed, pyx.M{"droppedOutOfScope": int64(dropped), "omittedFilled": int64(omitted)}
+}

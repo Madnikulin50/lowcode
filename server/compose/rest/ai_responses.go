@@ -1,6 +1,8 @@
 package rest
 
 import (
+	"os"
+	"strconv"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -102,6 +104,20 @@ func aiResponsesSchema(req *aiResponsesRequest) string {
 	return s
 }
 
+// aiResponsesSem — семафор конкурентности генераций: локальная модель на
+// CPU не переживает 3–4 одновременных запроса (вызовы ползут и рвутся по
+// таймауту у всех). Лишние запросы ждут в очереди, а не падают.
+var aiResponsesSem = make(chan struct{}, aiResponsesConcurrency())
+
+func aiResponsesConcurrency() int {
+	if v := strings.TrimSpace(os.Getenv("AI_RESPONSES_CONCURRENCY")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return 2
+}
+
 // MountAIResponsesRoutes — POST /ai/responses (hand-written; protected group).
 func MountAIResponsesRoutes(r chi.Router) {
 	r.Post("/ai/responses", aiResponsesHandler)
@@ -129,6 +145,13 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	started := time.Now()
+	select {
+	case aiResponsesSem <- struct{}{}:
+		defer func() { <-aiResponsesSem }()
+	case <-r.Context().Done():
+		writeAIResponsesError(w, http.StatusGatewayTimeout, "ai_queue_timeout", "очередь генераций не освободилась")
+		return
+	}
 	var text, usedModel string
 	var promptTokens, completionTokens int
 

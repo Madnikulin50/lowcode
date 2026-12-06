@@ -806,3 +806,11 @@ func SortedKeys[V any](m map[string]V) []string {
 	sort.Strings(keys)
 	return keys
 }
+
+// ResetExecutionOutcome — удаление сохранённого исхода исполнения.
+// Нужен при транзиентной остановке: Execute сохраняет blocked-исход, и без
+// удаления ретрай задания реплеил бы его вместо продолжения работы.
+func (q *Queue) ResetExecutionOutcome(db *sql.DB, job *Job) error {
+	_, err := db.Exec(`DELETE FROM inzh.execution_outcomes WHERE job_id=$1`, job.ID)
+	return err
+}

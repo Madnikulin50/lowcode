@@ -238,6 +238,16 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 		ReaderParallel: w.cfg.ReaderParallel,
 	})
 
+	// Транзиентная остановка (шлюз/модель были недоступны): это не итог
+	// обработки — сохранённый blocked-исход удаляется, задание уходит на
+	// ретрай с backoff; журнал вызовов сохранён, оплаченные части реплеятся.
+	if issue := pyx.GetS(outcome, "issue"); issue == "ai_call_failed" || issue == "openai_response_unknown" {
+		if err := w.cfg.Queue.ResetExecutionOutcome(w.cfg.DB, job); err != nil {
+			return nil, err
+		}
+		return nil, &contracts.RuleBlock{Code: issue}
+	}
+
 	summary := pyx.GetS(pyx.GetM(outcome, "chief"), "summary")
 	if pyx.GetS(outcome, "issue") == "three_agent_saved_work_missing" {
 		summary = "Сохранённые данные обработаны. Отсутствует ответ роли; новый вызов не запускался."
