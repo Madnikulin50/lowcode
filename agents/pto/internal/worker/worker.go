@@ -38,8 +38,8 @@ type Config struct {
 	Transport three.Transport
 	// Deliver — приём итогового тела (тот же путь, что POST /kits/{id}/worker-results).
 	Deliver func(ctx context.Context, kitID string, body []byte) error
-	// Progress — необязательное зеркалирование фаз (compose pto_job).
-	Progress func(ctx context.Context, kitID, jobID, phase, state, summary string)
+	// Progress — необязательное зеркалирование фаз (compose pto_job/pto_kit).
+	Progress func(ctx context.Context, kitID, jobID, phase, state, summary string, percent int)
 	Poll     time.Duration
 	UseOcr   bool
 	TempDir  string
@@ -189,8 +189,40 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 	adapter := &queueAdapter{q: w.cfg.Queue, db: w.cfg.DB, job: job}
 	jobMap := pyx.M{"id": job.ID, "manifestHash": job.ManifestHash, "manifest_hash": job.ManifestHash}
 	jobMap["_control"] = func() error { return w.control(ctx, job) }
+	// Прогресс для UI: весовая модель стадий; чтение (70–80% времени) —
+	// пропорционально завершённым частям из job_parts, с ETA по среднему
+	// времени части. readerTotal заполняется после подготовки документов.
+	readerTotal := 0
+	readStarted := time.Now()
 	jobMap["_progress"] = func(phase, state, summary string, resumePhase any) {
-		w.progress(ctx, job, phase, state, summary)
+		percent := -1
+		note := summary
+		switch phase {
+		case "intake":
+			percent = 2
+		case "extraction":
+			percent = 4
+		case "reader":
+			done := w.readerPartsDone(job)
+			if readerTotal > 0 {
+				percent = 5 + 75*done/readerTotal
+				if percent > 80 {
+					percent = 80
+				}
+				note = fmt.Sprintf("Чтение: часть %d из %d", done, readerTotal)
+				if done > 0 && done < readerTotal {
+					eta := time.Since(readStarted) / time.Duration(done) * time.Duration(readerTotal-done)
+					note += " · осталось ≈ " + humanDuration(eta)
+				}
+			}
+		case "composer":
+			percent = 85
+			note = "Составление ВОР"
+		case "reviewer":
+			percent = 93
+			note = "Проверка ВОР"
+		}
+		w.progressPct(ctx, job, phase, state, note, percent)
 	}
 	jobMap["_three_agent_sequence"] = int64(0)
 	jobMap["_three_agent_checkpoint"] = func(sequence int64, view pyx.M) {
@@ -223,6 +255,8 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 		return nil, &contracts.RuleBlock{Code: "document_preparation_blocked"}
 	}
 	w.progress(ctx, job, "extraction", "completed", "")
+	readerTotal = len(processing.Parts(prepared, nil))
+	readStarted = time.Now()
 
 	// Повторный заход после рестарта: вызовы, убитые вместе с прошлым
 	// процессом (ответ не записан), сбрасываем — иначе immutable-журнал
@@ -276,14 +310,37 @@ func (w *Worker) control(ctx context.Context, job *queue.Job) error {
 	return w.cfg.Queue.Renew(w.cfg.DB, job)
 }
 
+// readerPartsDone — завершённые reader-части из ledger.
+func (w *Worker) readerPartsDone(job *queue.Job) int {
+	var n int
+	if err := w.cfg.DB.QueryRow(`SELECT count(*) FROM inzh.job_parts WHERE job_id=$1 AND kind='reader' AND state='done'`, job.ID).Scan(&n); err != nil {
+		return 0
+	}
+	return n
+}
+
+func humanDuration(d time.Duration) string {
+	if d < time.Minute {
+		return "1 мин"
+	}
+	if d < time.Hour {
+		return fmt.Sprintf("%d мин", int(d.Minutes())+1)
+	}
+	return fmt.Sprintf("%d ч %02d мин", int(d.Hours()), int(d.Minutes())%60)
+}
+
 func (w *Worker) progress(ctx context.Context, job *queue.Job, phase, state, summary string) {
+	w.progressPct(ctx, job, phase, state, summary, -1)
+}
+
+func (w *Worker) progressPct(ctx context.Context, job *queue.Job, phase, state, summary string, percent int) {
 	if w.cfg.Progress == nil {
 		return
 	}
 	if len(summary) > 1400 {
 		summary = summary[:1400]
 	}
-	w.cfg.Progress(ctx, job.KitID, job.ID, phase, state, summary)
+	w.cfg.Progress(ctx, job.KitID, job.ID, phase, state, summary, percent)
 }
 
 // checkedManifest — порт checked_manifest: хеш, идентичность, протокол.

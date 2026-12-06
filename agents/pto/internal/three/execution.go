@@ -685,6 +685,12 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 		"partId": partID, "scopePages": scopePages, "originalPages": originals, "rules": roleRules, "data": data}
 	if prep.PageReadingEnabled(e.Manifest) {
 		aids := e.PageEvidence(originals)
+		if role != "reader" {
+			// Читатель цитирует sourceTokens — ему нужны полные боксы;
+			// composer/reviewer работают по тексту, боксы им не нужны и
+			// съедают окно (вызов reviewer'а упирался в num_ctx).
+			aids = CompactPageEvidence(aids)
+		}
 		available := 2*1024*1024 - len(canonjson.MustCanonical(context)) - 4096
 		if available > 1024*1024 {
 			available = 1024 * 1024

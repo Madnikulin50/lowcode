@@ -306,6 +306,7 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 	jobID, _ := value["jobId"].(string)
 	phase, _ := value["phase"].(string)
 	note, _ := value["note"].(string)
+	progress, _ := value["progress"].(string)
 	ns, err := s.cfg.Compose.ResolveNamespace(ctx)
 	if err != nil {
 		return err
@@ -329,6 +330,9 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 	if note != "" {
 		values["progress_note"] = note
 	}
+	if progress != "" {
+		values["progress"] = progress
+	}
 
 	kitStatus := kitStateFor(status, jobState)
 	if kits, err := s.cfg.Compose.FilterRecords(ctx, "pto_kit", "kit_id = "+sdk.QuoteFilterString(kitID)); err == nil && len(kits) > 0 {
@@ -339,6 +343,9 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 		}
 		if note != "" {
 			kitValues["progress_note"] = note
+		}
+		if progress != "" {
+			kitValues["progress"] = progress
 		}
 		if issue != "" {
 			kitValues["issue_text"] = issueText
@@ -359,6 +366,9 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 			kitValues["finished_at"] = time.Now().UTC().Format(time.RFC3339)
 			kitValues["phase"] = "done"
 			kitValues["progress_note"] = ""
+			if kitStatus != "blocked" {
+				kitValues["progress"] = "100"
+			}
 		}
 		_ = s.cfg.Compose.UpdateValues(ctx, "pto_kit", kits[0].ID, kitValues)
 		if result != nil {
@@ -459,11 +469,14 @@ func firstString(m map[string]any, keys ...string) string {
 }
 
 // MirrorProgress — зеркалирование хода обработки (фаза + заметка) в compose.
-func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state, summary string) {
+func (s *Server) MirrorProgress(ctx context.Context, kitID, jobID, phase, state, summary string, percent int) {
 	if s.cfg.Compose == nil || !s.cfg.Compose.HasToken() {
 		return
 	}
 	value := map[string]any{"jobId": jobID, "status": "running"}
+	if percent >= 0 {
+		value["progress"] = strconv.Itoa(percent)
+	}
 	switch state {
 	case "failed":
 		value["status"] = "failed"

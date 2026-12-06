@@ -625,3 +625,49 @@ func RecoverCoverageScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"].(pyx.M)["coverage"] = kept
 	return fixed, pyx.M{"droppedOutOfScope": int64(dropped), "omittedFilled": int64(omitted)}
 }
+
+// CompactPageEvidence — модельная проекция подсказок страниц: текст строк
+// без координатных боксов (bboxPt/tokens нужны программным проверкам, а в
+// промпте reviewer'а съедают десятки КБ окна — вызов упирался в num_ctx и
+// генерация обрезалась). Текст страницы ограничен 8 КБ с честным маркером.
+const pageEvidenceTextBudget = 8 * 1024
+
+func CompactPageEvidence(aids pyx.L) pyx.L {
+	out := pyx.L{}
+	for _, aAny := range aids {
+		am, ok := aAny.(pyx.M)
+		if !ok {
+			out = append(out, aAny)
+			continue
+		}
+		cp := pyx.M{}
+		for k, v := range am {
+			if k == "nativeLines" {
+				continue
+			}
+			cp[k] = v
+		}
+		lines := pyx.L{}
+		budget := pageEvidenceTextBudget
+		omitted := 0
+		for _, lAny := range pyx.GetL(am, "nativeLines") {
+			lm, ok := lAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			text := pyx.GetS(lm, "text")
+			if budget-len(text) < 0 {
+				omitted++
+				continue
+			}
+			budget -= len(text)
+			lines = append(lines, pyx.M{"id": pyx.Get(lm, "id"), "text": text})
+		}
+		cp["nativeLines"] = lines
+		if omitted > 0 {
+			cp["omittedLines"] = int64(omitted)
+		}
+		out = append(out, cp)
+	}
+	return out
+}

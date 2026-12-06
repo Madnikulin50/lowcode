@@ -6,7 +6,7 @@
 //
 // После apply открыть: /ns/pto
 import {
-  field, selectOptions, recordRel, userField,
+  field, selectOptions, recordRel, userField, numberField,
   block, recordList, recordBlock, wrapStyle, metricBlock, metricItem,
   mintToken, detectBase, apiFactory,
   ensureNamespace, ensureModule, ensurePage, withRevisions, withBlockIDs,
@@ -47,6 +47,7 @@ const kits = await ensureModule(api, nsID, {
       ['reviewer', 'Проверка'],
       ['done', 'Завершено'],
     ]),
+    numberField('progress', 'Готовность, %', { display: 'progress', min: 0, max: 100, suffix: '%', precision: 0, variant: 'primary' }),
     field('progress_note', 'Сейчас происходит', 'String', { options: { multiLine: true } }),
     field('issue_text', 'Причина остановки', 'String', { options: { multiLine: true } }),
     field('action_text', 'Что делать', 'String', { options: { multiLine: true } }),
@@ -76,6 +77,7 @@ const jobs = await ensureModule(api, nsID, {
       ['cancelled', 'Отменено'],
     ]),
     field('phase', 'Этап', 'String'),
+    numberField('progress', 'Готовность, %', { display: 'progress', min: 0, max: 100, suffix: '%', precision: 0, variant: 'primary' }),
     field('progress_note', 'Сейчас происходит', 'String', { options: { multiLine: true } }),
     field('issue', 'Код остановки', 'String'),
     field('issue_text', 'Причина остановки', 'String', { options: { multiLine: true } }),
@@ -153,7 +155,7 @@ await ensurePage(api, nsID, {
       ['title', 'summary', 'finished_at'],
       { prefilter: "status = 'review'", presort: 'finishedAt DESC', hideAddButton: true, perPage: 5 }),
     recordList('Сейчас в работе', [24, 44, 24, 32], kits,
-      ['title', 'phase', 'progress_note', 'started_at'],
+      ['title', 'phase', 'progress', 'progress_note'],
       { prefilter: "status = 'processing'", presort: 'startedAt DESC', hideAddButton: true, perPage: 5 }),
   ]),
   description: 'Состояние обработки комплектов и очередь действий',
@@ -167,7 +169,7 @@ await ensurePage(api, nsID, {
   navItem: { expanded: false, icon: { type: 'fontawesome', src: 'folder-open' } },
   blocks: withBlockIDs([
     recordList('Комплекты ПТО', [0, 0, 48, 60], kits,
-      ['title', 'discipline', 'status', 'phase', 'issue_text', 'owner', 'started_at'],
+      ['title', 'discipline', 'status', 'phase', 'progress', 'issue_text', 'owner', 'started_at'],
       { hideHeader: false, presort: 'createdAt DESC' }),
   ]),
   description: 'Список комплектов проектной документации',
@@ -180,8 +182,8 @@ await ensurePage(api, nsID, {
   moduleID: String(kits),
   blocks: withBlockIDs([
     { ...recordBlock('Комплект', [0, 0, 14, 34],
-        ['title', 'discipline', 'status', 'phase', 'progress_note', 'owner', 'kit_id', 'started_at', 'finished_at'],
-        { hideEmptyFields: true, readOnlyFields: ['status', 'phase', 'progress_note', 'started_at', 'finished_at'], horizontal: false }),
+        ['title', 'discipline', 'status', 'phase', 'progress', 'progress_note', 'owner', 'kit_id', 'started_at', 'finished_at'],
+        { hideEmptyFields: true, readOnlyFields: ['status', 'phase', 'progress', 'progress_note', 'started_at', 'finished_at'], horizontal: false }),
       style: wrapStyle() },
     { ...recordBlock('Остановка', [0, 34, 14, 14], ['issue_text', 'action_text'], { hideEmptyFields: true, readOnly: true, horizontal: false }),
       style: wrapStyle(), meta: { visibility: { expression: 'record.values.status == "blocked"', roles: [] } } },
