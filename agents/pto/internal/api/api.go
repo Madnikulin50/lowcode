@@ -4,6 +4,7 @@
 package api
 
 import (
+	"log"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -206,21 +207,22 @@ func (s *Server) restartProcessing(w http.ResponseWriter, r *http.Request) {
 	// Последний валидный манифест — из очереди (ListBucket лексикографичен,
 	// а среди последних заданий могут быть неудачные рестарты старых манифестов).
 	rows, err := s.cfg.DB.QueryContext(ctx,
-		`SELECT manifest_json FROM inzh.jobs WHERE kit_id=$1 ORDER BY created_at DESC LIMIT 20`, kitID)
+		`SELECT manifest_json, id FROM inzh.jobs WHERE kit_id=$1 ORDER BY created_at DESC LIMIT 20`, kitID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "queue_error")
 		return
 	}
-	var raw string
+	var raw, latestJobID string
 	for rows.Next() {
-		var candidate string
-		if err := rows.Scan(&candidate); err != nil {
+		var candidate, candidateJob string
+		if err := rows.Scan(&candidate, &candidateJob); err != nil {
 			continue
 		}
 		var probe map[string]any
 		if json.Unmarshal([]byte(candidate), &probe) == nil &&
 			probe["cabinetProtocol"] == three.CabinetProtocol {
 			raw = candidate
+			latestJobID = candidateJob
 			break
 		}
 	}
@@ -251,6 +253,16 @@ func (s *Server) restartProcessing(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.cfg.Queue.ImportJob(s.cfg.DB, queue.ManifestJob{ID: jobID, Manifest: string(canonical), Hash: digest}); err != nil {
 		writeErr(w, http.StatusConflict, "job_import_failed: "+err.Error())
 		return
+	}
+	// Перезапуск = продолжение, а не потеря оплаченной работы: журнал
+	// вызовов прошлого задания комплекта копируется новому (дайджесты
+	// запросов совпадают — части реплеятся, несовпавшие сбросит
+	// replay-guard). Иначе кнопка «Перезапустить» заново читала бы весь
+	// комплект часами.
+	if _, err := s.cfg.DB.Exec(`INSERT INTO inzh.agent_calls(job_id,phase,request_sha256,model,stage_name,state,artifact_json,raw_output_json,response_json,duration_ms,error_code,usage_sent,created_at,finished_at,reused_from_job_id)
+		SELECT $1,phase,request_sha256,model,stage_name,state,artifact_json,raw_output_json,response_json,duration_ms,error_code,usage_sent,created_at,finished_at,job_id
+		FROM inzh.agent_calls WHERE job_id=$2 ON CONFLICT DO NOTHING`, jobID, latestJobID); err != nil {
+		log.Printf("restart: journal copy %s → %s: %v", latestJobID, jobID, err)
 	}
 	// Комплект снова в работе.
 	if s.cfg.Compose != nil && s.cfg.Compose.HasToken() {
@@ -355,6 +367,13 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 			// неактуальна и не должна висеть рядом со статусом «В обработке».
 			kitValues["issue_text"] = ""
 			kitValues["action_text"] = ""
+		}
+		if kitStatus == "processing" {
+			// «Итог обработки» прошлого прогона («Техническая остановка…»)
+			// странно смотрится рядом с «В обработке» — очищается до нового.
+			if result == nil {
+				kitValues["summary"] = ""
+			}
 		}
 		if result != nil {
 			if raw, err := json.Marshal(result); err == nil {

@@ -188,7 +188,7 @@ await ensurePage(api, nsID, {
     { ...recordBlock('Остановка', [0, 34, 14, 14], ['issue_text', 'action_text'], { hideEmptyFields: true, readOnly: true, horizontal: false }),
       style: wrapStyle(), meta: { visibility: { expression: 'record.values.status == "blocked"', roles: [] } } },
     { ...recordBlock('Итог обработки', [0, 34, 14, 14], ['summary'], { hideEmptyFields: true, readOnly: true, horizontal: false }),
-      style: wrapStyle(), meta: { visibility: { expression: 'record.values.status != "blocked"', roles: [] } } },
+      style: wrapStyle(), meta: { visibility: { expression: 'record.values.status == "review" || record.values.status == "done"', roles: [] } } },
     { kind: 'PtoActions', title: 'Действия', xywh: [14, 0, 34, 10],
       options: { kitIdField: 'kit_id', agentUrl: '' },
       style: wrapStyle() },
