@@ -266,9 +266,8 @@ func PageReadingEnabled(manifest pyx.M) bool {
 func OcrDecision(nativeText string) pyx.M {
 	noText := strings.TrimSpace(nativeText) == ""
 	// Битая кодировка шрифта: текст «есть», но это мусор (модель честно
-	// отвечала source_unreadable, строки ВОР не собирались). Маркер —
-	// replacement-символ �; такой текст считается отсутствующим → OCR.
-	garbled := strings.Contains(nativeText, "\uFFFD")
+	// отвечала source_unreadable, строки ВОР не собирались) — OCR.
+	garbled := garbledText(nativeText)
 	required := noText || garbled
 	reason := "native_body_available"
 	if noText {
@@ -609,10 +608,22 @@ func Prepare(originals []Original, opts Options) (pyx.M, map[string][]byte, erro
 			if len(pages) >= limits.MaxPages {
 				return prepErr("pilot_page_count_limit")
 			}
-			var text string
+			var fallbackText string
 			if sourcePage-1 < len(pageTexts) {
-				text = pageTexts[sourcePage-1]
+				fallbackText = pageTexts[sourcePage-1]
 			}
+			pdfBytes := spans[sourcePage-1]
+			pdfBytes = deterministicID(pdfBytes)
+			if canonical, ok := canonicalPDF(pdfBytes); ok {
+				pdfBytes = canonical
+			}
+			if int64(len(pdfBytes)) > limits.MaxPagePDFBytes {
+				issue(original.ID, member, "pilot_page_pdf_size_limit")
+				continue
+			}
+			contentHash := Digest(pdfBytes)
+			blobs[contentHash] = pdfBytes
+			text := extractPageText(pdfBytes, fallbackText)
 			if int64(len(text)) > int64(limits.MaxNativeTextChars) {
 				issue(original.ID, member, "pilot_page_text_limit")
 				continue
@@ -627,17 +638,6 @@ func Prepare(originals []Original, opts Options) (pyx.M, map[string][]byte, erro
 				status = "recognized"
 			}
 			scan := pyx.M{"status": status, "text": "", "words": pyx.L{}, "error": nil}
-			pdfBytes := spans[sourcePage-1]
-			pdfBytes = deterministicID(pdfBytes)
-			if canonical, ok := canonicalPDF(pdfBytes); ok {
-				pdfBytes = canonical
-			}
-			if int64(len(pdfBytes)) > limits.MaxPagePDFBytes {
-				issue(original.ID, member, "pilot_page_pdf_size_limit")
-				continue
-			}
-			contentHash := Digest(pdfBytes)
-			blobs[contentHash] = pdfBytes
 			globalPage := 1
 			for _, p := range pages {
 				if pyx.GetS(p.(pyx.M), "fileId") == original.ID {
@@ -828,4 +828,71 @@ func findEndobj(data []byte) (int, int) {
 		}
 	}
 	return -1, 0
+}
+
+// garbledText — текст с битой шрифтовой кодировкой: replacement-символы
+// либо кириллица без единого частотного слова (реверс/скремблинг глифов).
+func garbledText(t string) bool {
+	if strings.Contains(t, "\uFFFD") {
+		return true
+	}
+	cyr := 0
+	for _, r := range t {
+		if (r >= 'А' && r <= 'я') || r == 'Ё' || r == 'ё' {
+			cyr++
+		}
+	}
+	if cyr < 60 {
+		return false
+	}
+	low := strings.ToLower(t)
+	for _, w := range []string{"для", "рабо", "при", "как", "это", "или", "лист", "инв", "подп", "площад", "дата", "подл"} {
+		if strings.Contains(low, w) {
+			return false
+		}
+	}
+	return true
+}
+
+// pdftotextExtract — извлечение текста страницы poppler'ом: его разбор
+// битых ToUnicode CMap заметно сильнее pure-Go экстракторов (на ПД с
+// «мусорным» шрифтом pdfcpu/ledongthuc дают �-салат, pdftotext — чистый
+// текст). pdftotext уже в образе (poppler-utils, рядом с pdftoppm).
+func pdftotextExtract(pagePDF []byte) (string, error) {
+	binary, err := exec.LookPath("pdftotext")
+	if err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp("", "pto-pdftotext-*.pdf")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(pagePDF); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	tmp.Close()
+	out, err := exec.Command(binary, "-layout", tmp.Name(), "-").Output()
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
+// extractPageText — каскад экстракторов страницы: pdftotext (poppler) →
+// ledongthuc-fallback → что есть. Мусорный текст не отдаётся, пока есть
+// читаемая альтернатива; OCR остаётся последней ступенью (OcrDecision).
+func extractPageText(pagePDF []byte, fallback string) string {
+	text, err := pdftotextExtract(pagePDF)
+	if err == nil && strings.TrimSpace(text) != "" && !garbledText(text) {
+		return text
+	}
+	if strings.TrimSpace(fallback) != "" && !garbledText(fallback) {
+		return fallback
+	}
+	if strings.TrimSpace(text) != "" {
+		return text
+	}
+	return fallback
 }
