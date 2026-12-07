@@ -933,6 +933,28 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 				}
 			}
 			if scopeM, ok := cp["compositionScope"].(pyx.M); ok {
+				// Контракт для scope проверяет только членство в entityIds
+				// (existence/field — нет): существующую сущность добавляем
+				// в провенанс, несуществующую — отбрасываем из списка.
+				sc := pyx.DeepCopyM(scopeM)
+				scopeChanged := false
+				for _, key := range []string{"zoneEntityIds", "technologyEntityIds"} {
+					kept := pyx.L{}
+					for _, idAny := range pyx.GetL(scopeM, key) {
+						id := pyx.Str(idAny)
+						if entities[id] == nil {
+							droppedRefs++
+							scopeChanged = true
+							continue
+						}
+						ensureEntity(id)
+						kept = append(kept, idAny)
+					}
+					if len(kept) != len(pyx.GetL(scopeM, key)) {
+						sc[key] = kept
+						scopeChanged = true
+					}
+				}
 				bindings, _ := scopeM["layerBindings"].(pyx.L)
 				keptB := pyx.L{}
 				bChanged := false
@@ -942,8 +964,8 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 						keptB = append(keptB, bAny)
 						continue
 					}
-					id, f := pyx.GetS(bm, "entityId"), pyx.GetS(bm, "field")
-					if !validRef(id, f) {
+					id := pyx.GetS(bm, "entityId")
+					if entities[id] == nil {
 						droppedRefs++
 						bChanged = true
 						continue
@@ -951,9 +973,10 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 					ensureEntity(id)
 					keptB = append(keptB, bAny)
 				}
-				if bChanged {
-					sc := pyx.DeepCopyM(scopeM)
-					sc["layerBindings"] = keptB
+				if bChanged || scopeChanged {
+					if bChanged {
+						sc["layerBindings"] = keptB
+					}
 					cp["compositionScope"] = sc
 					rowChanged = true
 				}
