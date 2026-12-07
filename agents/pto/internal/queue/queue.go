@@ -5,6 +5,7 @@
 package queue
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -197,6 +198,44 @@ func (q *Queue) ImportJob(db *sql.DB, job ManifestJob) (map[string]any, error) {
 		return nil, errors.New("immutable_manifest_conflict")
 	}
 	return manifest, tx.Commit()
+}
+
+// ClaimContext — Claim с контекстом: при сне машины или пропавшем
+// соединении запрос отменяется по дедлайну, а не висит навсегда
+// (висящий Claim молча блокировал весь воркер).
+func (q *Queue) ClaimContext(ctx context.Context, db *sql.DB, onlyID string) (*Job, error) {
+	owner := newLeaseOwner()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `UPDATE inzh.jobs SET state='failed',error_code='attempts_exhausted',updated_at=now()
+		WHERE attempts>=10 AND state IN ('pending','running','delivering') AND (lease_until IS NULL OR lease_until<now())`); err != nil {
+		return nil, err
+	}
+	var j Job
+	err = tx.QueryRowContext(ctx, `WITH candidate AS (
+		SELECT id FROM inzh.jobs WHERE attempts<10 AND (
+		 (state='pending' AND available_at<=now()) OR
+		 (state IN ('running','delivering') AND lease_until<now())
+		) AND ($1::text IS NULL OR id=$1) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
+		) UPDATE inzh.jobs j SET state=CASE WHEN j.result_json IS NULL THEN 'running' ELSE 'delivering' END,
+		 attempts=attempts+1,lease_owner=$2,lease_until=now()+interval '5 minutes',updated_at=now()
+		 FROM candidate c WHERE j.id=c.id RETURNING j.id,j.kit_id,j.manifest_json,j.manifest_hash,j.state,
+		 j.attempts,j.result_json::text,j.error_code,j.failure_reported,j.created_at,j.updated_at`,
+		nullableID(onlyID), owner).Scan(&j.ID, &j.KitID, &j.ManifestJSON, &j.ManifestHash, &j.State, &j.Attempts,
+		&j.ResultJSON, &j.ErrorCode, &j.FailureReported, &j.CreatedAt, &j.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		_ = tx.Commit()
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	j.LeaseOwner = owner
+	j.Runtime = JobRuntime{ReusableCalls: map[string]ReplayRecord{}}
+	return &j, tx.Commit()
 }
 
 // Claim — атомарная аренда следующего задания.

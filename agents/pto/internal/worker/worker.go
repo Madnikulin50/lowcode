@@ -80,7 +80,9 @@ func (w *Worker) Run(ctx context.Context) {
 			logEvent("pto_worker_stopped", map[string]any{})
 			return
 		}
-		job, err := w.cfg.Queue.Claim(w.cfg.DB, "")
+		cctx, ccancel := context.WithTimeout(ctx, 15*time.Second)
+		job, err := w.cfg.Queue.ClaimContext(cctx, w.cfg.DB, "")
+		ccancel()
 		if err != nil {
 			logEvent("pto_worker_claim_error", map[string]any{"error": err.Error()})
 			if !sleep(ctx, w.cfg.Poll) {
