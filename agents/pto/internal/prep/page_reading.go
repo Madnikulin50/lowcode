@@ -277,13 +277,19 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 		}
 	}
 	width, height := pageMediaBox(page)
+	prepText := rescuePrepText(pyx.GetS(preparedPage, "nativeText"), native)
+	if prepText != "" {
+		// Мусорные строки не отдаём модели: только чистый текст + OCR.
+		native = pyx.L{}
+	}
 	result := pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "pagePdfSha256": digestHex,
 		"widthPt": round4(width), "heightPt": round4(height),
 		"rotation": int64(0), "nativeLines": native, "ocrLines": ocr,
-		// Чистый текст подготовки (pdfcpu) — только когда ledongthuc-строки
-		// битые (replacement-символ): безусловное дублирование раздувало
-		// reader-контекст за окно модели (38751 > 32768 токенов).
-		"prepText": rescuePrepText(pyx.GetS(preparedPage, "nativeText"), native),
+		// Битая шрифтовая кодировка (replacement-символ в строках): мусорные
+		// ledongthuc-строки ЗАМЕНЯЮТСЯ чистым текстом подготовки — модель
+		// получает читаемое представление без раздувания окна (38751 > 32768
+		// токенов было при добавлении без замены).
+		"prepText": prepText,
 		"nativeRowGroups": NativeRowGroups(native),
 		"ocrDecision":     decision, "ocrStatus": pyx.GetS(scan, "status"), "ocrError": pyx.Get(scan, "error")}
 	return wireNumbers(result).(pyx.M)
