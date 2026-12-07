@@ -31,6 +31,8 @@ import ProgressBase from './ProgressBase.vue'
 import PtoVorBase from './PtoVorBase.vue'
 import PtoVorConfigurator from './PtoVorConfigurator.vue'
 import PtoActionsBase from './PtoActionsBase.vue'
+import PtoExtractionBase from './PtoExtractionBase.vue'
+import PtoExtractionConfigurator from './PtoExtractionConfigurator.vue'
 import PtoActionsConfigurator from './PtoActionsConfigurator.vue'
 import ProgressConfigurator from './ProgressConfigurator.vue'
 import RecordBase from './RecordBase.vue'
@@ -112,6 +114,8 @@ const Registry = {
   PtoVorBase,
   PtoVorConfigurator,
   PtoActionsBase,
+  PtoExtractionBase,
+  PtoExtractionConfigurator,
   PtoActionsConfigurator,
   GeometryBase,
   GeometryConfigurator,

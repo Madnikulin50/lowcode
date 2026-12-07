@@ -57,6 +57,7 @@ func (s *Server) Routes(r chi.Router) {
 		r.Post("/worker-results", s.workerResults)
 		r.Get("/vor.xlsx", s.vorXlsx)
 		r.Get("/vor.json", s.vorJSON)
+		r.Get("/extraction", s.extraction)
 		r.Get("/status", s.kitStatus)
 	})
 }
@@ -686,6 +687,87 @@ func (s *Server) vorJSON(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"rows":  result["rows"],
 		"chief": outcome["chief"],
+	})
+}
+
+// extraction — что выделено из файлов комплекта при подготовке: по каждой
+// странице источник текста (нативный/OCR), качество и сам текст. UI-блок
+// показывает это инженеру: видно мусорный текст, страницы без текста,
+// сработавший OCR — до того, как это станет «пустой ВОР».
+func (s *Server) extraction(w http.ResponseWriter, r *http.Request) {
+	kitID := chi.URLParam(r, "kitID")
+	if s.cfg.DB == nil {
+		writeErr(w, http.StatusServiceUnavailable, "queue_disabled")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	var raw []byte
+	err := s.cfg.DB.QueryRowContext(ctx, `SELECT metadata_json FROM inzh.document_preparations p
+		JOIN inzh.jobs j ON j.id=p.job_id WHERE j.kit_id=$1
+		ORDER BY p.created_at DESC LIMIT 1`, kitID).Scan(&raw)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"documents": []any{}, "pages": []any{}, "prepared": false})
+		return
+	}
+	var meta map[string]any
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		writeErr(w, http.StatusInternalServerError, "invalid_metadata")
+		return
+	}
+	documents := []any{}
+	for _, dAny := range meta["documents"].([]any) {
+		if dm, ok := dAny.(map[string]any); ok {
+			documents = append(documents, map[string]any{
+				"id": dm["id"], "fileId": dm["fileId"], "path": dm["path"],
+				"format": dm["format"], "pages": dm["expectedPages"],
+			})
+		}
+	}
+	pages := []any{}
+	for _, pAny := range meta["pages"].([]any) {
+		pm, ok := pAny.(map[string]any)
+		if !ok {
+			continue
+		}
+		native, _ := pm["nativeText"].(string)
+		ocr, _ := pm["ocr"].(map[string]any)
+		ocrText, _ := ocr["text"].(string)
+		ocrStatus, _ := ocr["status"].(string)
+		decision, _ := pm["ocrDecision"].(map[string]any)
+		reason, _ := decision["reason"].(string)
+		garbled := strings.Contains(native, "\uFFFD") || reason == "garbled_native_text"
+		source, text := "native", native
+		if garbled && strings.TrimSpace(ocrText) != "" {
+			source, text = "ocr", ocrText
+		} else if strings.TrimSpace(text) == "" && strings.TrimSpace(ocrText) != "" {
+			source, text = "ocr", ocrText
+		}
+		quality := "ok"
+		switch {
+		case strings.TrimSpace(text) == "":
+			quality = "empty"
+		case garbled:
+			quality = "garbled_replaced"
+		}
+		preview := text
+		if len(preview) > 400 {
+			preview = preview[:400] + "…"
+		}
+		full := text
+		if len(full) > 12*1024 {
+			full = full[:12*1024] + "\n… [обрезано]"
+		}
+		pages = append(pages, map[string]any{
+			"fileId": pm["fileId"], "page": pm["page"],
+			"source": source, "quality": quality, "ocrStatus": ocrStatus,
+			"nativeChars": len(native), "ocrChars": len(ocrText),
+			"preview": preview, "text": full,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"prepared": true, "status": meta["status"],
+		"documents": documents, "pages": pages,
 	})
 }
 
