@@ -3,6 +3,7 @@
 package prep
 
 import (
+	"strings"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -13,7 +14,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/ledongthuc/pdf"
@@ -79,13 +79,25 @@ func round4(v float64) any {
 	return rounded
 }
 
-// boundedPrepText — текст подготовки для evidence, до 12 КБ.
-func boundedPrepText(text string) string {
-	const budget = 12 * 1024
-	if len(text) <= budget {
-		return text
+// rescuePrepText — текст подготовки как спасение при битых native-строках:
+// включается только при replacement-символе в извлечённых строках (битая
+// шрифтовая кодировка), иначе пусто — без дублирования контекста.
+func rescuePrepText(text string, native pyx.L) string {
+	garbled := false
+	for _, lAny := range native {
+		if lm, ok := lAny.(pyx.M); ok && strings.Contains(pyx.GetS(lm, "text"), "\uFFFD") {
+			garbled = true
+			break
+		}
 	}
-	return text[:budget] + "\n… [текст страницы обрезан]"
+	if !garbled || strings.TrimSpace(text) == "" {
+		return ""
+	}
+	const budget = 12 * 1024
+	if len(text) > budget {
+		text = text[:budget] + "\n… [текст страницы обрезан]"
+	}
+	return text
 }
 
 // readingLine — native/ocr строка с токенами.
@@ -268,10 +280,10 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	result := pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "pagePdfSha256": digestHex,
 		"widthPt": round4(width), "heightPt": round4(height),
 		"rotation": int64(0), "nativeLines": native, "ocrLines": ocr,
-		// Чистый текст подготовки (pdfcpu): у части PDF шрифтовая кодировка
-		// ломает ledongthuc-строки (модель отвечала source_unreadable), а
-		// nativeText подготовки читаем — даём модели оба представления.
-		"prepText": boundedPrepText(pyx.GetS(preparedPage, "nativeText")),
+		// Чистый текст подготовки (pdfcpu) — только когда ledongthuc-строки
+		// битые (replacement-символ): безусловное дублирование раздувало
+		// reader-контекст за окно модели (38751 > 32768 токенов).
+		"prepText": rescuePrepText(pyx.GetS(preparedPage, "nativeText"), native),
 		"nativeRowGroups": NativeRowGroups(native),
 		"ocrDecision":     decision, "ocrStatus": pyx.GetS(scan, "status"), "ocrError": pyx.Get(scan, "error")}
 	return wireNumbers(result).(pyx.M)
