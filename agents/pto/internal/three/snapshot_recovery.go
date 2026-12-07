@@ -1066,3 +1066,64 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"].(pyx.M)["rowChecks"] = kept
 	return fixed, pyx.M{"droppedUnknownRowChecks": int64(dropped), "filledMissingRowChecks": int64(missing)}
 }
+
+// RecoverDuplicateEntityFields — значения сущности содержат поле дважды;
+// нормализация: первое вхождение побеждает (как в map-представлении
+// entityValues), журналируется.
+func RecoverDuplicateEntityFields(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	entities, ok := outputs["entities"].(pyx.L)
+	if !ok || len(entities) == 0 {
+		return wire, nil
+	}
+	changed := false
+	deduped := 0
+	out := make(pyx.L, 0, len(entities))
+	for _, eAny := range entities {
+		em, ok := eAny.(pyx.M)
+		if !ok {
+			out = append(out, eAny)
+			continue
+		}
+		values, ok := em["values"].(pyx.L)
+		if !ok || len(values) == 0 {
+			out = append(out, eAny)
+			continue
+		}
+		seen := map[string]bool{}
+		kept := pyx.L{}
+		dirty := false
+		for _, vAny := range values {
+			vm, ok := vAny.(pyx.M)
+			if !ok {
+				kept = append(kept, vAny)
+				continue
+			}
+			f := pyx.GetS(vm, "field")
+			if seen[f] {
+				dirty = true
+				deduped++
+				continue
+			}
+			seen[f] = true
+			kept = append(kept, vAny)
+		}
+		if !dirty {
+			out = append(out, eAny)
+			continue
+		}
+		ec := pyx.DeepCopyM(em)
+		ec["values"] = kept
+		out = append(out, ec)
+		changed = true
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["entities"] = out
+	return fixed, pyx.M{"deduplicatedFields": int64(deduped)}
+}

@@ -93,7 +93,7 @@ func rescuePrepText(text string, native pyx.L) string {
 	if !garbled || strings.TrimSpace(text) == "" {
 		return ""
 	}
-	const budget = 12 * 1024
+	const budget = 6 * 1024
 	if len(text) > budget {
 		text = text[:budget] + "\n… [текст страницы обрезан]"
 	}

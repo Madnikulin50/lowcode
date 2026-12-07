@@ -690,6 +690,18 @@ func (s *Server) vorJSON(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// normalizePreview — превью без layout-паддинга pdftotext (-layout
+// добивает строки пробелами до колонок): схлопываем пробельные серии и
+// отбрасываем пустые строки с краёв.
+func normalizePreview(text string, budget int) string {
+	fields := strings.Fields(text)
+	out := strings.Join(fields, " ")
+	if len(out) > budget {
+		out = out[:budget] + "…"
+	}
+	return out
+}
+
 // extraction — что выделено из файлов комплекта при подготовке: по каждой
 // странице источник текста (нативный/OCR), качество и сам текст. UI-блок
 // показывает это инженеру: видно мусорный текст, страницы без текста,
@@ -750,10 +762,7 @@ func (s *Server) extraction(w http.ResponseWriter, r *http.Request) {
 		case garbled:
 			quality = "garbled_replaced"
 		}
-		preview := text
-		if len(preview) > 400 {
-			preview = preview[:400] + "…"
-		}
+		preview := normalizePreview(text, 400)
 		full := text
 		if len(full) > 12*1024 {
 			full = full[:12*1024] + "\n… [обрезано]"
