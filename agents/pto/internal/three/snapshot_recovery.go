@@ -1218,3 +1218,54 @@ func RecoverRowInputs(wire pyx.M) (pyx.M, pyx.M) {
 	return fixed, pyx.M{"filledVariables": int64(filledVars), "branchNormalized": int64(branchFixed)}
 }
 
+
+// RecoverRowReferences — formulaResearch/referencePlan ссылаются
+// rowId на несуществующую строку. Отбрасываются с журналом (как и другие
+// висячие ссылки).
+func RecoverRowReferences(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	idSet := map[string]bool{}
+	for _, key := range []string{"rows", "materials"} {
+		for _, r := range pyx.GetL(outputs, key) {
+			if rm, ok := r.(pyx.M); ok {
+				idSet[pyx.GetS(rm, "id")] = true
+			}
+		}
+	}
+	changed := false
+	dropped := 0
+	for _, key := range []string{"formulaResearch", "referencePlan"} {
+		items, ok := outputs[key].(pyx.L)
+		if !ok || len(items) == 0 {
+			continue
+		}
+		kept := pyx.L{}
+		for _, itAny := range items {
+			im, ok := itAny.(pyx.M)
+			if !ok {
+				kept = append(kept, itAny)
+				continue
+			}
+			rowID := pyx.GetS(im, "rowId")
+			if rowID != "" && !idSet[rowID] {
+				dropped++
+				changed = true
+				continue
+			}
+			kept = append(kept, itAny)
+		}
+		if dropped > 0 || len(kept) != len(items) {
+			outputs[key] = kept
+			changed = true
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"] = pyx.DeepCopyM(outputs)
+	return fixed, pyx.M{"droppedUnknownRowRefs": int64(dropped)}
+}
