@@ -1150,3 +1150,71 @@ func RecoverDuplicateEntityFields(wire pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"].(pyx.M)["entities"] = out
 	return fixed, pyx.M{"deduplicatedFields": int64(deduped)}
 }
+
+// RecoverRowInputs — входы строк composer'а: variable обязателен ВСЕГДА
+// (non-empty), entityId/field — строки при valueSource=entity. Модель
+// шлёт пустой variable и смешанные ветки. Точечная нормализация: пустой
+// variable дополняется детерминированным именем (уникальным внутри
+// строки — иначе duplicate_input_variable), а непустая привязка к
+// сущности без valueSource=entity приводится к entity-ветке.
+func RecoverRowInputs(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	changed := false
+	filledVars := 0
+	branchFixed := 0
+	for _, key := range []string{"rows", "materials"} {
+		rows, ok := outputs[key].(pyx.L)
+		if !ok {
+			continue
+		}
+		for i, rAny := range rows {
+			rm, ok := rAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			inputs, ok := rm["inputs"].(pyx.L)
+			if !ok || len(inputs) == 0 {
+				continue
+			}
+			rowChanged := false
+			out := make(pyx.L, 0, len(inputs))
+			for idx, iAny := range inputs {
+				im, ok := iAny.(pyx.M)
+				if !ok {
+					out = append(out, iAny)
+					continue
+				}
+				cp := pyx.DeepCopyM(im)
+				entityID := pyx.GetS(cp, "entityId")
+				field := pyx.GetS(cp, "field")
+				if (entityID != "" || field != "") && pyx.GetS(cp, "valueSource") != "entity" {
+					cp["valueSource"] = "entity"
+					branchFixed++
+					rowChanged = true
+				}
+				if pyx.GetS(cp, "variable") == "" {
+					cp["variable"] = fmt.Sprintf("auto-%s-%s-%d", entityID, field, idx+1)
+					filledVars++
+					rowChanged = true
+				}
+				out = append(out, cp)
+			}
+			if rowChanged {
+				rc := pyx.DeepCopyM(rm)
+				rc["inputs"] = out
+				rows[i] = rc
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"] = pyx.DeepCopyM(outputs)
+	return fixed, pyx.M{"filledVariables": int64(filledVars), "branchNormalized": int64(branchFixed)}
+}
+
