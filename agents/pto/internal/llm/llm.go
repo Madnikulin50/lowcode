@@ -121,6 +121,9 @@ func (t *Transport) call(body pyx.M, retried bool) (pyx.M, error) {
 		return nil, fmt.Errorf("openai_response_unknown: %w", err)
 	}
 	if res.StatusCode != http.StatusOK {
+		// Не-JSON тела (dev-страницы, 401 «token is unauthorized» без code) —
+		// единственный след причины в полевых условиях: фиксируем статус и head.
+		log.Printf("ai gateway non-200: status=%d body=%s", res.StatusCode, truncate(string(data), 300))
 		code := "openai_response_unknown"
 		message := ""
 		var envelope struct {

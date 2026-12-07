@@ -93,7 +93,10 @@ func rescuePrepText(text string, native pyx.L) string {
 	if !garbled || strings.TrimSpace(text) == "" {
 		return ""
 	}
-	const budget = 6 * 1024
+	// 32 КБ ≈ 8–10 тыс. токенов кириллицы — полная таблица КП на одной
+	// странице (7+ КБ) помещается без обрезки; раньше 6 КБ резали таблицу
+	// на строке 22 и композитор останавливался с missing_source.
+	const budget = 32 * 1024
 	if len(text) > budget {
 		text = text[:budget] + "\n… [текст страницы обрезан]"
 	}
