@@ -187,12 +187,16 @@ func NewClientNoThink(model string) (*Client, error) {
 // is disabled and Ollama constrains generation to the given JSON schema
 // (grammar decoding), which is what makes small local models usable for
 // strict machine contracts (ПТО AI gateway).
-func NewClientStructured(model string, format json.RawMessage) (*Client, error) {
+//
+// maxOutputTokens ограничивает num_predict: без потолка grammar-цикл мог
+// крутиться часами (раннер 2 ч на 700% CPU, keep-alive истекал mid-flight —
+// выгрузка мертво зависала).
+func NewClientStructured(model string, format json.RawMessage, maxOutputTokens ...int64) (*Client, error) {
 	thinking := ollamaapi.ThinkValue{Value: false}
-	return newClient(model, &thinking, format)
+	return newClient(model, &thinking, format, maxOutputTokens...)
 }
 
-func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage) (*Client, error) {
+func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage, maxOutputTokens ...int64) (*Client, error) {
 	if model == "" {
 		model = DefaultModelName()
 	}
@@ -200,8 +204,13 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 		BaseURL:  ollamaURL(),
 		Model:    model,
 		Thinking: thinking,
+		// Долгий keep-alive: 30 минут истекали посреди тяжёлой генерации,
+		// ollama начинал выгрузку раннера в полёте — llama-server уходил
+		// в вечное "Stopping..." на 700% CPU. Пока сервер жив, модель
+		// должна оставаться в памяти; num_predict (см. ниже) страхует от
+		// бесконечных генераций.
 		KeepAlive: func() *time.Duration {
-			d := 30 * time.Minute
+			d := 6 * time.Hour
 			return &d
 		}(),
 		HTTPClient: ollamaHTTPClient(),
@@ -209,13 +218,22 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 	if len(format) > 0 {
 		cfg.Format = format
 	}
+	opts := &ollama.Options{}
 	// OLLAMA_NUM_CTX — окно контекста для длинных промптов (AI-шлюз ПТО:
 	// страницы документов). Без него Ollama молча усекает промпт до 4096.
 	if n, err := strconv.Atoi(os.Getenv("OLLAMA_NUM_CTX")); err == nil && n > 0 {
-		opts := &ollama.Options{}
 		opts.NumCtx = n
-		cfg.Options = opts
 	}
+	// Потолок генерации. 16к токенов — ~3× запас над самыми большими
+	// контрактными ответами (строки ВОР ~1,5–5к), при grammar-цикле
+	// обрывает его за ~10 минут вместо часов.
+	opts.NumPredict = 16384
+	for _, v := range maxOutputTokens {
+		if v > 0 && v < int64(opts.NumPredict) {
+			opts.NumPredict = int(v)
+		}
+	}
+	cfg.Options = opts
 	cm, err := ollama.NewChatModel(context.Background(), cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ollama chat model: %w", err)

@@ -49,13 +49,31 @@ PAGE = """<!DOCTYPE html>
 """
 
 
+# go:embed отказывается включать файлы с именами вне fs.ValidPath — кириллица
+# (особенно с комбинирующими знаками) ломает сборку сервера. Имена страниц
+# архитектуры приводим к ASCII-транслиту; та же функция — для ссылок и nav.
+_TRANSLIT = "а:a б:b в:v г:g д:d е:e ё:e ж:zh з:z и:i й:j к:k л:l м:m н:n о:o п:p р:r с:s т:t у:u ф:f х:h ц:c ч:ch ш:sh щ:shh ъ:- ы:y ь:- э:e ю:yu я:ya " + \
+    "А:A Б:B В:V Г:G Д:D Е:E Ё:E Ж:ZH З:Z И:I Й:J К:K Л:L М:M Н:N О:O П:P Р:R С:S Т:T У:U Ф:F Х:H Ц:C Ч:CH Ш:SH Щ:SHH Ъ:- Ы:Y Ь:- Э:E Ю:YU Я:YA"
+_CYRILLIC = {}
+for _pair in _TRANSLIT.split():
+    _src, _dst = _pair.split(":")
+    _CYRILLIC[ord(_src)] = _dst
+
+
+def arch_page_name(stem: str) -> str:
+    if stem.lower() == "readme":
+        return "index.html"
+    ascii_stem = stem.translate(_CYRILLIC)
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_stem).strip("-_")
+    return (slug or "page") + ".html"
+
+
 def rewrite_link(url: str) -> str:
     match = re.match(r"([^)#]+?\.md)(#.*)?$", url)
     if not match:
         return url
     name = Path(match.group(1)).name
-    target = "index.html" if name.lower() == "readme.md" else name[:-3] + ".html"
-    return target + (match.group(2) or "")
+    return arch_page_name(name[:-3]) + (match.group(2) or "")
 
 
 def inline(text: str) -> str:
@@ -258,8 +276,14 @@ def pack_architecture():
         shutil.rmtree(ARCH_DST)
     ARCH_DST.mkdir()
     pages = []
+    used = set()
     for path in sources:
-        name = "index.html" if path.name.lower() == "readme.md" else path.stem + ".html"
+        name = arch_page_name(path.stem)
+        base, seq = name, 2
+        while name in used:
+            name = f"{base[:-5]}-{seq}.html"
+            seq += 1
+        used.add(name)
         title = path.stem if path.name.lower() != "readme.md" else "Архитектура"
         first = next((line[2:].strip() for line in path.read_text().splitlines() if line.startswith("# ")), title)
         pages.append((name, first, path))

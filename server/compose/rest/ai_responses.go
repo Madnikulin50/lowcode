@@ -199,7 +199,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// Schema-bound call: one shot on the raw model with grammar-constrained
 		// decoding (no agent tools, no retry loop — the caller journals and
 		// validates replies itself).
-		cli, err := chat.NewClientStructured(model, req.Text.Format.Schema)
+		cli, err := chat.NewClientStructured(model, req.Text.Format.Schema, req.MaxOutputTokens)
 		if err != nil {
 			writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_unavailable", err.Error())
 			return
