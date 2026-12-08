@@ -1269,3 +1269,57 @@ func RecoverRowReferences(wire pyx.M) (pyx.M, pyx.M) {
 	fixed["outputs"] = pyx.DeepCopyM(outputs)
 	return fixed, pyx.M{"droppedUnknownRowRefs": int64(dropped)}
 }
+
+// RecoverRowRuleRefs — ruleRefs строк/материалов композитора: модель
+// ссылается на правила вне каталога роли (придуманный «ENG-MATERIAL») —
+// валидация роняет весь ответ с row_rule_unknown после часа генерации.
+// Детерминированно: ссылка вне requiredRuleIds каталога отбрасывается.
+func RecoverRowRuleRefs(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	allowed := map[string]bool{}
+	for _, id := range pyx.GetL(context, "requiredRuleIds") {
+		allowed[pyx.Str(id)] = true
+	}
+	if len(allowed) == 0 {
+		return wire, nil
+	}
+	changed := false
+	dropped := 0
+	for _, key := range []string{"rows", "materials"} {
+		items, ok := outputs[key].(pyx.L)
+		if !ok {
+			continue
+		}
+		for _, itAny := range items {
+			im, ok := itAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			refs := pyx.GetL(im, "ruleRefs")
+			if len(refs) == 0 {
+				continue
+			}
+			kept := pyx.L{}
+			dirty := false
+			for _, r := range refs {
+				if allowed[pyx.Str(r)] {
+					kept = append(kept, r)
+				} else {
+					dropped++
+					dirty = true
+				}
+			}
+			if dirty {
+				im["ruleRefs"] = kept
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	return wire, pyx.M{"droppedUnknownRuleRefs": int64(dropped)}
+}
