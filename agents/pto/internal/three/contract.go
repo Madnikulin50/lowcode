@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -207,6 +208,25 @@ func references(value any) []pyx.M {
 var uuidRe = regexp.MustCompile(`^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$`)
 var foreignFileRe = regexp.MustCompile(`^[a-f0-9-]+$`)
 var operationLabelRe = regexp.MustCompile(`^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$`)
+var documentPointRe = regexp.MustCompile(`^([A-Za-z0-9_-]+):(\d+)$`)
+
+// documentPointDelivered — ссылка вида «<fileId>:<page>» на доставленную
+// страницу комплекта (findings композитора ссылаются на документы так).
+func documentPointDelivered(src string, context pyx.M) bool {
+	m := documentPointRe.FindStringSubmatch(strings.TrimSpace(src))
+	if m == nil {
+		return false
+	}
+	page, err := strconv.ParseInt(m[2], 10, 64)
+	if err != nil {
+		return false
+	}
+	key := pyx.RefKey{FileID: m[1], Page: page}
+	if pagesOf(pyx.GetL(context, "originalPages"))[key] {
+		return true
+	}
+	return pagesOf(pyx.GetL(context, "knownPages"))[key]
+}
 
 // RecoverReaderSourceIDs — порт recover_reader_source_ids: восстановление
 // единственного malformed UUID против доставленных оригиналов только.
@@ -862,7 +882,12 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 			for _, u := range pyx.GetL(context, "webSourceUrls") {
 				urls[pyx.Str(u)] = true
 			}
-			if !urls[pyx.GetS(f, "sourceUrl")] {
+			// Находка со ссылкой на ДОКУМЕНТ («f1:1») не требует веб-чека:
+			// она подкреплена доставленными страницами. Веб-чек — только для
+			// веб-источников. Иначе любой finding с documentPoint валил
+			// композитора с web_finding_without_receipt.
+			src := pyx.GetS(f, "sourceUrl")
+			if !urls[src] && !documentPointDelivered(src, context) {
 				panic(ce("web_finding_without_receipt", ""))
 			}
 		}
