@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -208,99 +207,6 @@ func references(value any) []pyx.M {
 var uuidRe = regexp.MustCompile(`^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$`)
 var foreignFileRe = regexp.MustCompile(`^[a-f0-9-]+$`)
 var operationLabelRe = regexp.MustCompile(`^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$`)
-var documentPointRe = regexp.MustCompile(`^([A-Za-z0-9_-]+):(\d+)$`)
-
-// documentPointDelivered — ссылка вида «<fileId>:<page>» на доставленную
-// страницу комплекта (findings композитора ссылаются на документы так).
-func documentPointDelivered(src string, context pyx.M) bool {
-	m := documentPointRe.FindStringSubmatch(strings.TrimSpace(src))
-	if m == nil {
-		return false
-	}
-	page, err := strconv.ParseInt(m[2], 10, 64)
-	if err != nil {
-		return false
-	}
-	key := pyx.RefKey{FileID: m[1], Page: page}
-	if pagesOf(pyx.GetL(context, "originalPages"))[key] {
-		return true
-	}
-	return pagesOf(pyx.GetL(context, "knownPages"))[key]
-}
-
-// RecoverReaderSourceIDs — порт recover_reader_source_ids: восстановление
-// единственного malformed UUID против доставленных оригиналов только.
-func RecoverReaderSourceIDs(role string, reply pyx.M, context pyx.M) (pyx.M, pyx.M) {
-	if role != "reader" || reply == nil {
-		return reply, nil
-	}
-	originals := pagesOf(pyx.GetL(context, "originalPages"))
-	result := reply
-	resultCopied := false
-	changes := pyx.L{}
-	var recoverFn func(value any, path []any)
-	recoverFn = func(value any, path []any) {
-		switch t := value.(type) {
-		case pyx.M:
-			if len(t) == 3 && pyx.Has(t, "fileId") && pyx.Has(t, "page") && pyx.Has(t, "region") {
-				foreign, ok := t["fileId"].(string)
-				if !ok || uuidRe.MatchString(foreign) || !foreignFileRe.MatchString(foreign) {
-					return
-				}
-				compact := strings.ReplaceAll(foreign, "-", "")
-				if len(compact) < 28 || len(compact) >= 32 {
-					return
-				}
-				page, pageIsInt := asInt(t["page"])
-				if !pageIsInt {
-					return
-				}
-				var candidates []string
-				for key := range originals {
-					if key.Page != page || !uuidRe.MatchString(key.FileID) {
-						continue
-					}
-					canonical := strings.ReplaceAll(key.FileID, "-", "")
-					missing := len(canonical) - len(compact)
-					if canonical[:16] != compact[:16] || canonical[len(canonical)-10:] != compact[len(compact)-10:] {
-						continue
-					}
-					for i := 16; i < 23; i++ {
-						if canonical[:i]+canonical[i+missing:] == compact {
-							candidates = append(candidates, key.FileID)
-							break
-						}
-					}
-				}
-				if len(candidates) != 1 {
-					return
-				}
-				if !resultCopied {
-					result = pyx.DeepCopyM(reply)
-					resultCopied = true
-					// После копирования путь пересоздаётся от нового корня.
-					// setAtPath использует путь от корня outputs.
-				}
-				setAtPath(result, path, "fileId", candidates[0])
-				changes = append(changes, pyx.M{"path": pathString(path), "originalFileId": foreign,
-					"fileId": candidates[0], "page": t["page"]})
-				return
-			}
-			for k, child := range t {
-				recoverFn(child, append(path, k))
-			}
-		case []any:
-			for i, child := range t {
-				recoverFn(child, append(path, i))
-			}
-		}
-	}
-	recoverFn(pyx.GetM(reply, "outputs"), []any{"outputs"})
-	if len(changes) == 0 {
-		return reply, nil
-	}
-	return result, pyx.M{"version": "reader_source_id_recovery_v1", "references": changes}
-}
 
 func asInt(v any) (int64, bool) {
 	switch n := v.(type) {
@@ -882,12 +788,14 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 			for _, u := range pyx.GetL(context, "webSourceUrls") {
 				urls[pyx.Str(u)] = true
 			}
-			// Находка со ссылкой на ДОКУМЕНТ («f1:1») не требует веб-чека:
-			// она подкреплена доставленными страницами. Веб-чек — только для
-			// веб-источников. Иначе любой finding с documentPoint валил
-			// композитора с web_finding_without_receipt.
-			src := pyx.GetS(f, "sourceUrl")
-			if !urls[src] && !documentPointDelivered(src, context) {
+			// Находка со ссылкой на ДОКУМЕНТ («f1:1», «файл f1, страница 1») не
+			// требует веб-чека: sourceType у findings — official/manufacturer/
+			// supplier/other, веб-источников в схеме нет. Чек обязателен
+			// только для реальных URL (http/https) — иначе любой finding
+			// с documentPoint валил композитора с web_finding_without_receipt.
+			src := strings.TrimSpace(pyx.GetS(f, "sourceUrl"))
+			isURL := strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://")
+			if isURL && !urls[src] {
 				panic(ce("web_finding_without_receipt", ""))
 			}
 		}
