@@ -1227,6 +1227,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 		if recovery != nil {
 			metrics["rowRuleRefsRecovery"] = recovery
 		}
+		wire, recovery = RecoverRowCustomFormula(wire)
+		if recovery != nil {
+			metrics["rowCustomFormulaRecovery"] = recovery
+		}
 		wire, recovery = RecoverDuplicateRuleChecks(wire)
 		if recovery != nil {
 			metrics["duplicateRuleChecksRecovery"] = recovery

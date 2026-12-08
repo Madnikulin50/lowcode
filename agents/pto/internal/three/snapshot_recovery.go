@@ -1323,3 +1323,43 @@ func RecoverRowRuleRefs(wire, context pyx.M) (pyx.M, pyx.M) {
 	}
 	return wire, pyx.M{"droppedUnknownRuleRefs": int64(dropped)}
 }
+
+// RecoverRowCustomFormula — кастомная формула строк приходит строковым
+// «null»/пустой строкой вместо JSON null; ветка allOf схемы для методов без
+// FORMULA требует null и весь часовой ответ валится (response_schema_invalid
+// на каждой строке). Детерминированно: строка → null, кроме method=FORMULA.
+func RecoverRowCustomFormula(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	changed := false
+	normalized := 0
+	for _, key := range []string{"rows", "materials"} {
+		items, ok := outputs[key].(pyx.L)
+		if !ok {
+			continue
+		}
+		for _, itAny := range items {
+			im, ok := itAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			cf, isString := im["customFormula"].(string)
+			if !isString {
+				continue
+			}
+			method := pyx.GetS(pyx.GetM(im, "operationChoice"), "method")
+			if method == "FORMULA" && cf != "" {
+				continue
+			}
+			im["customFormula"] = nil
+			normalized++
+			changed = true
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	return wire, pyx.M{"nulledStringFormulas": int64(normalized)}
+}
