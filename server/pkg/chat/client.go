@@ -224,10 +224,10 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 	if n, err := strconv.Atoi(os.Getenv("OLLAMA_NUM_CTX")); err == nil && n > 0 {
 		opts.NumCtx = n
 	}
-	// Потолок генерации. 16к токенов — ~3× запас над самыми большими
-	// контрактными ответами (строки ВОР ~1,5–5к), при grammar-цикле
-	// обрывает его за ~10 минут вместо часов.
-	opts.NumPredict = 16384
+	// Потолок генерации. 24к токенов — запас под полные ВОР по плотным КП
+	// (при 16к JSON обрезался → invalid_json/unexpected EOF); при grammar-цикле
+	// обрывает его за ~15–20 минут вместо часов.
+	opts.NumPredict = 24576
 	for _, v := range maxOutputTokens {
 		if v > 0 && v < int64(opts.NumPredict) {
 			opts.NumPredict = int(v)
