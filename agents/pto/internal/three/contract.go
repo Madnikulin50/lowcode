@@ -141,18 +141,41 @@ func entityValues(entity pyx.M) pyx.M {
 	if m, ok := values.(pyx.M); ok {
 		return m
 	}
+	// Дубли полей: модель повторяет поле (типично «quantity»: null дважды).
+	// Детерминированное слияние: конфликт двух НЕпустых РАЗНЫХ значений —
+	// по-прежнему ошибка; идентичные/пустые дубли схлопываются (первый
+	// непустый выигрывает). Паника на таких дублях блокировала весь
+	// комплект после корректных ответов читателя (duplicate_entity_field).
 	fields := []string{}
 	out := pyx.M{}
+	byField := map[string][]any{}
+	order := []string{}
 	for _, v := range pyx.ToList(values) {
 		vm, _ := v.(pyx.M)
 		if vm == nil {
 			continue
 		}
-		fields = append(fields, pyx.GetS(vm, "field"))
-		out[pyx.GetS(vm, "field")] = pyx.Get(vm, "value")
+		f := pyx.GetS(vm, "field")
+		if _, seen := byField[f]; !seen {
+			order = append(order, f)
+		}
+		byField[f] = append(byField[f], pyx.Get(vm, "value"))
 	}
-	if err := uniqueCheck(fields, "duplicate_entity_field"); err != nil {
-		panic(err)
+	for _, f := range order {
+		vals := byField[f]
+		merged := vals[0]
+		for _, v := range vals[1:] {
+			if merged == nil {
+				merged = v
+				continue
+			}
+			if v == nil || pyx.Str(v) == pyx.Str(merged) {
+				continue
+			}
+			panic(ce("duplicate_entity_field", f))
+		}
+		fields = append(fields, f)
+		out[f] = merged
 	}
 	return out
 }
