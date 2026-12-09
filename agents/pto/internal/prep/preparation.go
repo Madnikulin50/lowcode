@@ -711,6 +711,12 @@ func Prepare(originals []Original, opts Options) (pyx.M, map[string][]byte, erro
 		expanded = 0
 		preflight["extractionStarted"] = true
 		visitOriginals()
+		// Чистка мусора до отправки в модель: колонтитулы/номера страниц/
+		// повторы сокращают контекст без потери данных (строки таблиц не
+		// трогаем — см. text_clean.go).
+		if stats := CleanDocumentNoise(pages); pyx.Num(stats["removedLines"]) > 0 {
+			preflight["textNoiseCleanup"] = stats
+		}
 	}
 	for _, original := range originals {
 		sourcePages := []any{}

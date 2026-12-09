@@ -218,7 +218,7 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 						y1 = top
 					}
 				}
-				if strings.TrimSpace(text) == "" {
+				if strings.TrimSpace(text) == "" || isNoiseLine(normalizeLine(text)) {
 					continue
 				}
 				native = append(native, pyx.M{"id": "n" + itoa(li), "text": text,
@@ -227,7 +227,13 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 		} else {
 			// Синтетические строки: top-down, полная ширина страницы.
 			lineHeight := 14.0
-			for li, text := range textLines {
+			filtered := make([]string, 0, len(textLines))
+			for _, t := range textLines {
+				if !isNoiseLine(normalizeLine(t)) {
+					filtered = append(filtered, t)
+				}
+			}
+			for li, text := range filtered {
 				y1 := heightPt - 72 + float64(li)*lineHeight
 				y0 := y1 - lineHeight + 2
 				if y0 < 0 {
@@ -372,7 +378,7 @@ func CachedReadingPage(raw []byte, preparedPage pyx.M, directory string) pyx.M {
 	if ocrPart == nil {
 		ocrPart = pyx.M{}
 	}
-	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext", hex.EncodeToString(sum[:]), executable, ocrPart})
+	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise1", hex.EncodeToString(sum[:]), executable, ocrPart})
 	root := directory
 	if root == "" {
 		root = filepath.Join(os.TempDir(), "inzh-page-reading-v1")
