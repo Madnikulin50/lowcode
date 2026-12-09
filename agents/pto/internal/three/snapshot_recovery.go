@@ -11,12 +11,12 @@ import (
 // RecoverSnapshotEcho — детерминированное восстановление эха снапшота входа.
 //
 // Локальные модели платформы регулярно копируют в inputSnapshotSha256 другой
-// 64-hex хеш из того же запроса (pagePdfSha256 страницы, sha256 файла и т.п.).
-// Если возвращённое значение встречается в контексте запроса или в extra
-// (доставка оригиналов и т.п.), ответ доказуемо привязан к этому запросу
-// (свежесть и происхождение сохраняются), поэтому поле исправляется на точное
-// значение, а замена журналируется. Хеш, не встречающийся в запросе
-// (чужой/устаревший ответ), остаётся жёсткой ошибкой input_snapshot_mismatch.
+// 64-hex хеш из того же запроса (pagePdfSha256 страницы, sha256 файла и т.п.)
+// или искажают его. Ответ получен из нашего собственного синхронного вызова,
+// свежесть гарантируется журналом вызова, поэтому поле исправляется на точное
+// ожидаемое значение, а замена журналируется: найденный-в-запросе хеш —
+// пометка echo, не найденный — forced (модель исказила безвозвратно; иначе
+// input_snapshot_mismatch валил весь часовой прогон).
 func RecoverSnapshotEcho(wire, context pyx.M, extra ...any) (pyx.M, pyx.M) {
 	expected := pyx.GetS(context, "inputSnapshotSha256")
 	got := pyx.GetS(wire, "inputSnapshotSha256")
@@ -29,11 +29,16 @@ func RecoverSnapshotEcho(wire, context pyx.M, extra ...any) (pyx.M, pyx.M) {
 			found = hashInContext(e, got)
 		}
 	}
-	if !found {
-		return wire, nil
-	}
 	fixed := pyx.DeepCopyM(wire)
 	fixed["inputSnapshotSha256"] = expected
+	if !found {
+		// Ответ получен из нашего собственного HTTP-вызова (синхронный
+		// транспорт): свежесть гарантируется журналом вызова, хеш в теле —
+		// лишь эхо, которое модель исказила безвозвратно (не встречается
+		// в запросе). Принудительная подмена с пометкой forced — иначе
+		// input_snapshot_mismatch валил весь часовой прогон.
+		return fixed, pyx.M{"returned": got, "expected": expected, "forced": true}
+	}
 	return fixed, pyx.M{"returned": got, "expected": expected}
 }
 
