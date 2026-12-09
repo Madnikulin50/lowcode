@@ -378,7 +378,7 @@ func CachedReadingPage(raw []byte, preparedPage pyx.M, directory string) pyx.M {
 	if ocrPart == nil {
 		ocrPart = pyx.M{}
 	}
-	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise1", hex.EncodeToString(sum[:]), executable, ocrPart})
+	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise2", hex.EncodeToString(sum[:]), executable, ocrPart})
 	root := directory
 	if root == "" {
 		root = filepath.Join(os.TempDir(), "inzh-page-reading-v1")
