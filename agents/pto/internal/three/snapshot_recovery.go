@@ -1499,3 +1499,59 @@ func RecoverFormulaResearch(wire pyx.M) (pyx.M, pyx.M) {
 	outputs["formulaResearch"] = kept
 	return wire, pyx.M{"normalized": int64(len(items) - len(kept) + 0), "dropped": int64(dropped)}
 }
+
+// RecoverRowEntityIds — entityIds строк/материалов композитора: модель
+// ссылается на сущности вне контекста (соседние части, выдуманные id) —
+// row_entity_unknown валил весь часовой ответ. Детерминированно: неизвестные
+// id отбрасываются (как RecoverUnknownRowRefs для других ссылок).
+func RecoverRowEntityIds(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	known := map[string]bool{}
+	for _, e := range pyx.GetL(context, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			known[pyx.GetS(em, "id")] = true
+		}
+	}
+	if len(known) == 0 {
+		return wire, nil
+	}
+	changed := false
+	dropped := 0
+	for _, key := range []string{"rows", "materials"} {
+		items, ok := outputs[key].(pyx.L)
+		if !ok {
+			continue
+		}
+		for _, itAny := range items {
+			im, ok := itAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			ids := pyx.GetL(im, "entityIds")
+			if len(ids) == 0 {
+				continue
+			}
+			kept := pyx.L{}
+			dirty := false
+			for _, id := range ids {
+				if known[pyx.Str(id)] {
+					kept = append(kept, id)
+				} else {
+					dropped++
+					dirty = true
+				}
+			}
+			if dirty {
+				im["entityIds"] = kept
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	return wire, pyx.M{"droppedUnknownEntityIds": int64(dropped)}
+}

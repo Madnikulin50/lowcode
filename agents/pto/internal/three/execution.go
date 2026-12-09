@@ -1211,6 +1211,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 		if recovery != nil {
 			metrics["rowEntityFieldsRecovery"] = recovery
 		}
+		wire, recovery = RecoverRowEntityIds(wire, validationContext)
+		if recovery != nil {
+			metrics["rowEntityIdsRecovery"] = recovery
+		}
 		wire, recovery = RecoverRowCheckCoverage(wire, validationContext)
 		if recovery != nil {
 			metrics["rowCheckCoverageRecovery"] = recovery
