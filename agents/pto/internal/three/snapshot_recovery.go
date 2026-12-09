@@ -1416,3 +1416,86 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	outputs["coverage"] = coverage
 	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing)}
 }
+
+// RecoverFormulaResearch — нормализация веток anyOf схемы: status registry →
+// proposal остаётся, evidence пуст; not_found → proposal null, evidence
+// остаётся. Примеры с пустыми value входов отбрасываются (minLength 1).
+// Записи с посторонним status удаляются (вспомогательные исследования
+// формул; строки ВОР не затрагиваются).
+func RecoverFormulaResearch(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	items, ok := outputs["formulaResearch"].(pyx.L)
+	if !ok || len(items) == 0 {
+		return wire, nil
+	}
+	changed := false
+	kept := pyx.L{}
+	dropped := 0
+	for _, itAny := range items {
+		im, ok := itAny.(pyx.M)
+		if !ok {
+			kept = append(kept, itAny)
+			continue
+		}
+		status := pyx.GetS(im, "status")
+		if status != "registry" && status != "not_found" {
+			dropped++
+			changed = true
+			continue
+		}
+		if status == "registry" {
+			if len(pyx.GetL(im, "evidence")) > 0 {
+				im["evidence"] = pyx.L{}
+				changed = true
+			}
+		} else {
+			if pyx.GetM(im, "proposal") != nil {
+				im["proposal"] = nil
+				changed = true
+			}
+		}
+		if pm := pyx.GetM(im, "proposal"); pm != nil {
+			if examples := pyx.GetL(pm, "examples"); len(examples) > 0 {
+				exKept := pyx.L{}
+				exChanged := false
+				for _, exAny := range examples {
+					ex, ok := exAny.(pyx.M)
+					if !ok {
+						exKept = append(exKept, exAny)
+						continue
+					}
+					inputs := pyx.GetL(ex, "inputs")
+					bad := false
+					for _, inAny := range inputs {
+						inm, ok := inAny.(pyx.M)
+						if !ok {
+							continue
+						}
+						if v, isStr := inm["value"].(string); isStr && v == "" {
+							bad = true
+							break
+						}
+					}
+					if bad {
+						exChanged = true
+						changed = true
+						continue
+					}
+					exKept = append(exKept, exAny)
+				}
+				if exChanged {
+					pm["examples"] = exKept
+				}
+			}
+		}
+		kept = append(kept, im)
+	}
+	if !changed {
+		return wire, nil
+	}
+	outputs["formulaResearch"] = kept
+	return wire, pyx.M{"normalized": int64(len(items) - len(kept) + 0), "dropped": int64(dropped)}
+}
