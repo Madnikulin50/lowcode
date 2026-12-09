@@ -943,7 +943,29 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				parameterAnswers = append(parameterAnswers, am)
 			}
 		}
-		for _, checkAny := range pyx.GetL(out, "entityChecks") {
+		entityChecksAll := pyx.GetL(out, "entityChecks")
+		entityChecksKept := pyx.L{}
+		droppedUnknownChecks := 0
+		for _, checkAny := range entityChecksAll {
+			check := checkAny.(pyx.M)
+			// Recovery-фильтр должен был отбросить; страховка на уровне
+			// валидации: проверка со ссылкой на несуществующую сущность/
+			// поле (модель путает id вопроса с id сущности) удаляется.
+			if ce_, okC := entities[pyx.GetS(check, "entityId")]; !okC {
+				droppedUnknownChecks++
+				continue
+			} else {
+				if _, okF := entityValues(ce_)[pyx.GetS(check, "field")]; !okF {
+					droppedUnknownChecks++
+					continue
+				}
+			}
+			entityChecksKept = append(entityChecksKept, checkAny)
+		}
+		if droppedUnknownChecks > 0 {
+			out["entityChecks"] = entityChecksKept
+		}
+		for _, checkAny := range entityChecksKept {
 			check := checkAny.(pyx.M)
 			entity, value := field(pyx.GetS(check, "entityId"), pyx.GetS(check, "field"), false)
 			refs := pagesOf(pyx.GetL(check, "checkedSourceRefs"))
