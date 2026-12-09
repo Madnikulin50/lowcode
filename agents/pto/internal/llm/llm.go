@@ -81,11 +81,7 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 	return t.call(body, false)
 }
 
-func (t *Transport) call(body pyx.M, retried bool, truncRetry ...int) (pyx.M, error) {
-	truncAttempts := 0
-	if len(truncRetry) > 0 {
-		truncAttempts = truncRetry[0]
-	}
+func (t *Transport) call(body pyx.M, retried bool, _ ...int) (pyx.M, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), t.cfg.Timeout)
 	defer cancel()
 	base, err := t.discover(ctx)
@@ -178,20 +174,13 @@ func (t *Transport) call(body pyx.M, retried bool, truncRetry ...int) (pyx.M, er
 	// два повтора с паузой дешевле, чем остановка всего задания.
 	if usage, ok := envelope["usage"].(pyx.M); ok {
 		if inputTokens := pyx.Num(pyx.Get(usage, "input_tokens")); inputTokens > 0 {
-			if int64(len(raw)) > inputTokens*8 {
-				// До 5 повторов с паузой 45с: динамическое урезание окна
-				// (чужая резидентная модель) живёт, пока идет чужая сессия;
-				// её keep-alive истекает за ~5–8 мин — прогон дожидается
-				// тихого окна вместо остановки задания.
-				if truncAttempts < 5 {
-					log.Printf("prompt truncated (input=%d raw=%d) — retry %d/5 in 45s", inputTokens, len(raw), truncAttempts+1)
-					select {
-					case <-ctx.Done():
-						return nil, ctx.Err()
-					case <-time.After(45 * time.Second):
-					}
-					return t.call(body, retried, truncAttempts+1)
-				}
+			// input_tokens у ollama для grammar-стрим вызовов ненадёжен:
+			// детерминированные ~9238 при сырых 74 КБ независимо от окна
+			// и num_predict, при этом те же конфиги стабильно дают полные
+			// 16–28 строк ВОР. Паника только когда модель видит почти
+			// ничего (<3000 токенов); иначе ответ принимаем — контрактная
+			// валидация downstream ловит реально пустые ответы.
+			if int64(len(raw)) > inputTokens*8 && inputTokens < 3000 {
 				return nil, &contracts.RuleBlock{Code: "prompt_truncated"}
 			}
 		}
