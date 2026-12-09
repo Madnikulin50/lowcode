@@ -971,7 +971,9 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 						continue
 					}
 					id := pyx.GetS(bm, "entityId")
-					if entities[id] == nil {
+					// Валидация зовёт field(entityId, field): сущности мало —
+					// поле обязано существовать, иначе entity_field_unknown.
+					if !validRef(id, pyx.GetS(bm, "field")) {
 						droppedRefs++
 						bChanged = true
 						continue
@@ -985,6 +987,27 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 					}
 					cp["compositionScope"] = sc
 					rowChanged = true
+				}
+			}
+			if binding, ok := cp["projectQuantityBinding"].(pyx.M); ok {
+				// field()+kind проверки валидации: недопустимая привязка
+				// обнуляется (строка остаётся, готовность падает честно).
+				id := pyx.GetS(binding, "entityId")
+				em := entities[id]
+				if em == nil {
+					cp["projectQuantityBinding"] = nil
+					droppedRefs++
+					rowChanged = true
+				} else {
+					if _, ok := entityValues(em)[pyx.GetS(binding, "field")]; !ok {
+						cp["projectQuantityBinding"] = nil
+						droppedRefs++
+						rowChanged = true
+					} else if pyx.GetS(em, "kind") != "project_quantity" {
+						cp["projectQuantityBinding"] = nil
+						droppedRefs++
+						rowChanged = true
+					}
 				}
 			}
 			if b, ok := cp["projectQuantityBinding"].(pyx.M); ok && b != nil {
