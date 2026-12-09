@@ -1578,3 +1578,36 @@ func RecoverRowEntityIds(wire, context pyx.M) (pyx.M, pyx.M) {
 	}
 	return wire, pyx.M{"droppedUnknownEntityIds": int64(dropped)}
 }
+
+// RecoverEntityChecks — entityChecks ревьюера: anyOf требует checkedSourceRefs
+// или checkedAnswers (minItems 1), модель шлёт пустые оба — весь ответ
+// ревьюера валился. Пустые проверки информации не несут: отбрасываются.
+func RecoverEntityChecks(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	items, ok := outputs["entityChecks"].(pyx.L)
+	if !ok || len(items) == 0 {
+		return wire, nil
+	}
+	kept := pyx.L{}
+	dropped := 0
+	for _, itAny := range items {
+		im, ok := itAny.(pyx.M)
+		if !ok {
+			kept = append(kept, itAny)
+			continue
+		}
+		if len(pyx.GetL(im, "checkedSourceRefs")) == 0 && len(pyx.GetL(im, "checkedAnswers")) == 0 {
+			dropped++
+			continue
+		}
+		kept = append(kept, itAny)
+	}
+	if dropped == 0 {
+		return wire, nil
+	}
+	outputs["entityChecks"] = kept
+	return wire, pyx.M{"droppedEmptyChecks": int64(dropped)}
+}
