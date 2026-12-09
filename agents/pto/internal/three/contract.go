@@ -994,8 +994,10 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 					// Проверка с недоказанным происхождением числа блокирует весь
 					// прогон; деградация до needs_review честнее: строка остаётся,
 					// готовность падает, журнал фиксирует отказ.
-					if pyx.GetB(context, "deferUnknownReviewerInputs") && pyx.GetS(check, "verdict") == "pass" {
-						check["verdict"] = "needs_review"
+					if pyx.GetB(context, "deferUnknownReviewerInputs") {
+						if pyx.GetS(check, "verdict") == "pass" {
+							check["verdict"] = "needs_review"
+						}
 						unboundFields[binding] = true
 						continue
 					}
