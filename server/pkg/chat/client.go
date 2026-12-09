@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cloudwego/eino-ext/components/model/ollama"
@@ -97,6 +98,8 @@ var toolModelDenied = []string{
 	"deepseek-v2",
 	"deepseek-r1",
 }
+
+var ollamaURLRoundRobin int64
 
 func ollamaURL() string {
 	return EffectiveOllamaURL()
@@ -200,9 +203,10 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 	if model == "" {
 		model = DefaultModelName()
 	}
+	baseURL, backendModel := ollamaBackend(model)
 	cfg := &ollama.ChatModelConfig{
-		BaseURL:  ollamaURL(),
-		Model:    model,
+		BaseURL:  baseURL,
+		Model:    backendModel,
 		Thinking: thinking,
 		// Долгий keep-alive: 30 минут истекали посреди тяжёлой генерации,
 		// ollama начинал выгрузку раннера в полёте — llama-server уходил
@@ -239,7 +243,27 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 	if err != nil {
 		return nil, fmt.Errorf("failed to create ollama chat model: %w", err)
 	}
-	return &Client{cm: cm, model: model}, nil
+	return &Client{cm: cm, model: backendModel}, nil
+}
+
+// ollamaBackend — пара (baseURL, model) для вызова. Второй бэкенд
+// (OLLAMA_URL_2) чередуется с основным: конкурентные генерации делятся
+// между двумя машинами, на второй используется своя модель
+// (OLLAMA_MODEL_2, по умолчанию как у основного).
+func ollamaBackend(model string) (string, string) {
+	secondary := strings.TrimSpace(os.Getenv("OLLAMA_URL_2"))
+	if secondary == "" {
+		return ollamaURL(), model
+	}
+	n := atomic.AddInt64(&ollamaURLRoundRobin, 1)
+	if n%2 == 0 {
+		return ollamaURL(), model
+	}
+	backendModel := strings.TrimSpace(os.Getenv("OLLAMA_MODEL_2"))
+	if backendModel == "" {
+		backendModel = model
+	}
+	return normalizeOllamaBaseURL(secondary), backendModel
 }
 
 // ollamaHTTPClient bounds hung Ollama calls. Thinking models (qwen3, deepseek-r1)
