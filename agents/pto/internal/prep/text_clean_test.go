@@ -16,6 +16,7 @@ func TestCleanDocumentNoise(t *testing.T) {
 	rows = append(rows, hdr, "Ремонт известковой обмазки: 49,71 м² 7500 ₽")
 	rows = append(rows, hdr, "Флюатирование поверхности: 49,71 м² 500 ₽")
 	rows = append(rows, hdr, "Докомпоновка лепного декора: 1,38 м² 55000 ₽")
+	rows = append(rows, "Гарантия: 5 лет", "Условия оплаты: аванс 70%, 30% по акту")
 	pages := pyx.L{
 		page(strings.Join(rows, "\n")),
 		page(hdr + "\nстр. 2\nИтоговая строка с ценой 100 500 руб\n-\n-\n-"),
@@ -35,6 +36,15 @@ func TestCleanDocumentNoise(t *testing.T) {
 	}
 	if strings.Contains(pages[1].(pyx.M)["nativeText"].(string), "стр. 2") {
 		t.Fatal("page number not removed")
+	}
+	// Коммерческо-юридический мусор удалён (строка с малым весом цифр).
+	if strings.Contains(pages[0].(pyx.M)["nativeText"].(string), "Гарантия") {
+		t.Fatal("non-PTO legal/commercial noise kept")
+	}
+	// Строка с числовой нагрузкой (4 цифры) сохранена — лимит цифр страхует
+	// от вычистки табличных данных.
+	if !strings.Contains(pages[0].(pyx.M)["nativeText"].(string), "Условия оплаты") {
+		t.Fatal("digit-guard line wrongly removed")
 	}
 	// Строки с числами (таблица) не тронуты на любой странице.
 	for i, want := range []string{"49,71 м²", "Итоговая строка", "10,5 м²"} {

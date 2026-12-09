@@ -19,7 +19,19 @@ var (
 		regexp.MustCompile(`^\d+$`),
 		regexp.MustCompile(`^[-–—_=.]{2,}$`),
 	}
-	noiseLineMaxRunes = 80
+	// Коммерческо-юридический мусор, не связанный с задачами ПТО
+	// (ВОР строится из работ/количеств/цен; условия оплаты, гарантии,
+	// реквизиты, подписи строками ВОР быть не могут). Якорные префиксы,
+	// короткие строки с малой числовой нагрузкой — данные таблиц не
+	// затрагиваются.
+	nonPtoLinePatterns = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)^(аванс|оплат|условия\s+оплаты|гаранти|договор|срок\s+выполнения|сроки\s+выполнения)`),
+		regexp.MustCompile(`(?i)^(банк|бик|инн|кпп|огрн|р/с|к/с|реквизит|юридическ|расчетный\s+счет)`),
+		regexp.MustCompile(`(?i)^(подпис|директор|генеральный|исполнитель|заказчик|тел(ефон)?\.?|e-?mail|www\.|http)`),
+	}
+	nonPtoLineMaxRunes  = 100
+	nonPtoLineMaxDigits = 3
+	noiseLineMaxRunes   = 80
 )
 
 // normalizeLine — ключ для сравнения строк (без влияния на исходный текст).
@@ -54,6 +66,32 @@ func isRepeatingCandidate(normalized string) bool {
 		}
 	}
 	return digits < 2
+}
+
+// isNonPtoLine — коммерческо-юридический мусор (условия, реквизиты,
+// подписи): для ВОР бесполезен. Якорные префиксы + малый вес цифр —
+// строки работ («Доставка материалов: 2 шт») не попадают под префиксы,
+// табличные строки с ценами не попадают под лимит цифр.
+func isNonPtoLine(normalized string) bool {
+	n := utf8.RuneCountInString(normalized)
+	if n == 0 || n > nonPtoLineMaxRunes {
+		return false
+	}
+	digits := 0
+	for _, r := range normalized {
+		if r >= '0' && r <= '9' {
+			digits++
+		}
+	}
+	if digits > nonPtoLineMaxDigits {
+		return false
+	}
+	for _, re := range nonPtoLinePatterns {
+		if re.MatchString(normalized) {
+			return true
+		}
+	}
+	return false
 }
 
 // CleanDocumentNoise — пост-обработка metadata extraction: по каждому
@@ -102,6 +140,10 @@ func CleanDocumentNoise(pages pyx.L) pyx.M {
 			for _, ln := range strings.Split(src, "\n") {
 				n := normalizeLine(ln)
 				if isNoiseLine(n) {
+					removedLines++
+					continue
+				}
+				if isNonPtoLine(n) {
 					removedLines++
 					continue
 				}
