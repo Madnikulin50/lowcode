@@ -152,8 +152,13 @@ func Chat() *chatService {
 }
 
 // Preload the default model into memory at startup so the first chat
-// message is not delayed by model loading.
+// message is not delayed by model loading. Опционально: AI_WARMUP_AT_START=false
+// отключает прогрев (модель догрузится по первому вызову) — нужно, когда
+// старт платформы не должен трогать Ollama (разработка, чужая нагрузка).
 func init() {
+	if v := strings.TrimSpace(os.Getenv("AI_WARMUP_AT_START")); v == "false" || v == "0" || v == "off" {
+		return
+	}
 	go func() {
 		if err := chat.WarmUp(chat.DefaultModelName()); err != nil {
 			logger.Default().Warn("failed to preload chat model", zap.Error(err))
