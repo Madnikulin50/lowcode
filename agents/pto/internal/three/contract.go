@@ -991,6 +991,14 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 					}
 				}
 				if len(trusted) > 0 || approvedBindings[binding] || value == nil || !overlap || !subsetGeneral {
+					// Проверка с недоказанным происхождением числа блокирует весь
+					// прогон; деградация до needs_review честнее: строка остаётся,
+					// готовность падает, журнал фиксирует отказ.
+					if pyx.GetB(context, "deferUnknownReviewerInputs") && pyx.GetS(check, "verdict") == "pass" {
+						check["verdict"] = "needs_review"
+						unboundFields[binding] = true
+						continue
+					}
 					panic(ce("answer_evidence_not_bound_to_value", ""))
 				}
 				unboundFields[binding] = true
