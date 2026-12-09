@@ -81,7 +81,11 @@ func (t *Transport) Call(body pyx.M) (pyx.M, error) {
 	return t.call(body, false)
 }
 
-func (t *Transport) call(body pyx.M, retried bool) (pyx.M, error) {
+func (t *Transport) call(body pyx.M, retried bool, truncRetry ...int) (pyx.M, error) {
+	truncAttempts := 0
+	if len(truncRetry) > 0 {
+		truncAttempts = truncRetry[0]
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), t.cfg.Timeout)
 	defer cancel()
 	base, err := t.discover(ctx)
@@ -168,9 +172,22 @@ func (t *Transport) call(body pyx.M, retried bool) (pyx.M, error) {
 	// заметно меньше токенов, чем весит запрос, дальнейшая валидация ответа
 	// бессмысленна — она будет про контекст, которого модель не видела.
 	// Порог 8 байт/токен — с запасом от реальных 4–6 для нашего JSON.
+	// Усечение на локальной ollama — ДИНАМИЧЕСКОЕ: когда рядом резидентна
+	// чужая модель, ollama режет окно ниже номинального и для ПРОВЕРЕННО
+	// влезающего промпта возвращает маленький input_tokens. Это временно —
+	// два повтора с паузой дешевле, чем остановка всего задания.
 	if usage, ok := envelope["usage"].(pyx.M); ok {
 		if inputTokens := pyx.Num(pyx.Get(usage, "input_tokens")); inputTokens > 0 {
 			if int64(len(raw)) > inputTokens*8 {
+				if truncAttempts < 2 {
+					log.Printf("prompt truncated (input=%d raw=%d) — retry %d/2 in 20s", inputTokens, len(raw), truncAttempts+1)
+					select {
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					case <-time.After(20 * time.Second):
+					}
+					return t.call(body, retried, truncAttempts+1)
+				}
 				return nil, &contracts.RuleBlock{Code: "prompt_truncated"}
 			}
 		}
