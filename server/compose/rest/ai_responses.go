@@ -199,16 +199,15 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// Schema-bound call: one shot on the raw model with grammar-constrained
 		// decoding (no agent tools, no retry loop — the caller journals and
 		// validates replies itself).
-		// Потолок вывода по роли: читатель отвечает 1–4к токенов, ревьюер до
-		// ~8к, композитор до ~16–24к. Резерв под вывод отнимается от окна:
-		// reader'у с резервом 8к в окне 49152 под промпт остаётся ~160 КБ
-		// (иначе prompt_truncated на частях 90–113 КБ при резерве 24к).
-		outputCap := int64(24576)
+		// Потолок вывода по роли. Реальная ёмкость машины — 33792: KV под
+		// бóльшие окна не влезает в свободную RAM и ollama динамически резала
+		// окно (вечный prompt_truncated); явное значение убирает неопределённость.
+		// Резерв под вывод отнимается от окна: reader 8k → под промпт ~20k
+		// токенов, reviewer/composer 12k → ~17k (композитор 74.5 КБ ≈ 18k).
+		outputCap := int64(12288)
 		switch {
 		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reader"):
 			outputCap = 8192
-		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer"):
-			outputCap = 16384
 		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
