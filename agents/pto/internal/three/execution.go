@@ -1183,6 +1183,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 		if recovery != nil {
 			metrics["readerOriginalRefsRecovery"] = recovery
 		}
+		wire, recovery = RecoverCoverageToScope(wire, validationContext)
+		if recovery != nil {
+			metrics["coverageScopeRecovery"] = recovery
+		}
 		wire, recovery = RecoverQuestionBindings(wire, validationContext)
 		if recovery != nil {
 			metrics["questionBindingsRecovery"] = recovery

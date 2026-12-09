@@ -2,6 +2,7 @@ package three
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
@@ -1362,4 +1363,51 @@ func RecoverRowCustomFormula(wire pyx.M) (pyx.M, pyx.M) {
 		return wire, nil
 	}
 	return wire, pyx.M{"nulledStringFormulas": int64(normalized)}
+}
+
+// RecoverCoverageToScope — покрытие читателя обязано совпадать со scope
+// части (part_coverage_mismatch иначе); модель перечисляет страницы со
+// сдвигом/с лишними. Детерминированная пересборка: coverage = scopePages,
+// статус сохраняется там, где читатель реально отчитался, прочие —
+// 'unreadable' (учёт сохранён, содержание не выдумано).
+func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	scope := pagesOf(pyx.GetL(context, "scopePages"))
+	if len(scope) == 0 {
+		return wire, nil
+	}
+	reported := map[pyx.RefKey]pyx.M{}
+	for _, c := range pyx.GetL(outputs, "coverage") {
+		cm, _ := c.(pyx.M)
+		if cm == nil {
+			continue
+		}
+		reported[pyx.RefKey{FileID: pyx.GetS(cm, "fileId"), Page: pyx.Num(pyx.Get(cm, "page"))}] = cm
+	}
+	coverage := pyx.L{}
+	missing := 0
+	keys := make([]pyx.RefKey, 0, len(scope))
+	for k := range scope {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].FileID != keys[j].FileID {
+			return keys[i].FileID < keys[j].FileID
+		}
+		return keys[i].Page < keys[j].Page
+	})
+	for _, k := range keys {
+		if cm, ok := reported[k]; ok {
+			coverage = append(coverage, cm)
+			continue
+		}
+		missing++
+		coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
+			"status": "unreadable", "reason": "coverage normalized to part scope (recovery)"})
+	}
+	outputs["coverage"] = coverage
+	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing)}
 }
