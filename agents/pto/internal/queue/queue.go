@@ -221,7 +221,7 @@ func (q *Queue) ClaimContext(ctx context.Context, db *sql.DB, onlyID string) (*J
 		 (state IN ('running','delivering') AND lease_until<now())
 		) AND ($1::text IS NULL OR id=$1) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
 		) UPDATE inzh.jobs j SET state=CASE WHEN j.result_json IS NULL THEN 'running' ELSE 'delivering' END,
-		 attempts=attempts+1,lease_owner=$2,lease_until=now()+interval '5 minutes',updated_at=now()
+		 attempts=attempts+1,lease_owner=$2,lease_until=now()+interval '120 minutes',updated_at=now()
 		 FROM candidate c WHERE j.id=c.id RETURNING j.id,j.kit_id,j.manifest_json,j.manifest_hash,j.state,
 		 j.attempts,j.result_json::text,j.error_code,j.failure_reported,j.created_at,j.updated_at`,
 		nullableID(onlyID), owner).Scan(&j.ID, &j.KitID, &j.ManifestJSON, &j.ManifestHash, &j.State, &j.Attempts,
@@ -259,7 +259,7 @@ func (q *Queue) Claim(db *sql.DB, onlyID string) (*Job, error) {
 		 (state IN ('running','delivering') AND lease_until<now())
 		) AND ($1::text IS NULL OR id=$1) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
 		) UPDATE inzh.jobs j SET state=CASE WHEN j.result_json IS NULL THEN 'running' ELSE 'delivering' END,
-		 attempts=attempts+1,lease_owner=$2,lease_until=now()+interval '5 minutes',updated_at=now()
+		 attempts=attempts+1,lease_owner=$2,lease_until=now()+interval '120 minutes',updated_at=now()
 		 FROM candidate c WHERE j.id=c.id RETURNING j.id,j.kit_id,j.manifest_json,j.manifest_hash,j.state,
 		 j.attempts,j.result_json::text,j.error_code,j.failure_reported,j.created_at,j.updated_at`,
 		nullableID(onlyID), owner).Scan(&j.ID, &j.KitID, &j.ManifestJSON, &j.ManifestHash, &j.State, &j.Attempts,
@@ -295,7 +295,7 @@ func newLeaseOwner() string {
 
 // Renew — продление аренды (порт renew).
 func (q *Queue) Renew(db *sql.DB, job *Job) error {
-	res, err := db.Exec(`UPDATE inzh.jobs SET lease_until=now()+interval '5 minutes',updated_at=now()
+	res, err := db.Exec(`UPDATE inzh.jobs SET lease_until=now()+interval '120 minutes',updated_at=now()
 		WHERE id=$1 AND lease_owner=$2 AND lease_until>now() AND state IN ('running','delivering')`, job.ID, job.LeaseOwner)
 	if err != nil {
 		return err
