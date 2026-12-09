@@ -1582,7 +1582,9 @@ func RecoverRowEntityIds(wire, context pyx.M) (pyx.M, pyx.M) {
 // RecoverEntityChecks — entityChecks ревьюера: anyOf требует checkedSourceRefs
 // или checkedAnswers (minItems 1), модель шлёт пустые оба — весь ответ
 // ревьюера валился. Пустые проверки информации не несут: отбрасываются.
-func RecoverEntityChecks(wire pyx.M) (pyx.M, pyx.M) {
+// Проверка со ссылкой на несуществующую сущность/поле (field() паникует
+// entity_field_unknown) отбрасывается тем же фильтром.
+func RecoverEntityChecks(wire pyx.M, context pyx.M) (pyx.M, pyx.M) {
 	outputs, ok := wire["outputs"].(pyx.M)
 	if !ok {
 		return wire, nil
@@ -1590,6 +1592,20 @@ func RecoverEntityChecks(wire pyx.M) (pyx.M, pyx.M) {
 	items, ok := outputs["entityChecks"].(pyx.L)
 	if !ok || len(items) == 0 {
 		return wire, nil
+	}
+	entities := map[string]pyx.M{}
+	for _, e := range pyx.GetL(context, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			entities[pyx.GetS(em, "id")] = em
+		}
+	}
+	known := func(entityID, fieldName string) bool {
+		em := entities[entityID]
+		if em == nil {
+			return false
+		}
+		_, ok := entityValues(em)[fieldName]
+		return ok
 	}
 	kept := pyx.L{}
 	dropped := 0
@@ -1600,6 +1616,10 @@ func RecoverEntityChecks(wire pyx.M) (pyx.M, pyx.M) {
 			continue
 		}
 		if len(pyx.GetL(im, "checkedSourceRefs")) == 0 && len(pyx.GetL(im, "checkedAnswers")) == 0 {
+			dropped++
+			continue
+		}
+		if len(entities) > 0 && !known(pyx.GetS(im, "entityId"), pyx.GetS(im, "field")) {
 			dropped++
 			continue
 		}
