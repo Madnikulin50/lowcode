@@ -939,19 +939,23 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 	if !fresh && pyx.GetS(record, "request_sha256") != digest {
 		// Платформенная адаптация: восстановленный из JSONB контекст может
 		// отличаться канонической формой чисел (612 vs 612.0) — дайджест
-		// расходится при идентичном содержании. Локальный вызов бесплатен:
-		// сбрасываем несовпавшую запись и выполняем вызов заново вместо
-		// жёсткой остановки (в референсе — защита платных вызовов OpenAI).
-		if resetter, ok := e.Queue.(interface {
-			ResetAgentCall(job pyx.M, phase string) error
-		}); ok {
-			if rerr := resetter.ResetAgentCall(e.Job, key); rerr == nil {
-				record, fresh, _ = e.Queue.ReserveAgentCall(e.Job, key, digest, pyx.GetS(body, "model"), Names[role])
+		// расходится при идентичном содержании. Оплаченный ответ уже прошёл
+		// валидацию — переиспользуем его вместо бесконечного перезапроса
+		// (иначе каждый claim сбрасывал запись и гонял платный вызов заново,
+		// каскадно инвалидируя composer/reviewer весь прогон).
+		completedReuse := pyx.GetS(record, "state") == "completed" && pyx.GetM(record, "raw_output_json") != nil
+		if !completedReuse {
+			if resetter, ok := e.Queue.(interface {
+				ResetAgentCall(job pyx.M, phase string) error
+			}); ok {
+				if rerr := resetter.ResetAgentCall(e.Job, key); rerr == nil {
+					record, fresh, _ = e.Queue.ReserveAgentCall(e.Job, key, digest, pyx.GetS(body, "model"), Names[role])
+				}
 			}
-		}
-		if !fresh && pyx.GetS(record, "request_sha256") != digest {
-			err := rb("three_agent_paid_request_mismatch")
-			panic(err)
+			if !fresh && pyx.GetS(record, "request_sha256") != digest {
+				err := rb("three_agent_paid_request_mismatch")
+				panic(err)
+			}
 		}
 	}
 	metrics := pyx.M{"threeAgentContract": Policy(), "model": pyx.Get(body, "model"), "requestSha256": digest,
