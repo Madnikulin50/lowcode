@@ -199,11 +199,32 @@ func NewClientStructured(model string, format json.RawMessage, maxOutputTokens .
 	return newClient(model, &thinking, format, maxOutputTokens...)
 }
 
+// NewClientStructuredForPrompt — то же, с подсказкой о размере промпта:
+// тяжёлые промпты (>largePromptBytes) маршрутизируются только на основной
+// бэкенд — второй может не вместить окно (динамическое урезание контекста
+// под RAM давало prompt_truncated на composer'е ~140 КБ).
+const largePromptBytes = 100 * 1024
+
+func NewClientStructuredForPrompt(model string, format json.RawMessage, promptBytes int, maxOutputTokens ...int64) (*Client, error) {
+	thinking := ollamaapi.ThinkValue{Value: false}
+	if promptBytes > largePromptBytes {
+		if model == "" {
+			model = DefaultModelName()
+		}
+		return newClientOn(model, &thinking, format, EffectiveOllamaURL(), model, maxOutputTokens...)
+	}
+	return newClient(model, &thinking, format, maxOutputTokens...)
+}
+
 func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage, maxOutputTokens ...int64) (*Client, error) {
 	if model == "" {
 		model = DefaultModelName()
 	}
 	baseURL, backendModel := ollamaBackend(model)
+	return newClientOn(model, thinking, format, baseURL, backendModel, maxOutputTokens...)
+}
+
+func newClientOn(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage, baseURL, backendModel string, maxOutputTokens ...int64) (*Client, error) {
 	cfg := &ollama.ChatModelConfig{
 		BaseURL:  baseURL,
 		Model:    backendModel,
