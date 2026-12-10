@@ -2,6 +2,7 @@
 package three
 
 import (
+	"log"
 	"strings"
 	"sync"
 	"fmt"
@@ -909,11 +910,15 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 			// разбиваются на группы (composer.three.gNN, каждая фиксируется),
 			// выходы сливаются программно. Одна группа = прежний "global".
 			groupOutputs := []pyx.M{}
-			for _, g := range composerGroups(data) {
+			groups := composerGroups(data)
+			log.Printf("composition groups planned: %d (facts=%d)", len(groups), len(pyx.GetL(data, "assignmentFacts")))
+			for _, g := range groups {
 				partID := pyx.GetS(g, "partId")
+				log.Printf("composition group start: %s", partID)
 				runner.RequireSavedCall("composer", partID)
 				wire, receipt := runner.Call("composer", partID, pyx.L{}, pyx.L{}, pyx.GetM(g, "data"))
 				persist("composer", partID, wire, receipt)
+				log.Printf("composition group done: %s rows=%d", partID, len(pyx.GetL(pyx.GetM(wire, "outputs"), "rows")))
 				groupOutputs = append(groupOutputs, pyx.DeepCopyM(pyx.GetM(wire, "outputs")))
 			}
 			mergedOutput, mergeJournal := mergeComposerOutputs(groupOutputs)
