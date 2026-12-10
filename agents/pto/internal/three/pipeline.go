@@ -4,6 +4,7 @@
 package three
 
 import (
+	"log"
 	"strings"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/assumptions"
@@ -237,6 +238,12 @@ func Calculate(manifest pyx.M, output pyx.M, state pyx.M, prepared pyx.M, source
 	var answers pyx.L
 	if a := pyx.Get(state, "parameterAnswers"); a != nil {
 		answers = a.(pyx.L)
+	}
+	// Гидратация quantity сущностей из statement-фактов читателя: числа
+	// извлечены моделью, но values сущностей остаются null — без этого
+	// MEASURED-QUANTITY считает null по всем строкам ВОР.
+	if n := hydrateEntityQuantities(state, output); n > 0 {
+		log.Printf("hydrated %d entity quantities from reader facts", n)
 	}
 	composition := vor.CompositionResolve(output, entities, questions, numericAny, answers)
 	compositionChecks := map[string][]string{}
