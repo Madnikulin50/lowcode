@@ -204,12 +204,15 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// окно (вечный prompt_truncated); явное значение убирает неопределённость.
 		// Резерв под вывод отнимается от окна: reader 8k → под промпт ~20k
 		// токенов, reviewer/composer 12k → ~17k (композитор 74.5 КБ ≈ 18k).
-		// Рич-выводы читателя (28+ фактов) — до ~12k токенов; резерв 8k их
-		// резал → invalid_json. keep = 33792−cap: 12288 → ~84 КБ под промпт
-		// (reader/reviewer), composer 16384 → ~66 КБ (его промпт ужат до
-		// ~45 КБ evidence-бюджетом 32 КБ) с выводом до 16k токенов на ВОР.
+		// Окно 45056 (KV ~7 ГБ на одну модель). Рич-выводы читателя ~12k,
+		// ревьюер — вердикты/замечания (2–4k): резерв 8k оставляет под
+		// промпт ревьюера 36864 (>33851 из замеров, иначе llama 400
+		// exceed_context_size_error). Композитор — до 16k на ВОР.
 		outputCap := int64(12288)
-		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer") {
+		switch {
+		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer"):
+			outputCap = 8192
+		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer"):
 			outputCap = 16384
 		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
