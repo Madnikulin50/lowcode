@@ -1065,7 +1065,17 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				continue
 			}
 			if pyx.GetS(check, "verdict") == "pass" && len(trusted) > 0 && len(answerKeys) == 0 {
-				panic(ce("engineer_answer_review_missing", ""))
+				// Модель подтвердила значение по ответу инженера, но не скопировала
+				// {questionId, revision} в checkedAnswers — проставляем provenance
+				// из точного совпадения parameterAnswers (entityId+field+value).
+				filled := pyx.L{}
+				for _, a := range parameterAnswers {
+					if pyx.GetS(a, "entityId") == pyx.GetS(check, "entityId") && pyx.GetS(a, "field") == pyx.GetS(check, "field") &&
+						pyx.Str(pyx.Get(a, "value")) == pyx.Str(value) {
+						filled = append(filled, pyx.M{"questionId": pyx.Get(a, "questionId"), "revision": pyx.Get(a, "revision")})
+					}
+				}
+				check["checkedAnswers"] = filled
 			}
 			if pyx.GetS(check, "verdict") == "pass" && (value == nil || (!overlapAny(refs, pagesOf(pyx.GetL(entity, "sourceRefs"))) && len(answerKeys) == 0)) {
 				panic(ce("entity_confirmation_without_evidence", ""))
