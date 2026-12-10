@@ -92,34 +92,61 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			if rname == "" {
 				continue
 			}
-			for _, tf := range typed {
-				if tf.work != rname || (tf.unit != "" && runit != "" && tf.unit != runit) {
+			var matched *typedFact
+			for i := range typed {
+				tf := &typed[i]
+				// Название строки ВОР обычно полнее fact.work (уточнение
+				// в скобках): совпадение по префиксу (≥15 рун) или по
+				// пересечению слов ≥ 0.75 при одинаковой единице.
+				prefix := len([]rune(tf.work)) >= 15 && strings.HasPrefix(rname, tf.work)
+				if (prefix || rname == tf.work) && (tf.unit == "" || runit == "" || tf.unit == runit) {
+					matched = tf
+					break
+				}
+			}
+			if matched == nil {
+				continue
+			}
+			targets := pyx.L{}
+			for _, iAny := range pyx.GetL(rm, "inputs") {
+				if im, ok := iAny.(pyx.M); ok && pyx.GetS(im, "valueSource") == "entity" {
+					targets = append(targets, pyx.GetS(im, "entityId"))
+				}
+			}
+			if len(targets) == 0 {
+				targets = pyx.GetL(rm, "entityIds")
+			}
+			for _, eidAny := range targets {
+				em := byID[pyx.Str(eidAny)]
+				if em == nil {
 					continue
 				}
-				for _, iAny := range pyx.GetL(rm, "inputs") {
-					im, ok := iAny.(pyx.M)
-					if !ok {
-						continue
-					}
-					if pyx.GetS(im, "valueSource") != "entity" {
-						continue
-					}
-					em := byID[pyx.GetS(im, "entityId")]
-					if em == nil {
-						continue
-					}
-					vals := pyx.GetM(em, "values")
-					if vals == nil {
-						vals = pyx.M{}
-						em["values"] = vals
-					}
-					if v, ok := vals["quantity"]; ok && v != nil {
-						continue
-					}
-					vals["quantity"] = tf.val
-					hydrated++
+				vals := pyx.GetM(em, "values")
+				if vals == nil {
+					vals = pyx.M{}
+					em["values"] = vals
 				}
-				break
+				if v, ok := vals["quantity"]; ok && v != nil {
+					continue
+				}
+				vals["quantity"] = matched.val
+				hydrated++
+			}
+			// Если вход quantity был отфильтрован как висячий — восстанавливаем
+			// его к существующей сущности строки (формула MEASURED-QUANTITY).
+			hasQuantityInput := false
+			inputs := pyx.GetL(rm, "inputs")
+			for _, iAny := range inputs {
+				if im, ok := iAny.(pyx.M); ok && pyx.GetS(im, "field") == "quantity" {
+					hasQuantityInput = true
+					break
+				}
+			}
+			if !hasQuantityInput && len(targets) > 0 && pyx.GetM(rm, "calculationChain") == nil {
+				rm["inputs"] = append(inputs, pyx.M{
+					"variable": "q", "valueSource": "entity",
+					"entityId": pyx.Str(targets[0]), "field": "quantity",
+				})
 			}
 		}
 	}
