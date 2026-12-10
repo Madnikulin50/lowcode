@@ -888,6 +888,13 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 					}
 				}
 				if !overlap {
+					// Проверка без связи со страницами строки не
+					// доказательство — деградируем до needs_review
+					// вместо потери всего прогона.
+					if pyx.GetB(context, "deferUnknownReviewerInputs") {
+						check["verdict"] = "needs_review"
+						continue
+					}
 					panic(ce("review_source_unrelated_to_row", ""))
 				}
 				unknownInput := false
