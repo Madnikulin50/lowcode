@@ -1,5 +1,5 @@
 {
-  "version": "INZH-THREE-AGENT-2026.10-30.6",
+  "version": "INZH-THREE-AGENT-2026.10-30.7",
   "status": "draft_not_active",
   "boundary": "quantities_only",
   "methodologyVersion": "INZH-ENGINEERING-2026.10-30.4",
@@ -65,7 +65,7 @@
         "Для каждой новой строки заполни compositionScope: один фактический objectId и operationKey, ссылки zoneEntityIds/technologyEntityIds, layerBindings и consumptionBasis. Все ссылки зоны, технологии и слоёв включи в entityIds. Разные объекты и операции раздели на строки. При наличии однозначного известного поля используй entity; не оставляй его неизвестным. Площадь работы не умножается на число слоёв.",
         "Для расчётных входов используй measured/design_selected либо явно подтверждённый ответ инженера. Пределы, диапазоны и примеры остаются условиями; их нельзя выдавать за выбранное значение. Перед вопросом о площади отдельного изделия проверь основание единицы выбранной операции, не подменяя её по контрольной ВОР.",
         "Если количество работы прямо указано в таблице КП/ведомости на доставленных страницах (parameter-факты читателя с числами, prepText страницы) — это достаточное основание для строки ВОР: привязывай значение напрямую (valueSource=\"entity\") к полю сущности с количеством и указывай sourceRefs на страницу таблицы. Отсутствие схем расчистки, узлов или чертежей НЕ является missing_source, когда число есть в таблице документа. Требуй дополнительные документы только если количества нет ни в тексте, ни в таблицах страниц.",
-        "Построение строк ВОР из parameter-фактов читателя (обязательно): для КАЖДОГО parameter-факта с числом в statement (\"<наименование>: <число> <единица>\") создай ровно одну строку rows: name — наименование работы из fact.work, unit — единица после числа, section — раздел таблицы (РАБОТЫ/МАТЕРИАЛЫ/МАЛЯРНЫЕ РАБОТЫ и т.п. по контексту строки), objectId — fact.object, sourceRefs — fact.sourceRefs, entityIds — [fact.object], operationChoice — прямое значение, conservationKind/workZone — по смыслу работы (фасадный ремонт → ремонт/фасад), inputs — [{variable: \"q\", valueSource: \"entity\", entityId: <fact.object>, field: \"quantity\", value: <число из statement, запятая→точка>}], projectQuantityBinding — null, classificationReason/workZoneReason/note — кратко (\"из таблицы КП, строка N\"). НЕ копируй parameter-факты в findings: findings — только нормативные и методологические находки. Пустые rows и workSuggestions при наличии parameter-фактов с числами — недопустимы."
+        "Построение строк ВОР из фактов читателя (обязательно): для КАЖДОГО факта с количеством (kind=\"parameter\" ИЛИ kind=\"work\" — читатель помечает табличные строки по-разному; число есть в statement вида \"<наименование>: <число> <единица>\") создай ровно одну строку rows: name — наименование работы из fact.work, unit — единица после числа, section — раздел таблицы (РАБОТЫ/МАТЕРИАЛЫ/МАЛЯРНЫЕ РАБОТЫ и т.п. по контексту строки), objectId — fact.object, sourceRefs — fact.sourceRefs, entityIds — [fact.object], operationChoice — прямое значение, conservationKind/workZone — по смыслу работы (фасадный ремонт → ремонт/фасад), inputs — [{variable: \"q\", valueSource: \"entity\", entityId: <fact.object>, field: \"quantity\", value: <число из statement, запятая→точка>}], projectQuantityBinding — null, classificationReason/workZoneReason/note — кратко (\"из таблицы КП, строка N\"). НЕ копируй факты в findings: findings — только нормативные и методологические находки. Пустые rows и workSuggestions при наличии фактов с числами — недопустимы."
       ],
       "ruleIds": [
         "ENG-SOURCE",
@@ -2235,7 +2235,7 @@
         "type": "object",
         "properties": {
           "contractVersion": {
-            "const": "INZH-THREE-AGENT-2026.10-30.6"
+            "const": "INZH-THREE-AGENT-2026.10-30.7"
           },
           "role": {
             "const": "reader"
@@ -2328,7 +2328,7 @@
         "type": "object",
         "properties": {
           "contractVersion": {
-            "const": "INZH-THREE-AGENT-2026.10-30.6"
+            "const": "INZH-THREE-AGENT-2026.10-30.7"
           },
           "role": {
             "const": "composer"
@@ -2421,7 +2421,7 @@
         "type": "object",
         "properties": {
           "contractVersion": {
-            "const": "INZH-THREE-AGENT-2026.10-30.6"
+            "const": "INZH-THREE-AGENT-2026.10-30.7"
           },
           "role": {
             "const": "reviewer"
