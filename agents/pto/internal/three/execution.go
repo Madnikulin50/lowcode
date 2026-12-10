@@ -698,14 +698,13 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 		if len(aids) > 0 && available < len(aids)*2000 {
 			panic(processing.NewLimit("executor_context_size_limit", nil, nil, phase))
 		}
-		// 24 КБ/page резали плотные таблицы (строка 22 из ~60 КП) — композитор
-		// останавливался с missing_source. Потолок 48 КБ/страницу держит итог
-		// контекста в ~33к токенов (≈4.2 Б/токен по usage прошлых вызовов),
-		// оставляя окно на вывод внутри 40960. Одностраничные доказательства —
-		// до 80 КБ.
-		limit := 48000
+		// Потолок 32 КБ/страницу: композитор работает по тексту (боксы
+		// выкинуты CompactPageEvidence), а вывод ВОР по 30+ строкам требует
+		// до ~16к токенов — в окне 33792 с резервом 16к под промпт остаётся
+		// ~17к токенов (≈66 КБ): base ~36 КБ + evidence 32 КБ влезают целиком.
+		limit := 32000
 		if len(aids) == 1 {
-			limit = 80000
+			limit = 40000
 		}
 		if len(aids) > 0 {
 			if per := available / len(aids); per < limit {

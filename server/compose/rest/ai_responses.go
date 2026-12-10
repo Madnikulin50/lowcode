@@ -205,9 +205,13 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// Резерв под вывод отнимается от окна: reader 8k → под промпт ~20k
 		// токенов, reviewer/composer 12k → ~17k (композитор 74.5 КБ ≈ 18k).
 		// Рич-выводы читателя (28+ фактов) — до ~12k токенов; резерв 8k их
-		// резал → invalid_json. Единый кэп 12288: keep = 33792−12288 = 21504
-		// (≈84 КБ) — все промпты текущих комплектов проходят.
+		// резал → invalid_json. keep = 33792−cap: 12288 → ~84 КБ под промпт
+		// (reader/reviewer), composer 16384 → ~66 КБ (его промпт ужат до
+		// ~45 КБ evidence-бюджетом 32 КБ) с выводом до 16k токенов на ВОР.
 		outputCap := int64(12288)
+		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer") {
+			outputCap = 16384
+		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
 		}
