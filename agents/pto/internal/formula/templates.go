@@ -188,6 +188,17 @@ func OperationReference(b pyx.M, row pyx.M) (pyx.M, error) {
 			methodOK = true
 		}
 	}
+	if !methodOK && strings.HasPrefix(pyx.GetS(choice, "method"), "direct") {
+		// Модель выдумывает алиасы direct_count/direct_fact для прямого
+		// подтверждённого количества — нормализуем к шаблону бандла.
+		for _, t := range pyx.GetL(op, "templateIds") {
+			if pyx.Str(t) == "MEASURED-QUANTITY" {
+				choice["method"] = "MEASURED-QUANTITY"
+				methodOK = true
+				break
+			}
+		}
+	}
 	if !methodOK {
 		return nil, rb("operation_template_mismatch")
 	}
