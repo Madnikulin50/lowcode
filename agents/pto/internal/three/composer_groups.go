@@ -22,10 +22,35 @@ const composerDataBudget = 36 * 1024
 // composerGroupMinEntities — минимальный бюджет сущностей на группу.
 const composerGroupMinEntities = 8 * 1024
 
-// composerGroups — разбиение data composer'а на группы по сущностям.
+// composerGroupMaxFacts — дробление по числу фактов читателя: вывод ВОР
+// растёт со строками (~0.5k токенов на строку × 34 обязательных поля), и
+// при 30+ фактах одна группа не умещается в вывод (~16k) даже с ужатым
+// evidence. Чанки по 14 фактов → ~7–10k токенов на группу.
+const composerGroupMaxFacts = 16
+const composerGroupFactChunk = 14
+
+// composerGroups — разбиение data composer'а на группы. Приоритет: по
+// числу фактов (выходное окно), затем по байтам сущностей (входное окно).
 // Возвращает список (partID, data): один элемент ("global") — прежнее
 // поведение байт-в-байт.
 func composerGroups(data pyx.M) []pyx.M {
+	if facts := pyx.GetL(data, "assignmentFacts"); len(facts) > composerGroupMaxFacts {
+		out := make([]pyx.M, 0, (len(facts)+composerGroupFactChunk-1)/composerGroupFactChunk)
+		for i := 0; i < len(facts); i += composerGroupFactChunk {
+			end := i + composerGroupFactChunk
+			if end > len(facts) {
+				end = len(facts)
+			}
+			gd := pyx.DeepCopyM(data)
+			gd["assignmentFacts"] = facts[i:end]
+			n := int64(len(out) + 1)
+			gd["compositionGroup"] = pyx.M{"index": n,
+				"count": int64((len(facts) + composerGroupFactChunk - 1) / composerGroupFactChunk),
+				"note":  "Композиция по группам фактов читателя (выходное окно модели); строки других групп сольёт программа."}
+			out = append(out, pyx.M{"partId": fmt.Sprintf("g%03d", n), "data": gd})
+		}
+		return out
+	}
 	entities := pyx.GetL(data, "entities")
 	if len(entities) == 0 || canonicalLen(data) <= composerDataBudget {
 		return []pyx.M{{"partId": "global", "data": data}}
