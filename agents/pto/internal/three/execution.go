@@ -2,6 +2,7 @@
 package three
 
 import (
+	"log"
 	"sync"
 	"crypto/sha256"
 	"encoding/hex"
@@ -1004,6 +1005,7 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 		finishActivity := processing.Activity(e.Job, e.Manifest, phase, Names[role], phase)
 		var response pyx.M
 		var err error
+		retriedEmpty := false
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
@@ -1013,6 +1015,29 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 				finishActivity(nil)
 			}()
 			response, err = e.Transport(body)
+			// Дегенеративный режим модели: мгновенный пустой ответ (EOF на
+			// парсе через ~30с). Один ретрай прямо в вызове.
+			if err == nil && !retriedEmpty {
+				retriedEmpty = true
+				empty := len(pyx.GetL(response, "output")) > 0
+				for _, itAny := range pyx.GetL(response, "output") {
+					it, _ := itAny.(pyx.M)
+					if it == nil {
+						continue
+					}
+					for _, partAny := range pyx.GetL(it, "content") {
+						part, _ := partAny.(pyx.M)
+						if part != nil && pyx.GetS(part, "text") != "" {
+							empty = false
+							break
+						}
+					}
+				}
+				if empty {
+					log.Printf("empty model response — retry once")
+					response, err = e.Transport(body)
+				}
+			}
 		}()
 		if err != nil {
 			code := "openai_response_unknown"

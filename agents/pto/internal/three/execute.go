@@ -628,6 +628,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 	}
 
 	repair := NewRepair(q, job, manifest, opts.Continuation)
+	groupOutputs := []pyx.M{}
 
 	func() {
 		defer func() {
@@ -657,6 +658,15 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 					issue = e.Code
 				default:
 					panic(r)
+				}
+				// Частичная композиция: recover на более поздней группе не
+				// должен выбрасывать строки уже завершённых групп (merge
+				// строился только после цикла — 15+ строк терялись при
+				// пустом ответе последней группы).
+				if len(groupOutputs) > 0 {
+					if merged, _ := mergeComposerOutputs(groupOutputs); merged != nil {
+						output = merged
+					}
 				}
 				RetainRows(result, output, issue)
 				if len(pyx.GetL(result, "rows")) > 0 {
@@ -909,7 +919,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 			// Иерархическая композиция: сущности, не влезающие в окно модели,
 			// разбиваются на группы (composer.three.gNN, каждая фиксируется),
 			// выходы сливаются программно. Одна группа = прежний "global".
-			groupOutputs := []pyx.M{}
+			groupOutputs = []pyx.M{}
 			groups := composerGroups(data)
 			log.Printf("composition groups planned: %d (facts=%d)", len(groups), len(pyx.GetL(data, "assignmentFacts")))
 			for _, g := range groups {
