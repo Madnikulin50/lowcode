@@ -178,6 +178,10 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 			row["operationKey"] = fact.name
 			changed = true
 		}
+		if len(pyx.GetL(row, "ruleRefs")) == 0 {
+			row["ruleRefs"] = pyx.L{"ENG-SOURCE", "ENG-MEASUREMENT"}
+			changed = true
+		}
 		if pyx.GetS(pyx.GetM(row, "catalogueMatch"), "reason") == "" {
 			cm := pyx.GetM(row, "catalogueMatch")
 			if cm == nil {
