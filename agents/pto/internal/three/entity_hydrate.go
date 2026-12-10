@@ -116,6 +116,37 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			if len(targets) == 0 {
 				targets = pyx.GetL(rm, "entityIds")
 			}
+			// Читатель мог не создать сущностей вовсе (0 entities при живых
+			// фактах): композитор выдумывает id, recovery их вычищает, и
+			// привязывать quantity некуда. Синтетическая project_quantity-
+			// сущность из факта с реальными sourceRefs — стабильный id.
+			if len(targets) == 0 {
+				factRef := pyx.L{}
+				for _, fAny := range facts {
+					if fm, ok := fAny.(pyx.M); ok {
+						factRef = pyx.GetL(fm, "sourceRefs")
+						break
+					}
+				}
+				synthID := "hydrated:" + pyx.GetS(rm, "id")
+				em := byID[synthID]
+				if em == nil {
+					em = pyx.M{"id": synthID, "kind": "project_quantity",
+						"name": pyx.GetS(rm, "name"), "values": pyx.M{}, "sourceRefs": factRef}
+					byID[synthID] = em
+					state["entities"] = append(pyx.GetL(state, "entities"), em)
+				}
+				vals := pyx.GetM(em, "values")
+				if vals == nil {
+					vals = pyx.M{}
+					em["values"] = vals
+				}
+				vals["quantity"] = matched.val
+				rm["entityIds"] = append(pyx.GetL(rm, "entityIds"), synthID)
+				rm["inputs"] = pyx.L{pyx.M{"variable": "q", "valueSource": "entity", "entityId": synthID, "field": "quantity"}}
+				hydrated++
+				continue
+			}
 			for _, eidAny := range targets {
 				em := byID[pyx.Str(eidAny)]
 				if em == nil {
