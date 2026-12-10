@@ -1571,7 +1571,22 @@ func ValidateInputs(manifest pyx.M, prepared pyx.M) {
 			panic(rb("three_agent_answer_metadata_invalid"))
 		}
 		seen[pyx.GetS(answer, "id")] = true
-		if rev, ok := answer["revision"].(jsonNumber); !ok || pyx.Num(rev) < 1 {
+		// normalize() превращает json.Number в int64/float64 — проверка
+		// через .(jsonNumber) отвергала валидный revision всегда.
+		switch rev := answer["revision"].(type) {
+		case json.Number:
+			if f, err := rev.Float64(); err != nil || f < 1 {
+				panic(rb("three_agent_answer_metadata_invalid"))
+			}
+		case int64:
+			if rev < 1 {
+				panic(rb("three_agent_answer_metadata_invalid"))
+			}
+		case float64:
+			if rev < 1 {
+				panic(rb("three_agent_answer_metadata_invalid"))
+			}
+		default:
 			panic(rb("three_agent_answer_metadata_invalid"))
 		}
 		impact, ok := answer["impact"].(pyx.M)
