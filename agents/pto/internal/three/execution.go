@@ -2,13 +2,13 @@
 package three
 
 import (
-	"log"
-	"sync"
 	"crypto/sha256"
 	"encoding/hex"
+	"log"
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
@@ -1133,7 +1133,6 @@ func deliveryTexts(content pyx.L) []string {
 	return out
 }
 
-
 // acceptReplayGuard — платформенная защита от «отравленного» реплея: если
 // сохранённый ответ больше не проходит разбор/валидацию (ответ был обрезан,
 // правила валидации эволюционировали), запись сбрасывается и вызов
@@ -1152,7 +1151,9 @@ func (e *RoleExecutor) acceptReplayGuard(role, partID, key string, data, validat
 		if _, stopped := r.(*processing.ProcessingStopped); stopped {
 			panic(r)
 		}
-		resetter, ok := e.Queue.(interface{ ResetAgentCall(job pyx.M, phase string) error })
+		resetter, ok := e.Queue.(interface {
+			ResetAgentCall(job pyx.M, phase string) error
+		})
 		if !ok {
 			panic(r)
 		}
@@ -1175,182 +1176,182 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	}
 	var recovery pyx.M
 
+	if recovery != nil {
+		metrics["readerSourceIdRecovery"] = recovery
+	}
+	wire, recovery = RecoverReaderOperationIntents(role, wire, validationContext)
+	if recovery != nil {
+		metrics["readerOperationIntents"] = recovery
+	}
+	if role == "composer" {
+		wire, recovery = NormalizeChainInputs(wire, manifest, toMList(pyx.GetL(data, "entities")))
 		if recovery != nil {
-			metrics["readerSourceIdRecovery"] = recovery
+			metrics["composerChainInputRecovery"] = recovery
 		}
-		wire, recovery = RecoverReaderOperationIntents(role, wire, validationContext)
-		if recovery != nil {
-			metrics["readerOperationIntents"] = recovery
+		if normalized := NormalizeMeasuredFormulas(wire, manifest); len(normalized) > 0 {
+			metrics["measuredFormulaAliases"] = normalized
 		}
-		if role == "composer" {
-			wire, recovery = NormalizeChainInputs(wire, manifest, toMList(pyx.GetL(data, "entities")))
-			if recovery != nil {
-				metrics["composerChainInputRecovery"] = recovery
+	}
+	wire, recovery = PublishingReply(role, wire, validationContext)
+	if recovery != nil {
+		metrics["conciseSpecificationPublishing"] = recovery
+	}
+	wire, recovery = RecoverSnapshotEcho(wire, validationContext, metrics)
+	if recovery != nil {
+		metrics["snapshotEchoRecovery"] = recovery
+	}
+	wire, recovery = RecoverPartIdEcho(wire, validationContext)
+	if recovery != nil {
+		metrics["partIdEchoRecovery"] = recovery
+	}
+	wire, recovery = RecoverUnknownRowRefs(wire)
+	if recovery != nil {
+		metrics["unknownRowRefsRecovery"] = recovery
+	}
+	wire, recovery = RecoverReaderOriginalRefs(wire, validationContext)
+	if recovery != nil {
+		metrics["readerOriginalRefsRecovery"] = recovery
+	}
+	wire, recovery = RecoverCoverageToScope(wire, validationContext)
+	if recovery != nil {
+		metrics["coverageScopeRecovery"] = recovery
+	}
+	wire, recovery = RecoverQuestionBindings(wire, validationContext)
+	if recovery != nil {
+		metrics["questionBindingsRecovery"] = recovery
+	}
+	wire, recovery = RecoverEmptyRequiredStrings(wire)
+	if recovery != nil {
+		metrics["emptyStringsRecovery"] = recovery
+	}
+	wire, recovery = RecoverCoverageScope(wire, validationContext)
+	if recovery != nil {
+		metrics["coverageScopeRecovery"] = recovery
+	}
+	wire, recovery = RecoverQuestionRequiredStrings(wire)
+	if recovery != nil {
+		metrics["questionStringsRecovery"] = recovery
+	}
+	wire, recovery = RecoverFindingCheckCoverage(wire, validationContext)
+	if recovery != nil {
+		metrics["findingCheckCoverageRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowEntityFields(wire, validationContext)
+	if recovery != nil {
+		metrics["rowEntityFieldsRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowEntityIds(wire, validationContext)
+	if recovery != nil {
+		metrics["rowEntityIdsRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowCheckCoverage(wire, validationContext)
+	if recovery != nil {
+		metrics["rowCheckCoverageRecovery"] = recovery
+	}
+	wire, recovery = RecoverDuplicateEntityFields(wire)
+	if recovery != nil {
+		metrics["duplicateEntityFieldsRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowInputs(wire)
+	if recovery != nil {
+		metrics["rowInputsRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowReferences(wire)
+	if recovery != nil {
+		metrics["rowReferencesRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowRuleRefs(wire, validationContext)
+	if recovery != nil {
+		metrics["rowRuleRefsRecovery"] = recovery
+	}
+	wire, recovery = RecoverRowCustomFormula(wire)
+	if recovery != nil {
+		metrics["rowCustomFormulaRecovery"] = recovery
+	}
+	wire, recovery = RecoverFormulaResearch(wire)
+	if recovery != nil {
+		metrics["formulaResearchRecovery"] = recovery
+	}
+	wire, recovery = RecoverEntityChecks(wire, validationContext)
+	if recovery != nil {
+		metrics["entityChecksRecovery"] = recovery
+	}
+	wire, recovery = RecoverDuplicateRuleChecks(wire)
+	if recovery != nil {
+		metrics["duplicateRuleChecksRecovery"] = recovery
+	}
+	wire, recovery = RecoverRuleCheckCoverage(wire, validationContext)
+	if recovery != nil {
+		metrics["ruleCheckCoverageRecovery"] = recovery
+	}
+	if role == "reviewer" {
+		validationContext = pyx.DeepCopyM(validationContext)
+		validationContext["deferUnknownReviewerInputs"] = true
+		validationContext["retainUnverifiedNormativeRemarks"] = true
+		general := pyx.L{}
+		for _, a := range pyx.GetL(data, "clarifications") {
+			am, _ := a.(pyx.M)
+			if am == nil {
+				continue
 			}
-			if normalized := NormalizeMeasuredFormulas(wire, manifest); len(normalized) > 0 {
-				metrics["measuredFormulaAliases"] = normalized
-			}
-		}
-		wire, recovery = PublishingReply(role, wire, validationContext)
-		if recovery != nil {
-			metrics["conciseSpecificationPublishing"] = recovery
-		}
-		wire, recovery = RecoverSnapshotEcho(wire, validationContext, metrics)
-		if recovery != nil {
-			metrics["snapshotEchoRecovery"] = recovery
-		}
-		wire, recovery = RecoverPartIdEcho(wire, validationContext)
-		if recovery != nil {
-			metrics["partIdEchoRecovery"] = recovery
-		}
-		wire, recovery = RecoverUnknownRowRefs(wire)
-		if recovery != nil {
-			metrics["unknownRowRefsRecovery"] = recovery
-		}
-		wire, recovery = RecoverReaderOriginalRefs(wire, validationContext)
-		if recovery != nil {
-			metrics["readerOriginalRefsRecovery"] = recovery
-		}
-		wire, recovery = RecoverCoverageToScope(wire, validationContext)
-		if recovery != nil {
-			metrics["coverageScopeRecovery"] = recovery
-		}
-		wire, recovery = RecoverQuestionBindings(wire, validationContext)
-		if recovery != nil {
-			metrics["questionBindingsRecovery"] = recovery
-		}
-		wire, recovery = RecoverEmptyRequiredStrings(wire)
-		if recovery != nil {
-			metrics["emptyStringsRecovery"] = recovery
-		}
-		wire, recovery = RecoverCoverageScope(wire, validationContext)
-		if recovery != nil {
-			metrics["coverageScopeRecovery"] = recovery
-		}
-		wire, recovery = RecoverQuestionRequiredStrings(wire)
-		if recovery != nil {
-			metrics["questionStringsRecovery"] = recovery
-		}
-		wire, recovery = RecoverFindingCheckCoverage(wire, validationContext)
-		if recovery != nil {
-			metrics["findingCheckCoverageRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowEntityFields(wire, validationContext)
-		if recovery != nil {
-			metrics["rowEntityFieldsRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowEntityIds(wire, validationContext)
-		if recovery != nil {
-			metrics["rowEntityIdsRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowCheckCoverage(wire, validationContext)
-		if recovery != nil {
-			metrics["rowCheckCoverageRecovery"] = recovery
-		}
-		wire, recovery = RecoverDuplicateEntityFields(wire)
-		if recovery != nil {
-			metrics["duplicateEntityFieldsRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowInputs(wire)
-		if recovery != nil {
-			metrics["rowInputsRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowReferences(wire)
-		if recovery != nil {
-			metrics["rowReferencesRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowRuleRefs(wire, validationContext)
-		if recovery != nil {
-			metrics["rowRuleRefsRecovery"] = recovery
-		}
-		wire, recovery = RecoverRowCustomFormula(wire)
-		if recovery != nil {
-			metrics["rowCustomFormulaRecovery"] = recovery
-		}
-		wire, recovery = RecoverFormulaResearch(wire)
-		if recovery != nil {
-			metrics["formulaResearchRecovery"] = recovery
-		}
-		wire, recovery = RecoverEntityChecks(wire, validationContext)
-		if recovery != nil {
-			metrics["entityChecksRecovery"] = recovery
-		}
-		wire, recovery = RecoverDuplicateRuleChecks(wire)
-		if recovery != nil {
-			metrics["duplicateRuleChecksRecovery"] = recovery
-		}
-		wire, recovery = RecoverRuleCheckCoverage(wire, validationContext)
-		if recovery != nil {
-			metrics["ruleCheckCoverageRecovery"] = recovery
-		}
-		if role == "reviewer" {
-			validationContext = pyx.DeepCopyM(validationContext)
-			validationContext["deferUnknownReviewerInputs"] = true
-			validationContext["retainUnverifiedNormativeRemarks"] = true
-			general := pyx.L{}
-			for _, a := range pyx.GetL(data, "clarifications") {
-				am, _ := a.(pyx.M)
-				if am == nil {
-					continue
-				}
-				impact := pyx.GetM(am, "impact")
-				if pyx.GetS(impact, "kind") == "engineering" && len(pyx.GetL(impact, "parameterBindings")) == 0 &&
-					pyx.Get(am, "parameterChange") == nil {
-					general = append(general, pyx.L{pyx.Get(am, "id"), pyx.Get(am, "revision")})
-				}
-			}
-			validationContext["generalClarificationKeys"] = general
-		}
-		validated := ValidateResponse(role, wire, validationContext)
-		if role == "reviewer" {
-			var deferred []any
-			before := pyx.GetL(pyx.GetM(wire, "outputs"), "rowChecks")
-			after := pyx.GetL(pyx.GetM(validated, "outputs"), "rowChecks")
-			for i := range before {
-				bm := before[i].(pyx.M)
-				am := after[i].(pyx.M)
-				if pyx.GetS(bm, "verdict") == "pass" && pyx.GetS(am, "verdict") == "needs_review" {
-					deferred = append(deferred, pyx.Get(bm, "rowId"))
-				}
-			}
-			if len(deferred) > 0 {
-				metrics["reviewerUnknownInputRecovery"] = pyx.M{
-					"version": "three_agent_saved_reviewer_unknown_input_v1", "rowIds": deferred,
-					"originalWireSha256": Digest(wire), "acceptedWireSha256": Digest(validated)}
+			impact := pyx.GetM(am, "impact")
+			if pyx.GetS(impact, "kind") == "engineering" && len(pyx.GetL(impact, "parameterBindings")) == 0 &&
+				pyx.Get(am, "parameterChange") == nil {
+				general = append(general, pyx.L{pyx.Get(am, "id"), pyx.Get(am, "revision")})
 			}
 		}
-		wire = validated
-		if role == "reader" {
-			if sources := ReaderConflictSources(wire, validationContext); len(sources) > 0 {
-				metrics["readerContextSources"] = sources
+		validationContext["generalClarificationKeys"] = general
+	}
+	validated := ValidateResponse(role, wire, validationContext)
+	if role == "reviewer" {
+		var deferred []any
+		before := pyx.GetL(pyx.GetM(wire, "outputs"), "rowChecks")
+		after := pyx.GetL(pyx.GetM(validated, "outputs"), "rowChecks")
+		for i := range before {
+			bm := before[i].(pyx.M)
+			am := after[i].(pyx.M)
+			if pyx.GetS(bm, "verdict") == "pass" && pyx.GetS(am, "verdict") == "needs_review" {
+				deferred = append(deferred, pyx.Get(bm, "rowId"))
 			}
 		}
-		if role == "reader" {
-			expected := map[string]any{}
-			for _, d := range pyx.GetL(data, "documents") {
-				expected[pyx.GetS(d.(pyx.M), "id")] = pyx.Get(d.(pyx.M), "fileId")
-			}
-			actual := map[string]any{}
+		if len(deferred) > 0 {
+			metrics["reviewerUnknownInputRecovery"] = pyx.M{
+				"version": "three_agent_saved_reviewer_unknown_input_v1", "rowIds": deferred,
+				"originalWireSha256": Digest(wire), "acceptedWireSha256": Digest(validated)}
+		}
+	}
+	wire = validated
+	if role == "reader" {
+		if sources := ReaderConflictSources(wire, validationContext); len(sources) > 0 {
+			metrics["readerContextSources"] = sources
+		}
+	}
+	if role == "reader" {
+		expected := map[string]any{}
+		for _, d := range pyx.GetL(data, "documents") {
+			expected[pyx.GetS(d.(pyx.M), "id")] = pyx.Get(d.(pyx.M), "fileId")
+		}
+		actual := map[string]any{}
+		for _, d := range pyx.GetL(pyx.GetM(wire, "outputs"), "documents") {
+			actual[pyx.GetS(d.(pyx.M), "id")] = pyx.Get(d.(pyx.M), "fileId")
+		}
+		mismatch := canonjson.MustCanonical(expected) != canonjson.MustCanonical(actual)
+		if !mismatch {
 			for _, d := range pyx.GetL(pyx.GetM(wire, "outputs"), "documents") {
-				actual[pyx.GetS(d.(pyx.M), "id")] = pyx.Get(d.(pyx.M), "fileId")
-			}
-			mismatch := canonjson.MustCanonical(expected) != canonjson.MustCanonical(actual)
-			if !mismatch {
-				for _, d := range pyx.GetL(pyx.GetM(wire, "outputs"), "documents") {
-					dm := d.(pyx.M)
-					for _, r := range pyx.GetL(dm, "sourceRefs") {
-						if pyx.GetS(r.(pyx.M), "fileId") != pyx.GetS(dm, "fileId") {
-							mismatch = true
-						}
+				dm := d.(pyx.M)
+				for _, r := range pyx.GetL(dm, "sourceRefs") {
+					if pyx.GetS(r.(pyx.M), "fileId") != pyx.GetS(dm, "fileId") {
+						mismatch = true
 					}
 				}
 			}
-			if mismatch {
-				err := rb("three_agent_response_invalid")
-				panic(contractErrorWithCode(err, "reader_document_identity_mismatch", ""))
-			}
 		}
-	
+		if mismatch {
+			err := rb("three_agent_response_invalid")
+			panic(contractErrorWithCode(err, "reader_document_identity_mismatch", ""))
+		}
+	}
+
 	return wire
 }
 

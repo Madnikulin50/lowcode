@@ -1,8 +1,9 @@
 // Гидратация количеств сущностей из statement-фактов читателя: читатель
 // надёжно извлекает работы и числа («Устройство и перенос тур — 10,00 смена»),
 // но values сущностей оставляет null, а композитор выдумывает id сущностей.
-// Надёжная связь — название работы строки ВОР ↔ fact.work + единица из
-// statement ↔ row.unit. Существующие непустые значения не перезаписываются.
+// Надёжная связь — название работы строки ВОР ↔ fact.work / fact.object /
+// подпись statement + единица из statement ↔ row.unit. Существующие непустые
+// значения не перезаписываются.
 package three
 
 import (
@@ -13,7 +14,10 @@ import (
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
-var factQtyRe = regexp.MustCompile(`(?:—|–|-|:)\s*(\d+(?:[.,]\d+)?)\s*([^\s(]+)`)
+var (
+	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
+	sectionPrefixRe = regexp.MustCompile(`^[A-Za-zА-Яа-яЁё\s]{3,}:\s*`)
+)
 
 func normalizeFactName(s string) string {
 	s = strings.ToLower(s)
@@ -24,8 +28,10 @@ func normalizeFactName(s string) string {
 func normalizeUnit(u string) string {
 	u = strings.ToLower(strings.TrimSpace(strings.TrimRight(u, ".")))
 	switch u {
-	case "m2", "кв.м", "кв м":
+	case "m2", "м2", "м²", "кв.м", "кв м":
 		return "м²"
+	case "m3", "м3", "м³", "куб.м", "куб м":
+		return "м³"
 	case "компл", "комплект":
 		return "компл"
 	case "шт", "штука":
@@ -38,11 +44,68 @@ func normalizeUnit(u string) string {
 	return u
 }
 
+func isMoneyUnit(u string) bool {
+	switch normalizeUnit(u) {
+	case "₽", "руб", "р", "rub", "rur":
+		return true
+	}
+	return false
+}
+
+// parseFactQuantity — извлекает количество и единицу из конца statement.
+// Поиск с конца не цепляет дефисы/тире внутри названия («СВАО-3М», «1–2 атм»).
+func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bool) {
+	matches := factQtyRe.FindAllStringSubmatchIndex(stmt, -1)
+	for i := len(matches) - 1; i >= 0; i-- {
+		loc := matches[i]
+		if loc[0] <= 0 {
+			continue
+		}
+		rawUnit := stmt[loc[4]:loc[5]]
+		if isMoneyUnit(rawUnit) {
+			continue
+		}
+		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
+		f, err := strconv.ParseFloat(rawNum, 64)
+		if err != nil || f < 0 {
+			continue
+		}
+		return f, rawUnit, loc[0], true
+	}
+	return 0, "", 0, false
+}
+
+func decimalString(v float64) string {
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+func bindPendingAnswer(state pyx.M, em pyx.M, field string) {
+	for _, paAny := range pyx.GetL(state, "_pendingEngineeringAnswers") {
+		pa, ok := paAny.(pyx.M)
+		if !ok || pyx.GetS(pa, "entityId") != pyx.GetS(em, "id") || pyx.GetS(pa, "field") != field {
+			continue
+		}
+		cs := pyx.GetM(em, "clarificationSources")
+		if cs == nil {
+			cs = pyx.M{}
+			em["clarificationSources"] = cs
+		}
+		cs[field] = pa["source"]
+		vals := pyx.GetM(em, "values")
+		if vals == nil {
+			vals = pyx.M{}
+			em["values"] = vals
+		}
+		if f, ok := pa["value"].(float64); ok {
+			vals[field] = decimalString(f)
+		} else {
+			vals[field] = pa["value"]
+		}
+	}
+}
+
 func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 	entities := pyx.GetL(state, "entities")
-	if len(entities) == 0 {
-		return 0
-	}
 	byID := map[string]pyx.M{}
 	for _, eAny := range entities {
 		if em, ok := eAny.(pyx.M); ok {
@@ -57,9 +120,10 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 		return 0
 	}
 	type typedFact struct {
-		work string
-		unit string
-		val  float64
+		names []string
+		unit  string
+		val   float64
+		refs  pyx.L
 	}
 	typed := []typedFact{}
 	for _, fAny := range facts {
@@ -67,15 +131,31 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 		if !ok {
 			continue
 		}
-		m := factQtyRe.FindStringSubmatch(pyx.GetS(fm, "statement"))
-		if m == nil {
+		stmt := pyx.GetS(fm, "statement")
+		f, unit, sepIdx, ok := parseFactQuantity(stmt)
+		if !ok {
 			continue
 		}
-		f, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", "."), 64)
-		if err != nil || f < 0 {
+		nameSet := map[string]bool{}
+		names := []string{}
+		addName := func(raw string) {
+			n := normalizeFactName(raw)
+			if n != "" && !nameSet[n] {
+				nameSet[n] = true
+				names = append(names, n)
+			}
+		}
+		addName(pyx.GetS(fm, "work"))
+		addName(pyx.GetS(fm, "object"))
+		prefix := strings.TrimSpace(stmt[:sepIdx])
+		if stripped := sectionPrefixRe.ReplaceAllString(prefix, ""); stripped != prefix {
+			addName(stripped)
+		}
+		addName(prefix)
+		if len(names) == 0 {
 			continue
 		}
-		typed = append(typed, typedFact{work: normalizeFactName(pyx.GetS(fm, "work")), unit: normalizeUnit(m[2]), val: f})
+		typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: pyx.GetL(fm, "sourceRefs")})
 	}
 	if len(typed) == 0 {
 		return 0
@@ -89,18 +169,23 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			}
 			rname := normalizeFactName(pyx.GetS(rm, "name"))
 			runit := normalizeUnit(pyx.GetS(rm, "unit"))
-			if rname == "" {
+			if rname == "" || isMoneyUnit(runit) {
 				continue
 			}
 			var matched *typedFact
 			for i := range typed {
 				tf := &typed[i]
-				// Название строки ВОР обычно полнее fact.work (уточнение
-				// в скобках): совпадение по префиксу (≥15 рун) или по
-				// пересечению слов ≥ 0.75 при одинаковой единице.
-				prefix := len([]rune(tf.work)) >= 15 && strings.HasPrefix(rname, tf.work)
-				if (prefix || rname == tf.work) && (tf.unit == "" || runit == "" || tf.unit == runit) {
-					matched = tf
+				if tf.unit != "" && runit != "" && tf.unit != runit {
+					continue
+				}
+				for _, fn := range tf.names {
+					prefix := len([]rune(fn)) >= 15 && strings.HasPrefix(rname, fn)
+					if prefix || rname == fn {
+						matched = tf
+						break
+					}
+				}
+				if matched != nil {
 					break
 				}
 			}
@@ -110,54 +195,44 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			targets := pyx.L{}
 			for _, iAny := range pyx.GetL(rm, "inputs") {
 				if im, ok := iAny.(pyx.M); ok && pyx.GetS(im, "valueSource") == "entity" {
-					targets = append(targets, pyx.GetS(im, "entityId"))
-				}
-			}
-			if len(targets) == 0 {
-				targets = pyx.GetL(rm, "entityIds")
-			}
-			// Читатель мог не создать сущностей вовсе (0 entities при живых
-			// фактах): композитор выдумывает id, recovery их вычищает, и
-			// привязывать quantity некуда. Синтетическая project_quantity-
-			// сущность из факта с реальными sourceRefs — стабильный id.
-			if len(targets) == 0 {
-				factRef := pyx.L{}
-				for _, fAny := range facts {
-					if fm, ok := fAny.(pyx.M); ok {
-						factRef = pyx.GetL(fm, "sourceRefs")
-						break
+					if id := pyx.GetS(im, "entityId"); byID[id] != nil {
+						targets = append(targets, id)
 					}
 				}
+			}
+			if len(targets) == 0 {
+				for _, idAny := range pyx.GetL(rm, "entityIds") {
+					if id := pyx.Str(idAny); byID[id] != nil {
+						targets = append(targets, id)
+					}
+				}
+			}
+			// Если ни один target не существует в state.entities (читатель не
+			// создал сущностей или композитор/восстановление указал hydrated:*),
+			// создаём синтетическую work_scope-сущность из факта с реальными
+			// sourceRefs и перепривязываем строку к ней.
+			if len(targets) == 0 {
 				synthID := "hydrated:" + pyx.GetS(rm, "id")
 				em := byID[synthID]
 				if em == nil {
-					em = pyx.M{"id": synthID, "kind": "project_quantity",
-						"name": pyx.GetS(rm, "name"), "values": pyx.M{}, "sourceRefs": factRef}
+					em = pyx.M{"id": synthID, "kind": "work_scope", "unit": pyx.GetS(rm, "unit"),
+						"name": pyx.GetS(rm, "name"), "values": pyx.M{}, "sourceRefs": matched.refs}
 					byID[synthID] = em
 					state["entities"] = append(pyx.GetL(state, "entities"), em)
+				} else if pyx.GetS(em, "unit") == "" {
+					em["unit"] = pyx.GetS(rm, "unit")
 				}
 				vals := pyx.GetM(em, "values")
 				if vals == nil {
 					vals = pyx.M{}
 					em["values"] = vals
 				}
-				vals["quantity"] = matched.val
-				// Подтверждение инженера (manifest.clarifications): КП само по
-				// себе — предварительный источник; ответ инженера подтверждает.
-				for _, paAny := range pyx.GetL(state, "_pendingEngineeringAnswers") {
-					if pa, ok := paAny.(pyx.M); ok && pyx.GetS(pa, "entityId") == synthID && pyx.GetS(pa, "field") == "quantity" {
-						em["clarificationSources"] = pyx.M{"quantity": pa["source"]}
-						if len(pyx.GetL(state, "parameterAnswers")) == 0 {
-							state["parameterAnswers"] = pyx.L{}
-						}
-						state["parameterAnswers"] = append(pyx.GetL(state, "parameterAnswers"), pyx.M{
-							"entityId": synthID, "field": "quantity", "value": matched.val,
-							"questionId": pa["questionId"], "revision": pa["revision"],
-						})
-					}
+				vals["quantity"] = decimalString(matched.val)
+				bindPendingAnswer(state, em, "quantity")
+				if !containsStrL(pyx.ToStrList(pyx.Get(rm, "entityIds")), synthID) {
+					rm["entityIds"] = append(pyx.GetL(rm, "entityIds"), synthID)
 				}
-				rm["entityIds"] = append(pyx.GetL(rm, "entityIds"), synthID)
-				rm["inputs"] = pyx.L{pyx.M{"variable": "q", "valueSource": "entity", "entityId": synthID, "field": "quantity"}}
+				rm["inputs"] = pyx.L{pyx.M{"variable": "quantity", "valueSource": "entity", "entityId": synthID, "field": "quantity"}}
 				hydrated++
 				continue
 			}
@@ -171,11 +246,13 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 					vals = pyx.M{}
 					em["values"] = vals
 				}
-				if v, ok := vals["quantity"]; ok && v != nil {
-					continue
+				if v, ok := vals["quantity"]; !ok || v == nil {
+					vals["quantity"] = decimalString(matched.val)
+					hydrated++
+				} else if f, isFloat := v.(float64); isFloat {
+					vals["quantity"] = decimalString(f)
 				}
-				vals["quantity"] = matched.val
-				hydrated++
+				bindPendingAnswer(state, em, "quantity")
 			}
 			// Если вход quantity был отфильтрован как висячий — восстанавливаем
 			// его к существующей сущности строки (формула MEASURED-QUANTITY).
@@ -189,7 +266,7 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			}
 			if !hasQuantityInput && len(targets) > 0 && pyx.GetM(rm, "calculationChain") == nil {
 				rm["inputs"] = append(inputs, pyx.M{
-					"variable": "q", "valueSource": "entity",
+					"variable": "quantity", "valueSource": "entity",
 					"entityId": pyx.Str(targets[0]), "field": "quantity",
 				})
 			}

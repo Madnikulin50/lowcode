@@ -581,9 +581,9 @@ func BuildDimensionInventory(pages []pyx.M, entities []pyx.M, questions []pyx.M,
 		}
 	}
 	type objectGroup struct {
-		entityIDs []string
+		entityIDs  []string
 		sourceRefs pyx.L
-		rowIDs    []string
+		rowIDs     []string
 	}
 	groups := map[string]*objectGroup{}
 	groupOrder := []string{}
@@ -871,7 +871,7 @@ func BuildDimensionInventory(pages []pyx.M, entities []pyx.M, questions []pyx.M,
 		"pageCount": int64(len(pageChecks)), "pageChecks": pageChecks,
 		"readPageCount": int64(readPages), "drawingPageCount": int64(drawingPages),
 		"annotationCount": int64(len(items)), "counts": counts, "annotations": retained,
-		"omittedAnnotations": int64(maxInt(0, len(items)-dimensionMaxItems)),
+		"omittedAnnotations":    int64(maxInt(0, len(items)-dimensionMaxItems)),
 		"fullAnnotationsSha256": Digest(items), "objectLinks": links,
 		"questionReconciliation": decisions, "resolvedQuestionCount": int64(len(resolved)),
 		"remainingQuestionCount": len(unresolved), "newlyResolvedQuestionCount": int64(0),

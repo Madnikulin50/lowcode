@@ -145,6 +145,10 @@ var (
 // Unit — порт formula_templates.unit: нормализация единиц с транслитерацией м→m.
 func Unit(value any) string {
 	s := strings.ToLower(pyx.Str(value))
+	switch strings.TrimRight(strings.TrimSpace(s), ".") {
+	case "смена", "смен", "мес", "месяц":
+		return "set"
+	}
 	s = strings.ReplaceAll(s, "ё", "е")
 	s = strings.ReplaceAll(s, "²", "2")
 	s = strings.ReplaceAll(s, "³", "3")
@@ -519,7 +523,7 @@ func CheckRow(manifest pyx.M, row pyx.M, entities map[string]pyx.M) (bool, error
 		if pyx.GetS(p, "unit") != "$quantity" {
 			expected = pyx.GetS(p, "unit")
 		}
-		if ParameterUnit(entity, pyx.GetS(binding, "field")) != expected {
+		if Unit(ParameterUnit(entity, pyx.GetS(binding, "field"))) != expected {
 			return false, rb("template_input_unit_mismatch")
 		}
 		value, err := contracts.Number(inputs[pid])

@@ -2,6 +2,8 @@
 package vor
 
 import (
+	"strings"
+
 	"github.com/shopspring/decimal"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
@@ -52,8 +54,8 @@ func RowSourceReview(manifest pyx.M, row pyx.M, entities map[string]pyx.M, pages
 		return nil
 	}
 	return pyx.M{"version": "INZH-ROW-SOURCES-2026.10-29.1", "status": "needs_review",
-		"reason":      "Связь части ссылок с выбранными элементами проекта не подтверждена. Требуется техническая проверка сохранённых чтений; объём не определён.",
-		"entityIds":   pyx.DeepCopy(ids), "boundSourceRefs": pyx.DeepCopy(bound), "unboundSourceRefs": pyx.DeepCopy(unbound)}
+		"reason":    "Связь части ссылок с выбранными элементами проекта не подтверждена. Требуется техническая проверка сохранённых чтений; объём не определён.",
+		"entityIds": pyx.DeepCopy(ids), "boundSourceRefs": pyx.DeepCopy(bound), "unboundSourceRefs": pyx.DeepCopy(unbound)}
 }
 
 // DuplicateAssignments — порт vor_calculation.duplicate_assignments.
@@ -432,9 +434,10 @@ func CalculateVor(manifest pyx.M, rows pyx.L, verifiedEntities pyx.L, pageIndex 
 						panic(rb("source_dependency_unavailable:" + pyx.Str(resourceID)))
 					}
 				}
-				techNote := pyx.Get(row, "technologyNote")
+				techNote := strings.TrimSpace(pyx.Str(pyx.Get(row, "technologyNote")))
 				techBasis := pyx.GetL(row, "technologyBasis")
-				if techNote != nil && (len(techBasis) == 0 || techPagesOutside(techBasis, pages)) {
+				if techNote != "" && techNote != "Не указано" && techNote != "-" && techNote != "—" &&
+					(len(techBasis) == 0 || techPagesOutside(techBasis, pages)) {
 					panic(rb("technology_source_missing"))
 				}
 			}

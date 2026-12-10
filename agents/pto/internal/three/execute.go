@@ -2,12 +2,12 @@
 package three
 
 import (
-	"log"
-	"strings"
-	"sync"
 	"fmt"
+	"log"
 	"os"
 	"runtime/debug"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/assumptions"
@@ -440,10 +440,15 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		for k, v := range state {
 			data[k] = v
 		}
-		// Токен-боксы чтения нужны программным проверкам (SourceChecks),
-		// а не модели: в промпте composer'а они съедают десятки КБ окна
-		// (reviewer-пакеты уже вырезают их в reviewer_context).
-		delete(data, "readingEvidence")
+		// Токен-боксы и внутреннее состояние моста ответов нужны программным
+		// проверкам, а не модели: в промпте они съедают десятки КБ окна.
+		for _, k := range []string{"readingEvidence", "_pendingEngineeringAnswers", "unappliedAnswers", "dimensionAudit"} {
+			delete(data, k)
+		}
+		if role == "composer" {
+			delete(data, "numericSourceReview")
+			delete(data, "sourceNameReview")
+		}
 		return data
 	}
 
@@ -955,7 +960,10 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		if resumed != nil {
 			resumed.RetireAnsweredParameters(state)
 		}
-		result = Calculate(manifest, output, state, prepared, sourceContext)
+		if added, repaired := ensureQuantityFactRows(state, output); added > 0 || repaired > 0 {
+			log.Printf("quantity fact rows: restored=%d repaired=%d", added, repaired)
+		}
+		result = Calculate(manifest, output, state, prepared, sourceContext, sourceChecks)
 		AnswerIssues(result, state)
 		checkSourceNumbers()
 		checkpoint()
@@ -980,7 +988,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 			} else {
 				output = resumed.Merge(resolved)
 			}
-			result = Calculate(manifest, output, state, prepared, sourceContext)
+			result = Calculate(manifest, output, state, prepared, sourceContext, sourceChecks)
 			AnswerIssues(result, state)
 			for _, issueAny := range referenceIssues {
 				issue := issueAny.(pyx.M)
@@ -1113,7 +1121,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 					}
 					reviews = repair.RetainedReviews(reviews, rowsForRetained, output, affected)
 					output = merged
-					result = Calculate(manifest, output, state, prepared, sourceContext)
+					result = Calculate(manifest, output, state, prepared, sourceContext, sourceChecks)
 					AnswerIssues(result, state)
 					repair.Value["status"] = "reviewing"
 					checkpoint()
@@ -1390,7 +1398,28 @@ func reviewPackets(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, runner *R
 		if len(assigned) == 0 && len(scope) == 0 {
 			continue
 		}
-		pending := PendingPackets(assigned, scope, prefix+part.ID, q.AgentCalls(job), Phases["reviewer"], savedRows, savedPages)
+		// Пакет >5 строк + 24 правила переполняет выходное окно локальной
+		// модели: она возвращает 1–2 проверки, а остальные деградируют в
+		// needs_review. Дробим заранее; покрытие страниц — в первом чанке.
+		const reviewerPacketMaxRows = 5
+		var pending []ReviewerPacket
+		if prefix == "" && len(assigned) > reviewerPacketMaxRows {
+			for i := 0; i < len(assigned); i += reviewerPacketMaxRows {
+				end := i + reviewerPacketMaxRows
+				if end > len(assigned) {
+					end = len(assigned)
+				}
+				chunkID := fmt.Sprintf("%s.s%d", part.ID, i/reviewerPacketMaxRows)
+				var chunkScope pyx.L
+				if i == 0 {
+					chunkScope = scope
+				}
+				pending = append(pending, PendingPackets(assigned[i:end], chunkScope, chunkID,
+					q.AgentCalls(job), Phases["reviewer"], savedRows, savedPages)...)
+			}
+		} else {
+			pending = PendingPackets(assigned, scope, prefix+part.ID, q.AgentCalls(job), Phases["reviewer"], savedRows, savedPages)
+		}
 		for len(pending) > 0 {
 			packet := pending[0]
 			pending = pending[1:]
@@ -1795,6 +1824,9 @@ func providerStateFor(q Queue, job pyx.M, runner *RoleExecutor, role, partID str
 	data := pyx.M{}
 	for k, v := range state {
 		data[k] = v
+	}
+	for _, k := range []string{"readingEvidence", "_pendingEngineeringAnswers", "unappliedAnswers", "dimensionAudit"} {
+		delete(data, k)
 	}
 	return data
 }

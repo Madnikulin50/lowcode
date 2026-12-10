@@ -2,6 +2,7 @@ package three
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
@@ -26,8 +27,8 @@ const composerGroupMinEntities = 8 * 1024
 // растёт со строками (~0.5k токенов на строку × 34 обязательных поля), и
 // при 30+ фактах одна группа не умещается в вывод (~16k) даже с ужатым
 // evidence. Чанки по 14 фактов → ~7–10k токенов на группу.
-const composerGroupMaxFacts = 16
-const composerGroupFactChunk = 14
+const composerGroupMaxFacts = 8
+const composerGroupFactChunk = 6
 
 // composerGroups — разбиение data composer'а на группы. Приоритет: по
 // числу фактов (выходное окно), затем по байтам сущностей (входное окно).
@@ -35,18 +36,24 @@ const composerGroupFactChunk = 14
 // поведение байт-в-байт.
 func composerGroups(data pyx.M) []pyx.M {
 	if facts := pyx.GetL(data, "assignmentFacts"); len(facts) > composerGroupMaxFacts {
-		out := make([]pyx.M, 0, (len(facts)+composerGroupFactChunk-1)/composerGroupFactChunk)
+		chunks := []pyx.L{}
 		for i := 0; i < len(facts); i += composerGroupFactChunk {
 			end := i + composerGroupFactChunk
 			if end > len(facts) {
 				end = len(facts)
 			}
+			chunks = append(chunks, facts[i:end])
+		}
+		chunkEntities := partitionEntitiesForFactChunks(pyx.GetL(data, "entities"), chunks)
+		out := make([]pyx.M, 0, len(chunks))
+		for ci, chunk := range chunks {
 			gd := pyx.DeepCopyM(data)
-			gd["assignmentFacts"] = facts[i:end]
-			n := int64(len(out) + 1)
+			gd["assignmentFacts"] = chunk
+			gd["entities"] = chunkEntities[ci]
+			n := int64(ci + 1)
 			gd["compositionGroup"] = pyx.M{"index": n,
-				"count": int64((len(facts) + composerGroupFactChunk - 1) / composerGroupFactChunk),
-				"note":  "Композиция по группам фактов читателя (выходное окно модели); строки других групп сольёт программа."}
+				"count": int64(len(chunks)),
+				"note":  "Композиция по группам фактов читателя (выходное окно модели); создавай строки только по фактам текущей группы, строки других групп сольёт программа."}
 			out = append(out, pyx.M{"partId": fmt.Sprintf("g%03d", n), "data": gd})
 		}
 		return out
@@ -95,10 +102,128 @@ func canonicalLen(v any) int {
 	return len(canonjson.MustCanonical(v))
 }
 
+// partitionEntitiesForFactChunks — закрепляет сущность за чанком фактов,
+// которому она соответствует, чтобы группы не строили строки по чужим фактам.
+// Несопоставленные сущности (геометрия с чертежей и т.п.) остаются в первом
+// чанке; если не совпала ни одна — сохраняется прежний общий список.
+func partitionEntitiesForFactChunks(entities pyx.L, chunks []pyx.L) []pyx.L {
+	out := make([]pyx.L, len(chunks))
+	for ci := range out {
+		out[ci] = pyx.L{}
+	}
+	if len(chunks) <= 1 || len(entities) == 0 {
+		for ci := range out {
+			out[ci] = entities
+		}
+		return out
+	}
+	matchedAny := false
+	for _, eAny := range entities {
+		em, ok := eAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		ename := normalizeFactName(pyx.GetS(em, "name"))
+		eid := pyx.GetS(em, "id")
+		hits := []int{}
+		for ci, facts := range chunks {
+			if entityMatchesFacts(em, ename, eid, facts) {
+				hits = append(hits, ci)
+			}
+		}
+		if len(hits) == 0 {
+			continue
+		}
+		matchedAny = true
+		for _, ci := range hits {
+			out[ci] = append(out[ci], em)
+		}
+	}
+	if !matchedAny {
+		for ci := range out {
+			out[ci] = entities
+		}
+		return out
+	}
+	for _, eAny := range entities {
+		em, ok := eAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		ename := normalizeFactName(pyx.GetS(em, "name"))
+		eid := pyx.GetS(em, "id")
+		found := false
+		for _, facts := range chunks {
+			if entityMatchesFacts(em, ename, eid, facts) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			switch pyx.GetS(em, "kind") {
+			case "technology", "material", "project_quantity", "control_estimate", "quotation":
+				continue
+			}
+			out[0] = append(out[0], em)
+		}
+	}
+	return out
+}
+
+func entityMatchesFacts(em pyx.M, ename, eid string, facts pyx.L) bool {
+	for _, fAny := range facts {
+		fm, ok := fAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		if obj := pyx.GetS(fm, "object"); obj == eid {
+			return true
+		}
+		candidates := []string{pyx.GetS(fm, "work"), pyx.GetS(fm, "object")}
+		stmt := pyx.GetS(fm, "statement")
+		if _, _, sepIdx, ok := parseFactQuantity(stmt); ok {
+			prefix := strings.TrimSpace(stmt[:sepIdx])
+			candidates = append(candidates, sectionPrefixRe.ReplaceAllString(prefix, ""), prefix)
+		}
+		for _, c := range candidates {
+			fn := normalizeFactName(c)
+			if fn == "" {
+				continue
+			}
+			if fn == ename || (len([]rune(fn)) >= 12 && strings.HasPrefix(ename, fn)) ||
+				(len([]rune(ename)) >= 12 && strings.HasPrefix(fn, ename)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// normalizeMergedRow — устраняет типовые ошибки эха модели в строках групп:
+// денежные суммы не являются физическими работами, а compositionScope обязан
+// совпадать с единственными objectId/operationKey строки.
+func normalizeMergedRow(row pyx.M) bool {
+	if isMoneyUnit(pyx.GetS(row, "unit")) {
+		return false
+	}
+	if oid := pyx.GetS(row, "objectId"); oid != "" {
+		scope := pyx.GetM(row, "compositionScope")
+		if scope == nil {
+			scope = pyx.M{}
+			row["compositionScope"] = scope
+		}
+		scope["objectIds"] = pyx.L{oid}
+		if op := pyx.GetS(row, "operationKey"); op != "" {
+			scope["operationKeys"] = pyx.L{op}
+		}
+	}
+	return true
+}
+
 // mergeComposerOutputs — слияние выходов групп composer'а. Идентификаторы
 // строк/материалов/находок префиксуются группой (модель нумерует с r1 в
-// каждой группе); точные дубликаты (операция+зона+единица+наименование+
-// объект) схлопываются — первое вхождение побеждает, остальные в журнал.
+// каждой группе); дубликаты схлопываются — первое вхождение побеждает,
+// остальные в журнал.
 func mergeComposerOutputs(groups []pyx.M) (pyx.M, pyx.M) {
 	if len(groups) == 1 {
 		return groups[0], nil
@@ -128,13 +253,23 @@ func mergeComposerOutputs(groups []pyx.M) (pyx.M, pyx.M) {
 					cp["rowId"] = prefix + rowID
 				}
 				if key == "rows" || key == "materials" {
+					if key == "rows" && !normalizeMergedRow(cp) {
+						deduped = append(deduped, pyx.GetS(cp, "id")+" (денежная сумма)")
+						continue
+					}
 					sig := pyx.GetS(cp, "operationKey") + "|" + pyx.GetS(cp, "workZone") + "|" +
 						pyx.GetS(cp, "unit") + "|" + pyx.GetS(cp, "name") + "|" + pyx.GetS(cp, "objectId")
+					looseSig := key + "|" + normalizeFactName(pyx.GetS(cp, "name")) + "|" + normalizeUnit(pyx.GetS(cp, "unit"))
 					if first, dup := seenRow[sig]; dup {
 						deduped = append(deduped, pyx.GetS(cp, "id")+"≈"+first)
 						continue
 					}
+					if first, dup := seenRow[looseSig]; dup && normalizeFactName(pyx.GetS(cp, "name")) != "" {
+						deduped = append(deduped, pyx.GetS(cp, "id")+"≈"+first)
+						continue
+					}
 					seenRow[sig] = pyx.GetS(cp, "id")
+					seenRow[looseSig] = pyx.GetS(cp, "id")
 				}
 				out = append(out, cp)
 			}

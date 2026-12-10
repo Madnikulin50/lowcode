@@ -95,6 +95,14 @@ func Instructions(role string) string {
 	for _, s := range pyx.GetL(profile, "instructions") {
 		parts = append(parts, pyx.Str(s))
 	}
+	switch role {
+	case "reader":
+		parts = append(parts, "Поле revision документа: если на странице нет явного номера редакции/изменения, всегда указывай \"Не указана\". Никогда не копируй в revision версии политик и контрактов (строки вида INZH-...).")
+	case "composer":
+		parts = append(parts, "Уточнение состава: в rows включай только физические объёмы работ. Денежные суммы и расходы в рублях (₽, руб) и заголовки/подытоги разделов не являются строками rows. Материалы из раздела МАТЕРИАЛЫ передавай в materials. В compositionScope поля objectIds и operationKeys всегда равны [objectId] и [operationKey] этой же строки. При наличии compositionGroup создавай строки только по фактам assignmentFacts текущей группы; не переноси работы из других разделов и групп. Пиши предельно кратко: reason, note, workZoneReason, classificationReason — до 8 слов. В outputs.findings передавай ТОЛЬКО внешние нормативные или методические источники; факты из таблиц и страниц проекта в findings не копируй (findings=[]). Для прямого количества из таблицы используй operationChoice={id:\"OTHER-WORK\",method:\"MEASURED-QUANTITY\",reason:\"Количество из таблицы\",quantityParameterId:\"q\"}; при status=\"not_found\" в catalogueMatch пиши непустой reason.")
+	case "reviewer":
+		parts = append(parts, "Строгий формат проверки: rowChecks содержит каждую строку из rows ровно один раз с её точным id (никогда не id сущности и не row-N). В rowChecks.questionIds указывай только id открытых вопросов из unknowns; если их нет — пустой массив. entityChecks заполняй для каждой пары entityId/field из inputs строк, включая синтетические hydrated-сущности. Если значение подтверждено переданным оригиналом или записью parameterAnswers, ставь verdict=\"pass\" и переноси в checkedAnswers ТОЛЬКО ОДИН объект {questionId, revision} той записи parameterAnswers, которая относится именно к этому entityId (никогда не копируй в checkedAnswers все ответы подряд); не оставляй needs_review для подтверждённого значения. ruleChecks содержит все переданные правила: при отсутствии конкретного нарушения ставь status=\"pass\" и rowIds равный ТОЛЬКО списку id назначенных строк из rows (не выдумывай другие id и не перечисляй сущности); needs_review допустим только при реальном неустранённом нарушении. Все поля reason пиши предельно кратко — до 10 слов.")
+	}
 	return strings.Join(parts, "\n\n")
 }
 

@@ -1515,9 +1515,12 @@ func ClarificationsEnabled(manifest pyx.M) bool {
 
 // AnswerSource — порт clarifications.source.
 func AnswerSource(question pyx.M) pyx.M {
-	impact := pyx.GetM(question, "impact")
-	return pyx.M{"questionId": pyx.Get(question, "id"), "revision": pyx.Get(question, "revision"),
-		"answer": pyx.Get(question, "answer"), "impact": impact}
+	out := pyx.M{"questionId": pyx.Get(question, "id"), "author": pyx.Get(question, "author"),
+		"revision": pyx.Get(question, "revision"), "answeredAt": pyx.Get(question, "answeredAt")}
+	if pyx.Has(question, "sourceJobId") {
+		out["sourceJobId"] = pyx.Get(question, "sourceJobId")
+	}
+	return out
 }
 
 // ParameterOverlay — порт parameter_recalculation.overlay (без изменений —
@@ -1648,18 +1651,18 @@ func ValidateInputs(manifest pyx.M, prepared pyx.M) {
 
 // ApplyAnswers — порт three_agent_inputs.apply_answers.
 func ApplyAnswers(manifest pyx.M, state pyx.M) {
-	// Мост ответов инженера для синтетических/поздних гидратированных
-	// сущностей: ParameterOverlay — заглушка, поэтому инженерные ответы из
-	// manifest.clarifications сохраняем отложенными привязками; гидратация
-	// прикрепляет их provenance и parameterAnswers к сущностям с количеством.
+	// Инженерные ответы с числовым значением и точными parameterBindings
+	// применяются к существующим сущностям сразу, а для сущностей, которые
+	// появятся при гидратации после композиции, сохраняются отложенными.
 	pending := pyx.L{}
+	fields := []string{}
 	for _, qAny := range pyx.GetL(manifest, "clarifications") {
 		qm, ok := qAny.(pyx.M)
 		if !ok || pyx.GetS(pyx.GetM(qm, "impact"), "kind") != "engineering" {
 			continue
 		}
 		ans := strings.TrimSpace(pyx.GetS(qm, "answer"))
-		numStr := strings.ReplaceAll(ans, ",", ".")
+		numStr := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(ans)
 		f, err := strconv.ParseFloat(numStr, 64)
 		if err != nil {
 			continue
@@ -1674,9 +1677,29 @@ func ApplyAnswers(manifest pyx.M, state pyx.M) {
 				"value": f, "questionId": qm["id"], "revision": qm["revision"],
 				"source": AnswerSource(qm),
 			})
+			field := pyx.GetS(bm, "field")
+			if !containsStrL(fields, field) {
+				fields = append(fields, field)
+			}
 		}
 	}
 	state["_pendingEngineeringAnswers"] = pending
+	var effective []pyx.M
+	for _, e := range pyx.GetL(state, "entities") {
+		if em, ok := e.(pyx.M); ok {
+			for _, field := range fields {
+				bindPendingAnswer(state, em, field)
+			}
+			effective = append(effective, em)
+		}
+	}
+	state["entities"] = toAnyListOfM(ParameterOverlay(manifest, effective))
+	finalizeParameterAnswers(manifest, state)
+}
+
+// finalizeParameterAnswers — пересборка parameterAnswers и unappliedAnswers
+// после привязки ответов (в т.ч. повторно после гидратации сущностей).
+func finalizeParameterAnswers(manifest pyx.M, state pyx.M) {
 	answers := map[string]pyx.M{}
 	for _, q := range pyx.GetL(manifest, "clarifications") {
 		qm, _ := q.(pyx.M)
@@ -1690,12 +1713,12 @@ func ApplyAnswers(manifest pyx.M, state pyx.M) {
 			effective = append(effective, em)
 		}
 	}
-	effective = ParameterOverlay(manifest, effective)
 	parameters := pyx.L{}
 	used := map[string]bool{}
 	for _, entity := range effective {
-		for field, provenanceAny := range pyx.GetM(entity, "clarificationSources") {
-			provenance, _ := provenanceAny.(pyx.M)
+		cs := pyx.GetM(entity, "clarificationSources")
+		for _, field := range pyx.SortedKeys(cs) {
+			provenance, _ := cs[field].(pyx.M)
 			if provenance == nil {
 				continue
 			}
@@ -1727,10 +1750,15 @@ func ApplyAnswers(manifest pyx.M, state pyx.M) {
 			used[pyx.GetS(question, "id")] = true
 		}
 	}
-	state["entities"] = toAnyListOfM(effective)
 	state["parameterAnswers"] = parameters
 	unapplied := pyx.L{}
-	for id, qm := range answers {
+	answerIDs := make([]string, 0, len(answers))
+	for id := range answers {
+		answerIDs = append(answerIDs, id)
+	}
+	sort.Strings(answerIDs)
+	for _, id := range answerIDs {
+		qm := answers[id]
 		if pyx.GetS(pyx.GetM(qm, "impact"), "kind") == "engineering" && !used[id] {
 			unapplied = append(unapplied, pyx.M{"questionId": pyx.Get(qm, "id"),
 				"impact": pyx.DeepCopy(pyx.Get(qm, "impact")),

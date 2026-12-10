@@ -228,10 +228,10 @@ func (q *Queue) ClaimThreeRepair(db *sql.DB, job *Job, rootID, planSHA string) (
 		return nil, err
 	}
 	value := map[string]any{
-		"version":     "INZH-THREE-REPAIR-2026.10-29.1",
-		"rootJobId":   rootID,
+		"version":      "INZH-THREE-REPAIR-2026.10-29.1",
+		"rootJobId":    rootID,
 		"attemptJobId": job.ID,
-		"planSha256":  planSHA,
+		"planSha256":   planSHA,
 	}
 	digest, err := canonjson.Sha256(value)
 	if err != nil {
@@ -480,7 +480,9 @@ func scanAgentCall(row interface{ Scan(...any) error }) (*AgentCall, error) {
 	c.RawOutputJSON = raw
 	if len(resp) > 0 {
 		var m map[string]any
-		if err := json.Unmarshal(resp, &m); err == nil {
+		dec := json.NewDecoder(bytes.NewReader(resp))
+		dec.UseNumber()
+		if err := dec.Decode(&m); err == nil {
 			c.ResponseJSON = m
 		}
 	}

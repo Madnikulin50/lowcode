@@ -12,6 +12,7 @@ import (
 	"github.com/madnikulin50/lowcode/agents/pto/internal/contracts"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/formula"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/inventory"
+	"github.com/madnikulin50/lowcode/agents/pto/internal/prep"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/processing"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/rules"
@@ -156,14 +157,33 @@ func MergeReadings(readings [][2]any, base pyx.M) pyx.M {
 			}
 		}
 		for _, doc := range pyx.GetL(out, "documents") {
-			dm := doc.(pyx.M)
+			dm := pyx.DeepCopyM(doc.(pyx.M))
+			if strings.HasPrefix(pyx.GetS(dm, "revision"), "INZH-") {
+				dm["revision"] = "Не указана"
+			}
 			previous, ok := documents[pyx.GetS(dm, "id")]
 			if !ok {
-				documents[pyx.GetS(dm, "id")] = pyx.DeepCopyM(dm)
+				documents[pyx.GetS(dm, "id")] = dm
 				continue
 			}
+			if strings.HasPrefix(pyx.GetS(previous, "revision"), "INZH-") || pyx.GetS(previous, "revision") == "" {
+				previous["revision"] = dm["revision"]
+			}
 			previous["sourceRefs"] = uniqueRefs(append(pyx.GetL(previous, "sourceRefs"), pyx.GetL(dm, "sourceRefs")...))
+			// Разные страницы одного файла могут содержать и задание, и
+			// спецификацию: различие type/revision при одинаковом fileId и
+			// isCurrent — не конфликт идентичности документа.
+			sameFile := pyx.GetS(previous, "fileId") == pyx.GetS(dm, "fileId") && pyx.GetS(previous, "fileId") != ""
+			approvalMismatch := (pyx.GetS(previous, "type") == "approval") != (pyx.GetS(dm, "type") == "approval")
+			if pyx.GetS(previous, "type") != pyx.GetS(dm, "type") && sameFile && !approvalMismatch {
+				if pyx.GetS(dm, "type") == "specification" || pyx.GetS(previous, "type") == "" {
+					previous["type"] = dm["type"]
+				}
+			}
 			for _, k := range []string{"fileId", "type", "revision", "isCurrent"} {
+				if sameFile && !approvalMismatch && (k == "type" || k == "revision") {
+					continue
+				}
 				if canonjson.MustCanonical(pyx.Get(previous, k)) != canonjson.MustCanonical(pyx.Get(dm, k)) {
 					if !pyx.Has(previous, "conflictingReadings") {
 						previous["conflictingReadings"] = pyx.L{}
@@ -228,7 +248,19 @@ func NormalizeRow(manifest pyx.M, original pyx.M, kind string) pyx.M {
 }
 
 // Calculate — порт three_agent_pipeline.calculate.
-func Calculate(manifest pyx.M, output pyx.M, state pyx.M, prepared pyx.M, sourceContext pyx.M) pyx.M {
+func Calculate(manifest pyx.M, output pyx.M, state pyx.M, prepared pyx.M, sourceContext pyx.M, checks ...*SourceChecks) pyx.M {
+	// Гидратация quantity сущностей из statement-фактов читателя: числа
+	// извлечены моделью, но values сущностей остаются null — без этого
+	// MEASURED-QUANTITY считает null по всем строкам ВОР. Выполняется до
+	// чтения entities/answers и numeric-ревью, чтобы синтетические сущности
+	// и ответы инженера участвовали в проверках этого же расчёта.
+	if n := hydrateEntityQuantities(state, output); n > 0 {
+		log.Printf("hydrated %d entity quantities from reader facts", n)
+	}
+	finalizeParameterAnswers(manifest, state)
+	if prep.PageReadingEnabled(manifest) && len(checks) > 0 && checks[0] != nil {
+		checks[0].Update(state)
+	}
 	entities := toMList(pyx.GetL(state, "entities"))
 	questions := append(toMList(pyx.GetL(state, "unknowns")), toMList(pyx.GetL(output, "unknowns"))...)
 	var numericAny pyx.M
@@ -238,12 +270,6 @@ func Calculate(manifest pyx.M, output pyx.M, state pyx.M, prepared pyx.M, source
 	var answers pyx.L
 	if a := pyx.Get(state, "parameterAnswers"); a != nil {
 		answers = a.(pyx.L)
-	}
-	// Гидратация quantity сущностей из statement-фактов читателя: числа
-	// извлечены моделью, но values сущностей остаются null — без этого
-	// MEASURED-QUANTITY считает null по всем строкам ВОР.
-	if n := hydrateEntityQuantities(state, output); n > 0 {
-		log.Printf("hydrated %d entity quantities from reader facts", n)
 	}
 	composition := vor.CompositionResolve(output, entities, questions, numericAny, answers)
 	compositionChecks := map[string][]string{}
@@ -816,11 +842,15 @@ func Dependencies(manifest pyx.M, state pyx.M, row pyx.M, sourceContext pyx.M, o
 	for _, k := range []string{"calculationTemplates", "referenceCatalogue", "resourceNorms", "objectProvisions"} {
 		registry[k] = pyx.Get(manifest, k)
 	}
+	answers := pyx.Get(manifest, "clarifications")
+	if cl := pyx.GetL(manifest, "clarifications"); len(cl) > 0 {
+		answers = scopeClarifications(cl, ids, map[string]bool{pyx.GetS(row, "id"): true})
+	}
 	value := pyx.M{"ruleSet": pyx.Get(manifest, "methodology"),
 		"sourceHashes":     pyx.Get(state, "fileHashes"),
 		"facts":            facts,
 		"constraints":      pyx.Get(state, "constraints"),
-		"answers":          pyx.Get(manifest, "clarifications"),
+		"answers":          answers,
 		"approvals":        approvals,
 		"registry":         registry,
 		"sourceSelections": sourceContext}

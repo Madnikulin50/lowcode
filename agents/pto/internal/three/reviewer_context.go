@@ -3,6 +3,7 @@
 package three
 
 import (
+	"math"
 	"sort"
 	"strings"
 
@@ -124,6 +125,67 @@ func EntitiesIn(value any) map[string]bool {
 		}
 	}
 	return result
+}
+
+// scopeClarifications — оставляет в пакете ревьюера только ответы, относящиеся
+// к его сущностям/строкам, и сужает parameterBindings до сущностей пакета.
+func scopeClarifications(clarifications pyx.L, ids, rowIDs map[string]bool) pyx.L {
+	out := pyx.L{}
+	for _, cAny := range clarifications {
+		cm, ok := cAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		impact := pyx.GetM(cm, "impact")
+		if impact == nil {
+			out = append(out, cm)
+			continue
+		}
+		bindings := pyx.GetL(impact, "parameterBindings")
+		entIDs := pyx.ToStrList(pyx.Get(impact, "entityIds"))
+		qRowIDs := pyx.ToStrList(pyx.Get(impact, "rowIds"))
+		if len(bindings) == 0 && len(entIDs) == 0 && len(qRowIDs) == 0 {
+			out = append(out, cm)
+			continue
+		}
+		keep := false
+		for _, id := range entIDs {
+			if ids[id] {
+				keep = true
+				break
+			}
+		}
+		for _, id := range qRowIDs {
+			if rowIDs[id] {
+				keep = true
+				break
+			}
+		}
+		narrowed := pyx.L{}
+		for _, bAny := range bindings {
+			bm, ok := bAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			if ids[pyx.GetS(bm, "entityId")] {
+				narrowed = append(narrowed, bm)
+				keep = true
+			}
+		}
+		if !keep {
+			continue
+		}
+		if len(narrowed) > 0 && len(narrowed) < len(bindings) {
+			cp := pyx.DeepCopyM(cm)
+			imp := pyx.DeepCopyM(impact)
+			imp["parameterBindings"] = narrowed
+			cp["impact"] = imp
+			out = append(out, cp)
+		} else {
+			out = append(out, cm)
+		}
+	}
+	return out
 }
 
 // dependencies — порт dependencies(): числовые привязки без applicability-списков.
@@ -341,6 +403,9 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 		}
 	}
 	result["parameterAnswers"] = keptAnswers
+	if cl := pyx.GetL(result, "clarifications"); len(cl) > 0 {
+		result["clarifications"] = scopeClarifications(cl, ids, rowIDs)
+	}
 	keptResearch := pyx.L{}
 	for _, rAny := range pyx.GetL(result, "formulaResearch") {
 		if rm, ok := rAny.(pyx.M); ok && rowIDs[pyx.GetS(rm, "rowId")] {
@@ -533,6 +598,9 @@ func packedDataV1(data pyx.M, scope, originals pyx.L) pyx.M {
 		}
 	}
 	result["parameterAnswers"] = keptAnswers
+	if cl := pyx.GetL(result, "clarifications"); len(cl) > 0 {
+		result["clarifications"] = scopeClarifications(cl, ids, rowIDs)
+	}
 	keptResearch := pyx.L{}
 	for _, rAny := range pyx.GetL(result, "formulaResearch") {
 		if rm, ok := rAny.(pyx.M); ok && rowIDs[pyx.GetS(rm, "rowId")] {
@@ -862,7 +930,7 @@ func RestorePacket(existing pyx.M, data pyx.M, scope, originals pyx.L) (pyx.M, p
 			continue
 		}
 		fact := facts[pyx.GetS(em, "id")]
-		if fact == nil || Digest(fact) != Digest(em) {
+		if fact == nil || !sameCanonicalNumbers(fact, em) {
 			panic(rb("three_agent_saved_reviewer_facts_changed"))
 		}
 	}
@@ -871,6 +939,36 @@ func RestorePacket(existing pyx.M, data pyx.M, scope, originals pyx.L) (pyx.M, p
 		panic(rb("three_agent_saved_reviewer_scope_changed"))
 	}
 	return pyx.DeepCopyM(old), pyx.DeepCopyL(pyx.GetL(context, "scopePages")), pyx.DeepCopyL(pyx.GetL(context, "originalPages"))
+}
+
+// sameCanonicalNumbers — сравнение канонических форм с приведением целых
+// float64 (1.0 из JSONB-раундтрипа) к int64 (1).
+func sameCanonicalNumbers(a, b any) bool {
+	return Digest(normalizeWholeNumbers(a)) == Digest(normalizeWholeNumbers(b))
+}
+
+func normalizeWholeNumbers(v any) any {
+	switch t := v.(type) {
+	case pyx.M:
+		out := pyx.M{}
+		for k, x := range t {
+			out[k] = normalizeWholeNumbers(x)
+		}
+		return out
+	case pyx.L:
+		out := make(pyx.L, len(t))
+		for i, x := range t {
+			out[i] = normalizeWholeNumbers(x)
+		}
+		return out
+	case float64:
+		if t == math.Trunc(t) && !math.IsInf(t, 0) && math.Abs(t) < 1<<53 {
+			return int64(t)
+		}
+		return t
+	default:
+		return v
+	}
 }
 
 func sameRefKeys(a, b map[pyx.RefKey]bool) bool {

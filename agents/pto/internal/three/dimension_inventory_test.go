@@ -30,8 +30,8 @@ func dimPage(lines []pyx.M, number int64) pyx.M {
 
 func dimFact(id string, number int64, value, token, kind string) pyx.M {
 	return pyx.M{"id": id, "name": "Основание лестницы", "kind": kind, "unit": "mm",
-		"values":     pyx.M{"width": value},
-		"sourceRefs": pyx.L{pyx.M{"fileId": "f", "page": number}},
+		"values":       pyx.M{"width": value},
+		"sourceRefs":   pyx.L{pyx.M{"fileId": "f", "page": number}},
 		"sourceTokens": pyx.M{"width": pyx.L{pyx.M{"fileId": "f", "page": number, "tokenId": token}}}}
 }
 

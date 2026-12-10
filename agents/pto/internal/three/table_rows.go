@@ -1,0 +1,297 @@
+// Детерминированное восстановление строк ВОР из табличных фактов читателя.
+// Локальная модель при копировании 14+ строк в 34-полевую схему пропускает
+// позиции, сдвигает objectId и привязывает чужие сущности. Факт читателя уже
+// содержит точное наименование, число, единицу и страницу — программа
+// восстанавливает пропущенные строки и исправляет ошибочные привязки.
+package three
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
+)
+
+type quantityFact struct {
+	index   int
+	name    string
+	unit    string
+	val     float64
+	object  string
+	section string
+	refs    pyx.L
+}
+
+func parseQuantityFacts(state pyx.M) []quantityFact {
+	out := []quantityFact{}
+	for idx, fAny := range pyx.GetL(state, "assignmentFacts") {
+		fm, ok := fAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		stmt := pyx.GetS(fm, "statement")
+		_, rawUnit, sepIdx, ok := parseFactQuantity(stmt)
+		if !ok {
+			continue
+		}
+		name := strings.TrimSpace(pyx.GetS(fm, "work"))
+		if normalizeFactName(name) == "" {
+			name = strings.TrimSpace(pyx.GetS(fm, "object"))
+		}
+		if normalizeFactName(name) == "" {
+			prefix := strings.TrimSpace(stmt[:sepIdx])
+			name = strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
+		}
+		if normalizeFactName(name) == "" {
+			continue
+		}
+		section := "Основные работы"
+		prefix := strings.TrimSpace(stmt[:sepIdx])
+		if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
+			section = strings.TrimSpace(prefix[:m[1]-1])
+		}
+		out = append(out, quantityFact{
+			index: idx, name: name, unit: strings.TrimSpace(rawUnit),
+			object: pyx.GetS(fm, "object"), section: section, refs: pyx.GetL(fm, "sourceRefs"),
+		})
+	}
+	return out
+}
+
+func factMatchesRowName(factName, rowName string) bool {
+	fn, rn := normalizeFactName(factName), normalizeFactName(rowName)
+	if fn == "" || rn == "" {
+		return false
+	}
+	return fn == rn || (len([]rune(fn)) >= 15 && strings.HasPrefix(rn, fn)) ||
+		(len([]rune(rn)) >= 15 && strings.HasPrefix(fn, rn))
+}
+
+func defaultOperationChoice() pyx.M {
+	return pyx.M{"id": "OTHER-WORK", "method": "MEASURED-QUANTITY",
+		"reason": "Подтверждённое количество из документа", "quantityParameterId": "quantity"}
+}
+
+func guessWorkZone(name string) string {
+	n := strings.ToLower(name)
+	for _, kw := range []string{"цокол", "каркас", "приямк", "кладк", "блоков"} {
+		if strings.Contains(n, kw) {
+			return "конструктив"
+		}
+	}
+	return "фасад"
+}
+
+// ensureQuantityFactRows — восстанавливает пропущенные табличные строки и
+// исправляет привязки/единицы у строк, ошибочно связанных с чужими сущностями.
+func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
+	facts := parseQuantityFacts(state)
+	if len(facts) == 0 {
+		return 0, 0
+	}
+	entities := pyx.GetL(state, "entities")
+	byID := map[string]pyx.M{}
+	for _, eAny := range entities {
+		if em, ok := eAny.(pyx.M); ok {
+			byID[pyx.GetS(em, "id")] = em
+		}
+	}
+	rows, _ := output["rows"].(pyx.L)
+	if rows == nil {
+		rows = pyx.L{}
+	}
+	usedRows := map[int]bool{}
+	dropRows := map[int]bool{}
+	for ri, rAny := range rows {
+		if rm, ok := rAny.(pyx.M); ok {
+			if strings.EqualFold(pyx.GetS(rm, "unit"), "unknown") ||
+				strings.HasPrefix(pyx.GetS(rm, "name"), "Неизвестные ") {
+				dropRows[ri] = true
+			}
+		}
+	}
+	for fi, fact := range facts {
+		matchIdx := -1
+		for ri, rAny := range rows {
+			if usedRows[ri] || dropRows[ri] {
+				continue
+			}
+			rm, ok := rAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			if factMatchesRowName(fact.name, pyx.GetS(rm, "name")) ||
+				(fact.object != "" && factMatchesRowName(fact.object, pyx.GetS(rm, "name"))) {
+				if matchIdx == -1 {
+					matchIdx = ri
+				} else {
+					dropRows[ri] = true
+				}
+			}
+		}
+		stableID := fmt.Sprintf("fact:f%03d", fi+1)
+		if matchIdx == -1 {
+			id := stableID
+			synthID := "hydrated:" + id
+			zone := guessWorkZone(fact.name)
+			rows = append(rows, pyx.M{
+				"id": id, "name": fact.name, "unit": fact.unit, "section": fact.section,
+				"objectId": fact.object, "operationKey": fact.name,
+				"workZone": zone, "workZoneReason": "Раздел «" + fact.section + "»",
+				"conservationKind": "ремонт", "classificationReason": "Табличная позиция документа",
+				"entityIds":             pyx.L{synthID},
+				"inputs":                pyx.L{pyx.M{"variable": "quantity", "valueSource": "entity", "entityId": synthID, "field": "quantity"}},
+				"operationChoice":       defaultOperationChoice(),
+				"catalogueMatch":        pyx.M{"status": "not_applicable", "entryId": nil, "reason": "Прямая табличная позиция документа"},
+				"catalogueParameterIds": pyx.L{},
+				"compositionScope": pyx.M{"objectIds": pyx.L{fact.object}, "operationKeys": pyx.L{fact.name},
+					"zoneEntityIds": pyx.L{}, "technologyEntityIds": pyx.L{}, "layerBindings": pyx.L{}, "consumptionBasis": "per_cycle"},
+				"sourceRefs": fact.refs, "technologyBasis": pyx.L{}, "technologyNote": "",
+				"constraintRefs": pyx.L{}, "remarkIds": pyx.L{}, "ruleRefs": pyx.L{"ENG-SOURCE", "ENG-MEASUREMENT"},
+				"internetFindingIds": pyx.L{}, "objectProvisionIds": pyx.L{},
+				"note": "Восстановлено программно из таблицы документа", "calculationChain": nil,
+				"customFormula": nil, "consumptionNormId": nil, "projectQuantityBinding": nil,
+				"designerApprovalRef": nil, "requiresDesignerApproval": false,
+				"forbiddenForHeritage": false, "coveredByNorm": false,
+			})
+			usedRows[len(rows)-1] = true
+			added++
+			continue
+		}
+		usedRows[matchIdx] = true
+		row := rows[matchIdx].(pyx.M)
+		changed := false
+		if pyx.GetS(row, "id") != stableID {
+			row["id"] = stableID
+			changed = true
+		}
+		// Единица из таблицы — первична, если модель записала другую.
+		if normalizeUnit(pyx.GetS(row, "unit")) != normalizeUnit(fact.unit) {
+			row["unit"] = fact.unit
+			changed = true
+		}
+		if fact.object != "" && pyx.GetS(row, "objectId") != fact.object {
+			row["objectId"] = fact.object
+			changed = true
+		}
+		if pyx.GetS(row, "operationKey") == "" {
+			row["operationKey"] = fact.name
+			changed = true
+		}
+		if pyx.GetS(pyx.GetM(row, "catalogueMatch"), "reason") == "" {
+			cm := pyx.GetM(row, "catalogueMatch")
+			if cm == nil {
+				cm = pyx.M{"status": "not_applicable", "entryId": nil}
+				row["catalogueMatch"] = cm
+			}
+			cm["reason"] = "Табличная позиция документа"
+			changed = true
+		}
+		if note := strings.TrimSpace(pyx.Str(pyx.Get(row, "technologyNote"))); note != "" &&
+			note != "Не указано" && note != "-" && note != "—" && len(pyx.GetL(row, "technologyBasis")) == 0 {
+			row["technologyBasis"] = pyx.DeepCopy(pyx.Get(row, "sourceRefs"))
+			changed = true
+		}
+		// Проверяем, что строка привязана к сущности именно этой работы,
+		// а не к случайной сущности из списка clarifications.
+		boundOK := false
+		for _, iAny := range pyx.GetL(row, "inputs") {
+			im, ok := iAny.(pyx.M)
+			if !ok || pyx.GetS(im, "field") != "quantity" {
+				continue
+			}
+			em := byID[pyx.GetS(im, "entityId")]
+			if em == nil {
+				continue
+			}
+			if factMatchesRowName(fact.name, pyx.GetS(em, "name")) ||
+				(fact.object != "" && factMatchesRowName(fact.object, pyx.GetS(em, "name"))) {
+				boundOK = true
+			}
+		}
+		if !boundOK {
+			synthID := "hydrated:" + stableID
+			row["entityIds"] = pyx.L{synthID}
+			row["inputs"] = pyx.L{pyx.M{"variable": "quantity", "valueSource": "entity", "entityId": synthID, "field": "quantity"}}
+			row["calculationChain"] = nil
+			changed = true
+		}
+		choice := pyx.GetM(row, "operationChoice")
+		method := pyx.GetS(choice, "method")
+		if choice == nil || (method != "MEASURED-QUANTITY" && !strings.HasPrefix(method, "direct")) {
+			choice = defaultOperationChoice()
+			row["operationChoice"] = choice
+			changed = true
+		}
+		if pyx.GetS(choice, "method") == "MEASURED-QUANTITY" {
+			if inputs, ok := row["inputs"].(pyx.L); ok && len(inputs) == 1 {
+				if im, ok := inputs[0].(pyx.M); ok && pyx.GetS(im, "variable") != "quantity" {
+					cp := pyx.DeepCopyM(im)
+					cp["variable"] = "quantity"
+					row["inputs"] = pyx.L{cp}
+					changed = true
+				}
+			}
+			if pyx.GetS(choice, "quantityParameterId") != "quantity" {
+				cp := pyx.DeepCopyM(choice)
+				cp["quantityParameterId"] = "quantity"
+				row["operationChoice"] = cp
+				changed = true
+			}
+		}
+		if oid := pyx.GetS(row, "objectId"); oid != "" {
+			scope := pyx.GetM(row, "compositionScope")
+			if scope == nil {
+				scope = pyx.M{}
+				row["compositionScope"] = scope
+			}
+			scope["objectIds"] = pyx.L{oid}
+			scope["operationKeys"] = pyx.L{pyx.GetS(row, "operationKey")}
+		}
+		if changed {
+			repaired++
+		}
+	}
+	if len(dropRows) > 0 {
+		kept := pyx.L{}
+		for ri, rAny := range rows {
+			if !dropRows[ri] {
+				kept = append(kept, rAny)
+			}
+		}
+		rows = kept
+	}
+	output["rows"] = rows
+	if mats, ok := output["materials"].(pyx.L); ok && len(mats) > 0 {
+		keptM := pyx.L{}
+		for _, mAny := range mats {
+			mm, ok := mAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			if strings.EqualFold(pyx.GetS(mm, "unit"), "unknown") || strings.HasPrefix(pyx.GetS(mm, "name"), "Неизвестные ") {
+				continue
+			}
+			if isMoneyUnit(pyx.GetS(mm, "unit")) {
+				continue
+			}
+			choice := pyx.GetM(mm, "operationChoice")
+			if pyx.GetS(choice, "method") == "MEASURED-QUANTITY" || strings.HasPrefix(pyx.GetS(choice, "method"), "direct") {
+				cp := pyx.DeepCopyM(mm)
+				cp["operationChoice"] = pyx.M{"id": "OTHER-MATERIAL", "method": "MEASURED-QUANTITY",
+					"reason": "Подтверждённое количество из документа", "quantityParameterId": "quantity"}
+				if inputs, ok := cp["inputs"].(pyx.L); ok && len(inputs) == 1 {
+					if im, ok := inputs[0].(pyx.M); ok {
+						ic := pyx.DeepCopyM(im)
+						ic["variable"] = "quantity"
+						cp["inputs"] = pyx.L{ic}
+					}
+				}
+				mm = cp
+			}
+			keptM = append(keptM, mm)
+		}
+		output["materials"] = keptM
+	}
+	return added, repaired
+}

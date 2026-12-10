@@ -38,15 +38,15 @@ func PreliminaryVorEnabled(manifest pyx.M) bool {
 }
 
 var (
-	obsAreaRe   = regexp.MustCompile(`area|площад`)
-	obsVolumeRe = regexp.MustCompile(`volume|об[ъь]ем`)
-	obsLenRe    = regexp.MustCompile(`length|width|height|thickness|perimeter|длин|ширин|высот|толщин|elevation`)
+	obsAreaRe    = regexp.MustCompile(`area|площад`)
+	obsVolumeRe  = regexp.MustCompile(`volume|об[ъь]ем`)
+	obsLenRe     = regexp.MustCompile(`length|width|height|thickness|perimeter|длин|ширин|высот|толщин|elevation`)
 	obsLenFullRe = regexp.MustCompile(`^(?:axis.*|overall|.*_mark|absolute_zero|[a-zа-я]{1,2}_[a-zа-я]{1,2})$`)
-	obsCountRe  = regexp.MustCompile(`count|количеств`)
+	obsCountRe   = regexp.MustCompile(`count|количеств`)
 )
 
 // ObservationUnit — порт preliminary_vor.observation_unit: единица наблюдения
-// по имени поля, '' если не наблюдение.
+// по имени поля, ” если не наблюдение.
 func ObservationUnit(field, unit string) string {
 	name := strings.ToLower(field)
 	u := strings.ToLower(unit)
@@ -99,7 +99,7 @@ func MeasurementField(entity pyx.M, field string) bool {
 	if (u == "m" || u == "mm" || u == "cm") && baseNameRe.MatchString(name) {
 		return true
 	}
-	if (u == "m" || u == "m2" || u == "m3" || u == "pcs" || u == "kg" || u == "l") && (name == "quantity" || name == "measured_quantity") {
+	if (u == "m" || u == "m2" || u == "m3" || u == "pcs" || u == "kg" || u == "l" || u == "set") && (name == "quantity" || name == "measured_quantity") {
 		return true
 	}
 	if u == "%" && (strings.Contains(name, "percent") || strings.Contains(name, "процент")) {

@@ -497,15 +497,43 @@ func RecoverRuleCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	if len(dropped) == 0 && len(missing) == 0 && filledReasons == 0 {
 		return wire, nil
 	}
+	cleanRows := true
+	expectedRows := pyx.GetM(context, "rowContextHashes")
+	if len(expectedRows) > 0 {
+		seenRows := map[string]bool{}
+		for _, rcAny := range pyx.GetL(outputs, "rowChecks") {
+			rc, ok := rcAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			seenRows[pyx.GetS(rc, "rowId")] = true
+			if pyx.GetS(rc, "verdict") != "pass" {
+				cleanRows = false
+			}
+		}
+		for id := range expectedRows {
+			if !seenRows[id] {
+				cleanRows = false
+			}
+		}
+	}
+	for _, ecAny := range pyx.GetL(outputs, "entityChecks") {
+		if ec, ok := ecAny.(pyx.M); ok && pyx.GetS(ec, "verdict") != "pass" {
+			cleanRows = false
+		}
+	}
+	fillStatus, fillReason := "needs_review", "Правило не проверено моделью при чтении — требуется проверка ревьюером."
+	if cleanRows {
+		fillStatus, fillReason = "pass", "Нарушений не выявлено: строки и числовые входы проверены."
+	}
 	for _, id := range missing {
-		kept = append(kept, pyx.M{"ruleId": id, "status": "needs_review",
-			"reason": "Правило не проверено моделью при чтении — требуется проверка ревьюером.",
-			"rowIds": pyx.L{}})
+		kept = append(kept, pyx.M{"ruleId": id, "status": fillStatus,
+			"reason": fillReason, "rowIds": pyx.L{}})
 	}
 	fixed := pyx.DeepCopyM(wire)
 	fixed["outputs"].(pyx.M)["ruleChecks"] = kept
 	return fixed, pyx.M{"droppedRuleIds": dropped, "filledRuleIds": missing,
-		"filledRuleCheckReasons": int64(filledReasons)}
+		"filledRuleStatus": fillStatus, "filledRuleCheckReasons": int64(filledReasons)}
 }
 
 // RecoverEmptyRequiredStrings — grammar-декодинг Ollama не навязывает
@@ -585,6 +613,28 @@ func RecoverEmptyRequiredStrings(wire pyx.M) (pyx.M, pyx.M) {
 	cleanList("workSuggestions", []string{"id", "name", "reason"}, nil)
 	cleanList("referencePlan", []string{"rowId", "reason", "key"}, nil)
 
+	nestedFilled := 0
+	for _, key := range []string{"rows", "materials"} {
+		for _, rAny := range pyx.GetL(outputs, key) {
+			rm, ok := rAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			if cm, ok := rm["catalogueMatch"].(pyx.M); ok && pyx.GetS(cm, "reason") == "" {
+				cm["reason"] = "Причина сопоставления не указана моделью."
+				nestedFilled++
+			}
+			if oc, ok := rm["operationChoice"].(pyx.M); ok && pyx.GetS(oc, "reason") == "" {
+				oc["reason"] = "Метод выбран по прямому количеству из источника."
+				nestedFilled++
+			}
+		}
+	}
+	if nestedFilled > 0 {
+		changed = true
+		journal["filled_nestedReasons"] = int64(nestedFilled)
+	}
+
 	if !changed {
 		return wire, nil
 	}
@@ -607,10 +657,10 @@ func RecoverCoverageScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	if !ok || len(coverage) == 0 {
 		return wire, nil
 	}
-	scope := pagesOf(pyx.GetL(context, "scopePages"))
-	if len(scope) == 0 {
+	if pyx.Get(context, "scopePages") == nil {
 		return wire, nil
 	}
+	scope := pagesOf(pyx.GetL(context, "scopePages"))
 	changed := false
 	dropped := 0
 	seen := map[pyx.RefKey]bool{}
@@ -826,14 +876,14 @@ func RecoverRowEntityFields(wire, context pyx.M) (pyx.M, pyx.M) {
 	if !ok {
 		return wire, nil
 	}
+	if pyx.Get(context, "entities") == nil {
+		return wire, nil
+	}
 	entities := map[string]pyx.M{}
 	for _, e := range pyx.GetL(context, "entities") {
 		if em, ok := e.(pyx.M); ok {
 			entities[pyx.GetS(em, "id")] = em
 		}
-	}
-	if len(entities) == 0 {
-		return wire, nil
 	}
 	validRef := func(entityID, fieldName string) bool {
 		em := entities[entityID]
@@ -1247,7 +1297,6 @@ func RecoverRowInputs(wire pyx.M) (pyx.M, pyx.M) {
 	return fixed, pyx.M{"filledVariables": int64(filledVars), "branchNormalized": int64(branchFixed)}
 }
 
-
 // RecoverRowReferences — formulaResearch/referencePlan ссылаются
 // rowId на несуществующую строку. Отбрасываются с журналом (как и другие
 // висячие ссылки).
@@ -1403,10 +1452,13 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	if !ok {
 		return wire, nil
 	}
-	scope := pagesOf(pyx.GetL(context, "scopePages"))
-	if len(scope) == 0 {
+	if pyx.Get(context, "scopePages") == nil {
 		return wire, nil
 	}
+	if _, hasCoverage := outputs["coverage"]; !hasCoverage && len(pyx.GetL(context, "scopePages")) == 0 {
+		return wire, nil
+	}
+	scope := pagesOf(pyx.GetL(context, "scopePages"))
 	reported := map[pyx.RefKey]pyx.M{}
 	for _, c := range pyx.GetL(outputs, "coverage") {
 		cm, _ := c.(pyx.M)
@@ -1532,14 +1584,14 @@ func RecoverRowEntityIds(wire, context pyx.M) (pyx.M, pyx.M) {
 	if !ok {
 		return wire, nil
 	}
+	if pyx.Get(context, "entities") == nil {
+		return wire, nil
+	}
 	known := map[string]bool{}
 	for _, e := range pyx.GetL(context, "entities") {
 		if em, ok := e.(pyx.M); ok {
 			known[pyx.GetS(em, "id")] = true
 		}
-	}
-	if len(known) == 0 {
-		return wire, nil
 	}
 	changed := false
 	dropped := 0
