@@ -1633,6 +1633,35 @@ func ValidateInputs(manifest pyx.M, prepared pyx.M) {
 
 // ApplyAnswers — порт three_agent_inputs.apply_answers.
 func ApplyAnswers(manifest pyx.M, state pyx.M) {
+	// Мост ответов инженера для синтетических/поздних гидратированных
+	// сущностей: ParameterOverlay — заглушка, поэтому инженерные ответы из
+	// manifest.clarifications сохраняем отложенными привязками; гидратация
+	// прикрепляет их provenance и parameterAnswers к сущностям с количеством.
+	pending := pyx.L{}
+	for _, qAny := range pyx.GetL(manifest, "clarifications") {
+		qm, ok := qAny.(pyx.M)
+		if !ok || pyx.GetS(pyx.GetM(qm, "impact"), "kind") != "engineering" {
+			continue
+		}
+		ans := strings.TrimSpace(pyx.GetS(qm, "answer"))
+		numStr := strings.ReplaceAll(ans, ",", ".")
+		f, err := strconv.ParseFloat(numStr, 64)
+		if err != nil {
+			continue
+		}
+		for _, bAny := range pyx.GetL(pyx.GetM(qm, "impact"), "parameterBindings") {
+			bm, ok := bAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			pending = append(pending, pyx.M{
+				"entityId": bm["entityId"], "field": bm["field"],
+				"value": f, "questionId": qm["id"], "revision": qm["revision"],
+				"source": AnswerSource(qm),
+			})
+		}
+	}
+	state["_pendingEngineeringAnswers"] = pending
 	answers := map[string]pyx.M{}
 	for _, q := range pyx.GetL(manifest, "clarifications") {
 		qm, _ := q.(pyx.M)

@@ -142,6 +142,20 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 					em["values"] = vals
 				}
 				vals["quantity"] = matched.val
+				// Подтверждение инженера (manifest.clarifications): КП само по
+				// себе — предварительный источник; ответ инженера подтверждает.
+				for _, paAny := range pyx.GetL(state, "_pendingEngineeringAnswers") {
+					if pa, ok := paAny.(pyx.M); ok && pyx.GetS(pa, "entityId") == synthID && pyx.GetS(pa, "field") == "quantity" {
+						em["clarificationSources"] = pyx.M{"quantity": pa["source"]}
+						if len(pyx.GetL(state, "parameterAnswers")) == 0 {
+							state["parameterAnswers"] = pyx.L{}
+						}
+						state["parameterAnswers"] = append(pyx.GetL(state, "parameterAnswers"), pyx.M{
+							"entityId": synthID, "field": "quantity", "value": matched.val,
+							"questionId": pa["questionId"], "revision": pa["revision"],
+						})
+					}
+				}
 				rm["entityIds"] = append(pyx.GetL(rm, "entityIds"), synthID)
 				rm["inputs"] = pyx.L{pyx.M{"variable": "q", "valueSource": "entity", "entityId": synthID, "field": "quantity"}}
 				hydrated++
