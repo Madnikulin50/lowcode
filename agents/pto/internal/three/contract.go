@@ -983,6 +983,9 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 		for _, checkAny := range entityChecksKept {
 			check := checkAny.(pyx.M)
 			entity, value := field(pyx.GetS(check, "entityId"), pyx.GetS(check, "field"), false)
+			if rawRefs := pyx.GetL(check, "checkedSourceRefs"); len(rawRefs) > 1 {
+				check["checkedSourceRefs"] = uniqueRefs(rawRefs)
+			}
 			refs := pagesOf(pyx.GetL(check, "checkedSourceRefs"))
 			if !pyx.Subset(refs, originals) {
 				panic(ce("review_without_original", ""))
@@ -1004,6 +1007,24 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				if pyx.GetS(a, "entityId") == pyx.GetS(check, "entityId") && pyx.GetS(a, "field") == pyx.GetS(check, "field") &&
 					pyx.Str(pyx.Get(a, "value")) == pyx.Str(value) {
 					trusted[[2]string{pyx.GetS(a, "questionId"), pyx.Str(pyx.Get(a, "revision"))}] = true
+				}
+			}
+			if len(trusted) > 0 && len(answerKeys) > 0 {
+				// Маленькая модель часто копирует все ответы пакета в каждый
+				// entityCheck. Если нужный ответ среди них есть, оставляем только
+				// релевантные этой сущности/полю/значению ссылки; если указан
+				// только чужой ответ — проверка остаётся неподтверждённой.
+				filtered := pyx.L{}
+				keptKeys := [][2]string{}
+				for i, aAny := range pyx.GetL(check, "checkedAnswers") {
+					if trusted[answerKeys[i]] {
+						filtered = append(filtered, aAny)
+						keptKeys = append(keptKeys, answerKeys[i])
+					}
+				}
+				if len(keptKeys) > 0 {
+					check["checkedAnswers"] = filtered
+					answerKeys = keptKeys
 				}
 			}
 			allTrusted := true
