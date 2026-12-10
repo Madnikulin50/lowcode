@@ -157,6 +157,19 @@ func Unit(value any) string {
 }
 
 // OperationReference — порт formula_templates.operation_reference.
+// normalizeDirectMethod — модель выдумывает алиасы direct_count/direct_fact
+// для прямого подтверждённого количества → MEASURED-QUANTITY, если шаблон
+// легален для операции бандла.
+func normalizeDirectMethod(c pyx.M, op pyx.M) bool {
+	for _, t := range pyx.GetL(op, "templateIds") {
+		if pyx.Str(t) == "MEASURED-QUANTITY" {
+			c["method"] = "MEASURED-QUANTITY"
+			return true
+		}
+	}
+	return false
+}
+
 func OperationReference(b pyx.M, row pyx.M) (pyx.M, error) {
 	choice, ok := pyx.Get(row, "operationChoice").(pyx.M)
 	if !ok || !sameKeySet(choice, []string{"id", "method", "reason", "quantityParameterId"}) {
@@ -189,15 +202,7 @@ func OperationReference(b pyx.M, row pyx.M) (pyx.M, error) {
 		}
 	}
 	if !methodOK && strings.HasPrefix(pyx.GetS(choice, "method"), "direct") {
-		// Модель выдумывает алиасы direct_count/direct_fact для прямого
-		// подтверждённого количества — нормализуем к шаблону бандла.
-		for _, t := range pyx.GetL(op, "templateIds") {
-			if pyx.Str(t) == "MEASURED-QUANTITY" {
-				choice["method"] = "MEASURED-QUANTITY"
-				methodOK = true
-				break
-			}
-		}
+		methodOK = normalizeDirectMethod(choice, op)
 	}
 	if !methodOK {
 		return nil, rb("operation_template_mismatch")
@@ -306,6 +311,9 @@ func Expand(manifest pyx.M, normalized pyx.M) (pyx.M, error) {
 				}
 				if op == nil {
 					return nil, rb("operation_selection_invalid")
+				}
+				if c != nil && strings.HasPrefix(pyx.GetS(c, "method"), "direct") {
+					normalizeDirectMethod(c, op)
 				}
 				ref := Pin(b)
 				ref["operationId"] = pyx.Get(op, "id")
