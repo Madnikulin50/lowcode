@@ -2131,3 +2131,44 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 	}
 	return wire, notes
 }
+
+// RecoverFileIDPrefixes — снимает markdown-префикс '#'/'@' с fileId в ссылках
+// ('#f1' → 'f1'), если очищенный идентификатор есть среди известных файлов.
+func RecoverFileIDPrefixes(wire, validationContext pyx.M) (pyx.M, pyx.M) {
+	if wire == nil {
+		return wire, nil
+	}
+	known := map[string]bool{}
+	for r := range pagesOf(pyx.GetL(validationContext, "knownPages")) {
+		known[r.FileID] = true
+	}
+	if len(known) == 0 {
+		return wire, nil
+	}
+	fixed := 0
+	var walk func(v any)
+	walk = func(v any) {
+		switch tv := v.(type) {
+		case map[string]any:
+			if fid, ok := tv["fileId"].(string); ok && len(fid) > 1 && (fid[0] == '#' || fid[0] == '@') {
+				trimmed := strings.TrimLeft(fid, "#@")
+				if known[trimmed] {
+					tv["fileId"] = trimmed
+					fixed++
+				}
+			}
+			for _, x := range tv {
+				walk(x)
+			}
+		case []any:
+			for _, x := range tv {
+				walk(x)
+			}
+		}
+	}
+	walk(wire)
+	if fixed == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"fixedFileIds": int64(fixed)}
+}

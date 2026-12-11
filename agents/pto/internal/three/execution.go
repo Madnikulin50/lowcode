@@ -1176,8 +1176,9 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	}
 	var recovery pyx.M
 
+	wire, recovery = RecoverFileIDPrefixes(wire, validationContext)
 	if recovery != nil {
-		metrics["readerSourceIdRecovery"] = recovery
+		metrics["fileIdPrefixRecovery"] = recovery
 	}
 	wire, recovery = RecoverReaderOperationIntents(role, wire, validationContext)
 	if recovery != nil {
@@ -1208,6 +1209,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["readerEnvelopeRecovery"] = recovery
 	}
+	wire, recovery = RecoverEmptyRequiredStrings(wire)
+	if recovery != nil {
+		metrics["emptyStringsRecovery"] = recovery
+	}
 	wire, recovery = RecoverUnknownRowRefs(wire)
 	if recovery != nil {
 		metrics["unknownRowRefsRecovery"] = recovery
@@ -1227,10 +1232,6 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	wire, recovery = RecoverQuestionBindings(wire, validationContext)
 	if recovery != nil {
 		metrics["questionBindingsRecovery"] = recovery
-	}
-	wire, recovery = RecoverEmptyRequiredStrings(wire)
-	if recovery != nil {
-		metrics["emptyStringsRecovery"] = recovery
 	}
 	wire, recovery = RecoverCoverageScope(wire, validationContext)
 	if recovery != nil {
