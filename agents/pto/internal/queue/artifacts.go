@@ -558,13 +558,17 @@ func mustJSON(v map[string]any) []byte {
 }
 
 // ResetUnconfirmedCalls — сброс вызовов без подтверждённого ответа
-// (state requested/unknown/failed и raw_output_json IS NULL). Нужен после
-// рестарта воркера: HTTP-вызов платформенного шлюза умер вместе с процессом,
-// ответ не записан, платить заново нечего (локальная модель). Записи с
-// полученным ответом (received/completed) неизменяемы и не трогаются.
+// (state requested/unknown/failed и raw_output_json IS NULL), а также записей
+// received с оборванным невалидным JSON-текстом (обрыв стрима Ollama).
+// Завершённые (completed) и валидные received ответы неизменяемы.
 func (q *Queue) ResetUnconfirmedCalls(db *sql.DB, job *Job) (int64, error) {
 	res, err := db.Exec(`DELETE FROM inzh.agent_calls
-		WHERE job_id=$1 AND raw_output_json IS NULL AND state IN ('requested','unknown','failed')`, job.ID)
+		WHERE job_id=$1 AND (
+			(raw_output_json IS NULL AND state IN ('requested','unknown','failed'))
+			OR (state='received' AND raw_output_json IS NOT NULL
+				AND jsonb_typeof(raw_output_json->'text') = 'string'
+				AND NOT pg_input_is_valid(raw_output_json->>'text', 'json'))
+		)`, job.ID)
 	if err != nil {
 		return 0, err
 	}
