@@ -1394,9 +1394,19 @@ func (e *RoleExecutor) AcceptOutput(role, partID, key string, data, validationCo
 				panic(r)
 			}
 		}()
-		v, err := parseJSONPreservingNumbers(pyx.GetS(output, "text"))
+		rawText := pyx.GetS(output, "text")
+		v, err := parseJSONPreservingNumbers(rawText)
 		if err != nil {
-			panic(contractErrorWithCode(rb("three_agent_response_invalid"), "invalid_json", err.Error()))
+			salvaged, ok := SalvageTruncatedJSON(rawText)
+			if !ok {
+				panic(contractErrorWithCode(rb("three_agent_response_invalid"), "invalid_json", err.Error()))
+			}
+			v2, err2 := parseJSONPreservingNumbers(salvaged)
+			if err2 != nil {
+				panic(contractErrorWithCode(rb("three_agent_response_invalid"), "invalid_json", err.Error()))
+			}
+			v = v2
+			metrics["truncatedJSONSalvage"] = pyx.M{"originalBytes": int64(len(rawText)), "salvagedBytes": int64(len(salvaged))}
 		}
 		wire = v.(pyx.M)
 		wire = NormalizeWire(role, wire, validationContext, compactSources, data, e.Manifest, metrics)

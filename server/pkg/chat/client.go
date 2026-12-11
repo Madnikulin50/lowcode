@@ -260,6 +260,21 @@ func newClientOn(model string, thinking *ollamaapi.ThinkValue, format json.RawMe
 			opts.NumPredict = int(v)
 		}
 	}
+	// При жадном grammar-декодировании (temperature=0) модель на плотных
+	// штампах чертежей иногда зацикливается на повторении одной строки фактов
+	// до упора в num_predict. Небольшой repeat_penalty разрывает такой цикл,
+	// не меняя request_sha256 вызовов агента.
+	if len(format) > 0 {
+		penalty := 1.1
+		if raw := strings.TrimSpace(os.Getenv("OLLAMA_REPEAT_PENALTY")); raw != "" {
+			if v, err := strconv.ParseFloat(raw, 32); err == nil && v > 0 {
+				penalty = v
+			}
+		}
+		if penalty > 0 {
+			opts.RepeatPenalty = float32(penalty)
+		}
+	}
 	cfg.Options = opts
 	cm, err := ollama.NewChatModel(context.Background(), cfg)
 	if err != nil {

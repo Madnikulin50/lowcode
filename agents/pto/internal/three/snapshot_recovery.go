@@ -1,6 +1,7 @@
 package three
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"sort"
@@ -1541,10 +1542,120 @@ func RecoverDuplicateDocuments(wire pyx.M) (pyx.M, pyx.M) {
 			outputs["entities"] = out
 		}
 	}
+	droppedFacts := 0
+	if facts, ok := outputs["assignmentFacts"].(pyx.L); ok && len(facts) > 1 {
+		seen := map[string]bool{}
+		out := pyx.L{}
+		for _, fAny := range facts {
+			fm, ok := fAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			key := pyx.GetS(fm, "kind") + "|" + pyx.GetS(fm, "work") + "|" + pyx.GetS(fm, "object") + "|" + pyx.GetS(fm, "statement")
+			if seen[key] {
+				droppedFacts++
+				changed = true
+				continue
+			}
+			seen[key] = true
+			out = append(out, fm)
+		}
+		if droppedFacts > 0 {
+			outputs["assignmentFacts"] = out
+		}
+	}
 	if !changed {
 		return wire, nil
 	}
-	return wire, pyx.M{"mergedDocuments": int64(mergedDocs), "mergedEntities": int64(mergedEntities)}
+	return wire, pyx.M{"mergedDocuments": int64(mergedDocs), "mergedEntities": int64(mergedEntities),
+		"droppedDuplicateFacts": int64(droppedFacts)}
+}
+
+// SalvageTruncatedJSON — восстановление JSON, оборванного по лимиту вывода
+// (num_predict): отсекает незавершённый хвост до последнего целого элемента
+// и закрывает открытые скобки. Все сохранённые элементы затем проходят
+// штатную валидацию ValidateResponse.
+func SalvageTruncatedJSON(s string) (string, bool) {
+	var stack []byte
+	lastGood := []int{0}
+	inString, escaped := false, false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if inString {
+			if escaped {
+				escaped = false
+			} else if c == '\\' {
+				escaped = true
+			} else if c == '"' {
+				inString = false
+				isKey := false
+				if len(stack) > 0 && stack[len(stack)-1] == '{' {
+					for j := i + 1; j < len(s); j++ {
+						if s[j] == ' ' || s[j] == '\n' || s[j] == '\r' || s[j] == '\t' {
+							continue
+						}
+						isKey = s[j] == ':'
+						break
+					}
+				}
+				if !isKey {
+					lastGood[len(stack)] = i + 1
+				}
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inString = true
+		case '{', '[':
+			stack = append(stack, c)
+			lastGood = append(lastGood, i+1)
+		case '}', ']':
+			if len(stack) == 0 {
+				return "", false
+			}
+			stack = stack[:len(stack)-1]
+			lastGood = lastGood[:len(lastGood)-1]
+			lastGood[len(stack)] = i + 1
+		case ',', ' ', '\n', '\r', '\t', ':':
+			// Разделители не меняют lastGood.
+		default:
+			// Скаляр (число / true / false / null): значение завершено,
+			// когда после него идёт разделитель (либо конец буфера с целым литералом).
+			if i+1 == len(s) {
+				start := i
+				for start > 0 && !strings.ContainsRune(",[{: \n\r\t", rune(s[start-1])) {
+					start--
+				}
+				if json.Valid([]byte("[" + s[start:i+1] + "]")) {
+					lastGood[len(stack)] = i + 1
+				}
+			} else if s[i+1] == ',' || s[i+1] == '}' || s[i+1] == ']' ||
+				s[i+1] == ' ' || s[i+1] == '\n' || s[i+1] == '\r' || s[i+1] == '\t' {
+				lastGood[len(stack)] = i + 1
+			}
+		}
+	}
+	if len(stack) == 0 {
+		return "", false
+	}
+	cut := lastGood[len(stack)]
+	if cut <= 0 || cut > len(s) {
+		return "", false
+	}
+	closers := make([]byte, 0, len(stack))
+	for i := len(stack) - 1; i >= 0; i-- {
+		if stack[i] == '{' {
+			closers = append(closers, '}')
+		} else {
+			closers = append(closers, ']')
+		}
+	}
+	out := s[:cut] + string(closers)
+	if !json.Valid([]byte(out)) {
+		return "", false
+	}
+	return out, true
 }
 
 // RecoverCoverageToScope — покрытие читателя обязано совпадать со scope
