@@ -50,6 +50,7 @@ func composerGroups(data pyx.M) []pyx.M {
 			gd := pyx.DeepCopyM(data)
 			gd["assignmentFacts"] = chunk
 			gd["entities"] = chunkEntities[ci]
+			scopeComposerGroupContext(gd, chunk, chunkEntities[ci])
 			n := int64(ci + 1)
 			gd["compositionGroup"] = pyx.M{"index": n,
 				"count": int64(len(chunks)),
@@ -306,4 +307,148 @@ func mergeComposerOutputs(groups []pyx.M) (pyx.M, pyx.M) {
 		journal["deduplicatedRows"] = deduped
 	}
 	return merged, journal
+}
+
+// scopeComposerGroupContext — оставляет в контексте группы только покрытие,
+// документы, замечания ПД, вопросы и ограничения, относящиеся к страницам,
+// объектам и сущностям её фактов. Иначе каждая из десятков групп получает
+// сотни КБ чужих unknowns/pdComments/conflictingReadings со всего комплекта.
+func scopeComposerGroupContext(gd pyx.M, chunk pyx.L, entities pyx.L) {
+	groupPages := map[pyx.RefKey]bool{}
+	groupObjects := map[string]bool{}
+	groupEntityIDs := map[string]bool{}
+	for _, fAny := range chunk {
+		fm, _ := fAny.(pyx.M)
+		if fm == nil {
+			continue
+		}
+		for r := range pagesOf(pyx.GetL(fm, "sourceRefs")) {
+			groupPages[r] = true
+		}
+		if obj := pyx.GetS(fm, "object"); obj != "" {
+			groupObjects[obj] = true
+		}
+		if obj := pyx.GetS(fm, "objectId"); obj != "" {
+			groupObjects[obj] = true
+		}
+	}
+	for _, eAny := range entities {
+		em, _ := eAny.(pyx.M)
+		if em == nil {
+			continue
+		}
+		for r := range pagesOf(pyx.GetL(em, "sourceRefs")) {
+			groupPages[r] = true
+		}
+		if id := pyx.GetS(em, "id"); id != "" {
+			groupEntityIDs[id] = true
+		}
+		if obj := pyx.GetS(em, "objectId"); obj != "" {
+			groupObjects[obj] = true
+		}
+	}
+	touchesPages := func(v any) bool {
+		for _, r := range references(v) {
+			if groupPages[pyx.RefKey{FileID: pyx.GetS(r, "fileId"), Page: pyx.Num(pyx.Get(r, "page"))}] {
+				return true
+			}
+		}
+		return false
+	}
+	if cov := pyx.GetL(gd, "coverage"); len(cov) > 0 {
+		kept := pyx.L{}
+		for _, cAny := range cov {
+			cm, _ := cAny.(pyx.M)
+			if cm != nil && groupPages[pyx.RefKey{FileID: pyx.GetS(cm, "fileId"), Page: pyx.Num(pyx.Get(cm, "page"))}] {
+				kept = append(kept, cm)
+			}
+		}
+		gd["coverage"] = kept
+	}
+	if docs := pyx.GetL(gd, "documents"); len(docs) > 0 {
+		kept := pyx.L{}
+		for _, dAny := range docs {
+			dm, _ := dAny.(pyx.M)
+			if dm == nil {
+				continue
+			}
+			cp := pyx.DeepCopyM(dm)
+			delete(cp, "conflictingReadings")
+			refs := pyx.L{}
+			for _, rAny := range pyx.GetL(cp, "sourceRefs") {
+				rm, _ := rAny.(pyx.M)
+				if rm != nil && groupPages[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}] {
+					refs = append(refs, rm)
+				}
+			}
+			if len(refs) > 0 {
+				cp["sourceRefs"] = refs
+				kept = append(kept, cp)
+			}
+		}
+		gd["documents"] = kept
+	}
+	if comments := pyx.GetL(gd, "pdComments"); len(comments) > 0 {
+		kept := pyx.L{}
+		for _, cAny := range comments {
+			if touchesPages(cAny) {
+				kept = append(kept, cAny)
+			}
+		}
+		gd["pdComments"] = kept
+	}
+	if unknowns := pyx.GetL(gd, "unknowns"); len(unknowns) > 0 {
+		kept := pyx.L{}
+		for _, uAny := range unknowns {
+			um, _ := uAny.(pyx.M)
+			if um == nil {
+				continue
+			}
+			if touchesPages(um) || groupObjects[pyx.GetS(um, "objectId")] {
+				kept = append(kept, um)
+				continue
+			}
+			bound := false
+			for _, bAny := range pyx.GetL(um, "parameterBindings") {
+				bm, _ := bAny.(pyx.M)
+				if bm != nil && groupEntityIDs[pyx.GetS(bm, "entityId")] {
+					bound = true
+					break
+				}
+			}
+			if !bound {
+				for _, idAny := range pyx.GetL(um, "entityIds") {
+					if groupEntityIDs[pyx.Str(idAny)] {
+						bound = true
+						break
+					}
+				}
+			}
+			if bound {
+				kept = append(kept, um)
+			}
+		}
+		gd["unknowns"] = kept
+	}
+	if constraints := pyx.GetL(gd, "constraints"); len(constraints) > 0 {
+		kept := pyx.L{}
+		for _, cAny := range constraints {
+			cm, _ := cAny.(pyx.M)
+			if cm == nil {
+				continue
+			}
+			affected := pyx.GetL(cm, "affectedObjectIds")
+			if len(affected) == 0 || touchesPages(cm) {
+				kept = append(kept, cm)
+				continue
+			}
+			for _, a := range affected {
+				if groupObjects[pyx.Str(a)] {
+					kept = append(kept, cm)
+					break
+				}
+			}
+		}
+		gd["constraints"] = kept
+	}
 }

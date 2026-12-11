@@ -133,9 +133,24 @@ func MergeReadings(readings [][2]any, base pyx.M) pyx.M {
 		}
 	}
 	documents := map[string]pyx.M{}
+	typeVotes := map[string]map[string]int{}
+	revVotes := map[string]map[string]int{}
+	recordVotes := func(id string, dm pyx.M) {
+		if typeVotes[id] == nil {
+			typeVotes[id] = map[string]int{}
+			revVotes[id] = map[string]int{}
+		}
+		if t := pyx.GetS(dm, "type"); t != "" {
+			typeVotes[id][t]++
+		}
+		if r := plausibleRevision(pyx.GetS(dm, "revision")); r != "" {
+			revVotes[id][r]++
+		}
+	}
 	for _, d := range pyx.GetL(state, "documents") {
 		dm := d.(pyx.M)
 		documents[pyx.GetS(dm, "id")] = dm
+		recordVotes(pyx.GetS(dm, "id"), dm)
 	}
 	for _, reading := range readings {
 		partID := reading[0].(string)
@@ -158,32 +173,38 @@ func MergeReadings(readings [][2]any, base pyx.M) pyx.M {
 		}
 		for _, doc := range pyx.GetL(out, "documents") {
 			dm := pyx.DeepCopyM(doc.(pyx.M))
-			if strings.HasPrefix(pyx.GetS(dm, "revision"), "INZH-") {
-				dm["revision"] = "Не указана"
+			id := pyx.GetS(dm, "id")
+			if _, ok := documents[id]; !ok {
+				dm["revision"] = plausibleRevision(pyx.GetS(dm, "revision"))
+				if dm["revision"] == "" {
+					dm["revision"] = "Не указана"
+				}
+				documents[id] = dm
+				recordVotes(id, dm)
+				continue
 			}
-			previous, ok := documents[pyx.GetS(dm, "id")]
-			if !ok {
-				documents[pyx.GetS(dm, "id")] = dm
+			recordVotes(id, dm)
+			previous := documents[id]
+			previous["sourceRefs"] = uniqueRefs(append(pyx.GetL(previous, "sourceRefs"), pyx.GetL(dm, "sourceRefs")...))
+			// Многостраничный PDF (один fileId) содержит обложку, задание,
+			// обследование, спецификации и растры: type/revision/isCurrent/readable
+			// отдельных листов — не конфликт идентичности документа.
+			sameFile := pyx.GetS(previous, "fileId") == pyx.GetS(dm, "fileId") && pyx.GetS(previous, "fileId") != ""
+			if sameFile {
+				previous["type"] = majorityDocType(typeVotes[id])
+				if r := majorityRevision(revVotes[id]); r != "" {
+					previous["revision"] = r
+				} else if pyx.GetS(previous, "revision") == "" {
+					previous["revision"] = "Не указана"
+				}
+				previous["readable"] = pyx.GetB(previous, "readable") || pyx.GetB(dm, "readable")
+				previous["isCurrent"] = pyx.GetB(previous, "isCurrent") || pyx.GetB(dm, "isCurrent")
 				continue
 			}
 			if strings.HasPrefix(pyx.GetS(previous, "revision"), "INZH-") || pyx.GetS(previous, "revision") == "" {
 				previous["revision"] = dm["revision"]
 			}
-			previous["sourceRefs"] = uniqueRefs(append(pyx.GetL(previous, "sourceRefs"), pyx.GetL(dm, "sourceRefs")...))
-			// Разные страницы одного файла могут содержать и задание, и
-			// спецификацию: различие type/revision при одинаковом fileId и
-			// isCurrent — не конфликт идентичности документа.
-			sameFile := pyx.GetS(previous, "fileId") == pyx.GetS(dm, "fileId") && pyx.GetS(previous, "fileId") != ""
-			approvalMismatch := (pyx.GetS(previous, "type") == "approval") != (pyx.GetS(dm, "type") == "approval")
-			if pyx.GetS(previous, "type") != pyx.GetS(dm, "type") && sameFile && !approvalMismatch {
-				if pyx.GetS(dm, "type") == "specification" || pyx.GetS(previous, "type") == "" {
-					previous["type"] = dm["type"]
-				}
-			}
 			for _, k := range []string{"fileId", "type", "revision", "isCurrent"} {
-				if sameFile && !approvalMismatch && (k == "type" || k == "revision") {
-					continue
-				}
 				if canonjson.MustCanonical(pyx.Get(previous, k)) != canonjson.MustCanonical(pyx.Get(dm, k)) {
 					if !pyx.Has(previous, "conflictingReadings") {
 						previous["conflictingReadings"] = pyx.L{}
@@ -201,6 +222,47 @@ func MergeReadings(readings [][2]any, base pyx.M) pyx.M {
 	}
 	state["documents"] = docs
 	return state
+}
+
+var docTypePriority = map[string]int{"design": 6, "specification": 5, "survey": 4, "tz": 3, "approval": 2, "other": 1}
+
+func majorityDocType(votes map[string]int) string {
+	best, bestScore := "design", -1
+	for t, n := range votes {
+		score := n*10 + docTypePriority[t]
+		if score > bestScore || (score == bestScore && t < best) {
+			best, bestScore = t, score
+		}
+	}
+	return best
+}
+
+func plausibleRevision(r string) string {
+	r = strings.TrimSpace(r)
+	if r == "" || strings.HasPrefix(r, "INZH-") || len([]rune(r)) > 60 || strings.Contains(r, "nativeLines") {
+		return ""
+	}
+	letters := 0
+	for _, ch := range r {
+		if (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+			(ch >= 'А' && ch <= 'Я') || (ch >= 'а' && ch <= 'я') || ch == 'Ё' || ch == 'ё' {
+			letters++
+		}
+	}
+	if letters == 0 {
+		return ""
+	}
+	return r
+}
+
+func majorityRevision(votes map[string]int) string {
+	best, bestN := "", 0
+	for r, n := range votes {
+		if n > bestN || (n == bestN && len([]rune(r)) > len([]rune(best))) || (n == bestN && len([]rune(r)) == len([]rune(best)) && r < best) {
+			best, bestN = r, n
+		}
+	}
+	return best
 }
 
 func uniqueRefs(refs pyx.L) pyx.L {
