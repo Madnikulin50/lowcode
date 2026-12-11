@@ -3,7 +3,10 @@
 package three
 
 import (
+	"sort"
 	"time"
+
+	"github.com/shopspring/decimal"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/prep"
@@ -12,7 +15,7 @@ import (
 )
 
 // ReaderValidationVersion — порт VERSION.
-const ReaderValidationVersion = "INZH-READER-VALIDATION-2026.11-06.1"
+const ReaderValidationVersion = "INZH-READER-VALIDATION-2026.11-06.2"
 
 type sourceCheckEntry struct {
 	key     string
@@ -246,6 +249,9 @@ func (sc *SourceChecks) Update(state pyx.M) pyx.M {
 	}
 	for _, entity := range changed {
 		pages := sc.entityPages(entity)
+		if bindNativeSourceTokens(entity, pages) {
+			inputs[pyx.GetS(entity, "id")] = sc.Key(entity, answers)
+		}
 		numeric := vor.NumericReviewResult(pyx.L{entity}, pages, answers)
 		sc.cache[pyx.GetS(entity, "id")] = &sourceCheckEntry{inputs[pyx.GetS(entity, "id")], numeric,
 			vor.NameReview([]pyx.M{entity}, pages, numeric)}
@@ -321,4 +327,162 @@ func (sc *SourceChecks) Report() pyx.M {
 	return pyx.M{"version": ReaderValidationVersion, "checkedEntities": int64(sc.checked),
 		"reusedEntities": int64(sc.reused), "inheritedEntities": int64(sc.inherited),
 		"sourceCheckMs": sc.elapsedMs, "entityInputs": entityInputs}
+}
+
+// bindNativeSourceTokens — детерминированная привязка числовых полей сущности
+// к токенам её sourceRefs, когда модель не передала sourceTokens: точное
+// совпадение значения (SourceDecimal) и единицы (Unit) в nativeLines (либо
+// ocrLines с confidence 80..100 без конфликта с native). Существующие якоря
+// не перезаписываются; при отсутствии точного совпадения поле остаётся без
+// привязки (source_binding_missing).
+func bindNativeSourceTokens(entity pyx.M, pages pyx.L) bool {
+	if entity == nil {
+		return false
+	}
+	values, _ := pyx.Get(entity, "values").(pyx.M)
+	if len(values) == 0 {
+		return false
+	}
+	allowedSet := pyx.RefKeys(pyx.GetL(entity, "sourceRefs"))
+	if len(allowedSet) == 0 {
+		return false
+	}
+	allowed := make([]pyx.RefKey, 0, len(allowedSet))
+	for k := range allowedSet {
+		allowed = append(allowed, k)
+	}
+	sort.Slice(allowed, func(i, j int) bool {
+		if allowed[i].FileID != allowed[j].FileID {
+			return allowed[i].FileID < allowed[j].FileID
+		}
+		return allowed[i].Page < allowed[j].Page
+	})
+	index := map[pyx.RefKey]pyx.M{}
+	for _, p := range pages {
+		pm, _ := p.(pyx.M)
+		if pm != nil {
+			index[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] = pm
+		}
+	}
+	existing := vor.SourceTokens(entity)
+	var resolved pyx.M
+	for _, field := range pyx.SortedKeys(values) {
+		if len(pyx.GetL(existing, field)) > 0 {
+			continue
+		}
+		val := values[field]
+		if val == nil {
+			continue
+		}
+		valDec, err := vor.SourceDecimal(val)
+		if err != nil {
+			continue
+		}
+		fieldUnit := vor.ParameterUnit(entity, field)
+		unitNorm := vor.Unit(fieldUnit)
+		if unitNorm == "" || unitNorm == "1" {
+			continue
+		}
+		allowBare := unitNorm == vor.Unit(pyx.Get(entity, "unit"))
+		anchors := pyx.L{}
+		for _, k := range allowed {
+			page, ok := index[k]
+			if !ok {
+				continue
+			}
+			tok := matchNativeToken(page, "nativeLines", valDec, unitNorm, allowBare)
+			if tok == nil {
+				tok = matchUnconflictedOCRToken(page, valDec, unitNorm, allowBare)
+			}
+			if tok != nil {
+				anchors = append(anchors, pyx.M{"fileId": k.FileID, "page": k.Page, "tokenId": pyx.GetS(tok, "id")})
+			}
+		}
+		if len(anchors) > 0 {
+			if resolved == nil {
+				resolved = pyx.M{}
+			}
+			resolved[field] = anchors
+		}
+	}
+	if len(resolved) == 0 {
+		return false
+	}
+	st, _ := pyx.Get(entity, "sourceTokens").(pyx.M)
+	if st == nil {
+		st = pyx.M{}
+		entity["sourceTokens"] = st
+	}
+	for field, anchors := range resolved {
+		if len(pyx.GetL(st, field)) == 0 {
+			st[field] = anchors
+		}
+	}
+	return true
+}
+
+func tokenValueUnitMatch(tm pyx.M, valDec decimal.Decimal, unitNorm string, allowBare bool) bool {
+	litDec, err := vor.SourceDecimal(pyx.Get(tm, "literal"))
+	if err != nil || !litDec.Equal(valDec) {
+		return false
+	}
+	tu := pyx.Get(tm, "unit")
+	if tu == nil || pyx.Str(tu) == "" {
+		return allowBare
+	}
+	return vor.Unit(tu) == unitNorm
+}
+
+func matchNativeToken(page pyx.M, kind string, valDec decimal.Decimal, unitNorm string, allowBare bool) pyx.M {
+	for _, lAny := range pyx.GetL(page, kind) {
+		lm, _ := lAny.(pyx.M)
+		if lm == nil {
+			continue
+		}
+		for _, tAny := range pyx.GetL(lm, "tokens") {
+			tm, _ := tAny.(pyx.M)
+			if tm != nil && tokenValueUnitMatch(tm, valDec, unitNorm, allowBare) {
+				return tm
+			}
+		}
+	}
+	return nil
+}
+
+func matchUnconflictedOCRToken(page pyx.M, valDec decimal.Decimal, unitNorm string, allowBare bool) pyx.M {
+	for _, lAny := range pyx.GetL(page, "ocrLines") {
+		lm, _ := lAny.(pyx.M)
+		if lm == nil {
+			continue
+		}
+		if conf := pyx.Num(pyx.Get(lm, "confidence")); conf < 80 || conf > 100 {
+			continue
+		}
+		for _, tAny := range pyx.GetL(lm, "tokens") {
+			tm, _ := tAny.(pyx.M)
+			if tm == nil || !tokenValueUnitMatch(tm, valDec, unitNorm, allowBare) {
+				continue
+			}
+			conflict := false
+			for _, nlAny := range pyx.GetL(page, "nativeLines") {
+				nlm, _ := nlAny.(pyx.M)
+				if nlm == nil {
+					continue
+				}
+				for _, nAny := range pyx.GetL(nlm, "tokens") {
+					nm, _ := nAny.(pyx.M)
+					if nm == nil || !vor.OverlapBBox(pyx.GetL(nm, "bboxPt"), pyx.GetL(tm, "bboxPt")) {
+						continue
+					}
+					if nv, err := vor.SourceDecimal(pyx.Get(nm, "literal")); err == nil && !nv.Equal(valDec) {
+						conflict = true
+					}
+				}
+			}
+			if !conflict {
+				return tm
+			}
+		}
+	}
+	return nil
 }

@@ -623,7 +623,9 @@ func SourceNameContextFacts(state pyx.M) []pyx.M {
 	out := []pyx.M{}
 	for _, e := range pyx.GetL(state, "entities") {
 		if em, ok := e.(pyx.M); ok {
-			out = append(out, pyx.DeepCopyM(em))
+			cp := pyx.DeepCopyM(em)
+			delete(cp, "sourceTokens")
+			out = append(out, cp)
 		}
 	}
 	return out
