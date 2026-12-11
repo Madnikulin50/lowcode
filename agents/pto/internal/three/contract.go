@@ -96,8 +96,6 @@ func Instructions(role string) string {
 		parts = append(parts, pyx.Str(s))
 	}
 	switch role {
-	case "reader":
-		parts = append(parts, "Поле revision документа: если на странице нет явного номера редакции/изменения, всегда указывай \"Не указана\". Никогда не копируй в revision версии политик и контрактов (строки вида INZH-...).")
 	case "composer":
 		parts = append(parts, "Уточнение состава: в rows включай только физические объёмы работ. Денежные суммы и расходы в рублях (₽, руб) и заголовки/подытоги разделов не являются строками rows. Материалы из раздела МАТЕРИАЛЫ передавай в materials. В compositionScope поля objectIds и operationKeys всегда равны [objectId] и [operationKey] этой же строки. При наличии compositionGroup создавай строки только по фактам assignmentFacts текущей группы; не переноси работы из других разделов и групп. Пиши предельно кратко: reason, note, workZoneReason, classificationReason — до 8 слов. В outputs.findings передавай ТОЛЬКО внешние нормативные или методические источники; факты из таблиц и страниц проекта в findings не копируй (findings=[]). Для прямого количества из таблицы используй operationChoice={id:\"OTHER-WORK\",method:\"MEASURED-QUANTITY\",reason:\"Количество из таблицы\",quantityParameterId:\"q\"}; при status=\"not_found\" в catalogueMatch пиши непустой reason.")
 	case "reviewer":
@@ -933,7 +931,7 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				for _, b := range rowBindings {
 					c := entityChecks[b]
 					if pyx.GetS(c, "verdict") != "pass" {
-						panic(ce("row_numeric_evidence_not_reviewed", ""))
+						panic(ce("row_numeric_evidence_not_reviewed", pyx.GetS(check, "rowId")+"|"+b[0]+"|"+b[1]+"|"+pyx.GetS(c, "verdict")))
 					}
 				}
 			}
