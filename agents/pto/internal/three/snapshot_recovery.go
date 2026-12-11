@@ -2,6 +2,7 @@ package three
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -1440,6 +1441,110 @@ func RecoverRowCustomFormula(wire pyx.M) (pyx.M, pyx.M) {
 		return wire, nil
 	}
 	return wire, pyx.M{"nulledStringFormulas": int64(normalized)}
+}
+
+var contractVersionEchoRe = regexp.MustCompile(`^\d{4}\.\d{2}-\d{2}\.\d+$`)
+
+// RecoverDuplicateDocuments — читатель по одной странице части возвращает
+// несколько записей documents с одним id (титул, оглавление, лицензия и т.д.),
+// что валило ответ с duplicate_document_id. Объединяем sourceRefs и описания;
+// псевдоредакции (INZH-*, версии контракта) заменяем на «Не указана». Заодно
+// схлопываем дубли entity.id внутри ответа читателя.
+func RecoverDuplicateDocuments(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	changed := false
+	mergedDocs := 0
+	if docs, ok := outputs["documents"].(pyx.L); ok && len(docs) > 1 {
+		order := []string{}
+		byID := map[string]pyx.M{}
+		for _, dAny := range docs {
+			dm, ok := dAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			if rev := pyx.GetS(dm, "revision"); strings.HasPrefix(rev, "INZH-") || contractVersionEchoRe.MatchString(rev) {
+				cp := pyx.DeepCopyM(dm)
+				cp["revision"] = "Не указана"
+				dm = cp
+				changed = true
+			}
+			id := pyx.GetS(dm, "id")
+			prev, seen := byID[id]
+			if !seen {
+				byID[id] = pyx.DeepCopyM(dm)
+				order = append(order, id)
+				continue
+			}
+			mergedDocs++
+			changed = true
+			prev["sourceRefs"] = uniqueRefs(append(pyx.GetL(prev, "sourceRefs"), pyx.GetL(dm, "sourceRefs")...))
+			prev["readable"] = pyx.GetB(prev, "readable") && pyx.GetB(dm, "readable")
+			prev["isCurrent"] = pyx.GetB(prev, "isCurrent") && pyx.GetB(dm, "isCurrent")
+			if pyx.GetS(prev, "type") == "" || pyx.GetS(prev, "type") == "other" ||
+				(pyx.GetS(dm, "type") == "specification" && pyx.GetS(prev, "type") != "approval") {
+				prev["type"] = pyx.Get(dm, "type")
+			}
+			if r := pyx.GetS(prev, "revision"); (r == "" || r == "Не указана") && pyx.GetS(dm, "revision") != "" {
+				prev["revision"] = pyx.Get(dm, "revision")
+			}
+			d1, d2 := pyx.GetS(prev, "description"), pyx.GetS(dm, "description")
+			if d2 != "" && d2 != d1 && !strings.Contains(d1, d2) {
+				joined := d1
+				if joined != "" {
+					joined += "; "
+				}
+				joined += d2
+				if len([]rune(joined)) > 1500 {
+					joined = string([]rune(joined)[:1500])
+				}
+				prev["description"] = joined
+			}
+		}
+		if changed {
+			out := make(pyx.L, 0, len(order))
+			for _, id := range order {
+				out = append(out, byID[id])
+			}
+			outputs["documents"] = out
+		}
+	}
+	mergedEntities := 0
+	if ents, ok := outputs["entities"].(pyx.L); ok && len(ents) > 1 {
+		order := []string{}
+		byID := map[string]pyx.M{}
+		for _, eAny := range ents {
+			em, ok := eAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			id := pyx.GetS(em, "id")
+			if id == "" {
+				continue
+			}
+			if prev, seen := byID[id]; seen {
+				prev["sourceRefs"] = uniqueRefs(append(pyx.GetL(prev, "sourceRefs"), pyx.GetL(em, "sourceRefs")...))
+				mergedEntities++
+				changed = true
+				continue
+			}
+			byID[id] = em
+			order = append(order, id)
+		}
+		if mergedEntities > 0 {
+			out := make(pyx.L, 0, len(order))
+			for _, id := range order {
+				out = append(out, byID[id])
+			}
+			outputs["entities"] = out
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	return wire, pyx.M{"mergedDocuments": int64(mergedDocs), "mergedEntities": int64(mergedEntities)}
 }
 
 // RecoverCoverageToScope — покрытие читателя обязано совпадать со scope
