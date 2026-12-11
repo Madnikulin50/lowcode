@@ -13,13 +13,14 @@ import (
 )
 
 type quantityFact struct {
-	index   int
-	name    string
-	unit    string
-	val     float64
-	object  string
-	section string
-	refs    pyx.L
+	index    int
+	name     string
+	stmtName string
+	unit     string
+	val      float64
+	object   string
+	section  string
+	refs     pyx.L
 }
 
 func parseQuantityFacts(state pyx.M) []quantityFact {
@@ -34,24 +35,24 @@ func parseQuantityFacts(state pyx.M) []quantityFact {
 		if !ok {
 			continue
 		}
+		prefix := strings.TrimSpace(stmt[:sepIdx])
+		stmtName := strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
 		name := strings.TrimSpace(pyx.GetS(fm, "work"))
 		if normalizeFactName(name) == "" {
-			name = strings.TrimSpace(pyx.GetS(fm, "object"))
+			name = stmtName
 		}
 		if normalizeFactName(name) == "" {
-			prefix := strings.TrimSpace(stmt[:sepIdx])
-			name = strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
+			name = strings.TrimSpace(pyx.GetS(fm, "object"))
 		}
 		if normalizeFactName(name) == "" {
 			continue
 		}
 		section := "Основные работы"
-		prefix := strings.TrimSpace(stmt[:sepIdx])
 		if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
 			section = strings.TrimSpace(prefix[:m[1]-1])
 		}
 		out = append(out, quantityFact{
-			index: idx, name: name, unit: strings.TrimSpace(rawUnit),
+			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit),
 			object: pyx.GetS(fm, "object"), section: section, refs: pyx.GetL(fm, "sourceRefs"),
 		})
 	}
@@ -64,7 +65,8 @@ func factMatchesRowName(factName, rowName string) bool {
 		return false
 	}
 	return fn == rn || (len([]rune(fn)) >= 15 && strings.HasPrefix(rn, fn)) ||
-		(len([]rune(rn)) >= 15 && strings.HasPrefix(fn, rn))
+		(len([]rune(rn)) >= 15 && strings.HasPrefix(fn, rn)) ||
+		(len([]rune(fn)) >= 10 && strings.Contains(rn, fn))
 }
 
 func defaultOperationChoice() pyx.M {
@@ -121,6 +123,7 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 				continue
 			}
 			if factMatchesRowName(fact.name, pyx.GetS(rm, "name")) ||
+				factMatchesRowName(fact.stmtName, pyx.GetS(rm, "name")) ||
 				(fact.object != "" && factMatchesRowName(fact.object, pyx.GetS(rm, "name"))) {
 				if matchIdx == -1 {
 					matchIdx = ri
@@ -134,9 +137,16 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 			id := stableID
 			synthID := "hydrated:" + id
 			zone := guessWorkZone(fact.name)
+			rowName, opKey := fact.name, fact.name
+			if obj := strings.TrimSpace(fact.object); obj != "" &&
+				strings.Contains(strings.ToLower(obj), "фасад") &&
+				!strings.Contains(strings.ToLower(rowName), strings.ToLower(obj)) {
+				rowName = rowName + " — " + obj
+				opKey = opKey + " (" + obj + ")"
+			}
 			rows = append(rows, pyx.M{
-				"id": id, "name": fact.name, "unit": fact.unit, "section": fact.section,
-				"objectId": fact.object, "operationKey": fact.name,
+				"id": id, "name": rowName, "unit": fact.unit, "section": fact.section,
+				"objectId": fact.object, "operationKey": opKey,
 				"workZone": zone, "workZoneReason": "Раздел «" + fact.section + "»",
 				"conservationKind": "ремонт", "classificationReason": "Табличная позиция документа",
 				"entityIds":             pyx.L{synthID},

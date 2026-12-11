@@ -259,7 +259,7 @@ func mergeComposerOutputs(groups []pyx.M) (pyx.M, pyx.M) {
 					}
 					sig := pyx.GetS(cp, "operationKey") + "|" + pyx.GetS(cp, "workZone") + "|" +
 						pyx.GetS(cp, "unit") + "|" + pyx.GetS(cp, "name") + "|" + pyx.GetS(cp, "objectId")
-					looseSig := key + "|" + normalizeFactName(pyx.GetS(cp, "name")) + "|" + normalizeUnit(pyx.GetS(cp, "unit"))
+					looseSig := key + "|" + pyx.GetS(cp, "objectId") + "|" + normalizeFactName(pyx.GetS(cp, "name")) + "|" + normalizeUnit(pyx.GetS(cp, "unit"))
 					if first, dup := seenRow[sig]; dup {
 						deduped = append(deduped, pyx.GetS(cp, "id")+"≈"+first)
 						continue

@@ -16,6 +16,7 @@ import (
 
 var (
 	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
+	tableColQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|кг|л)\s*\((?:столбец|строка)\s`)
 	sectionPrefixRe = regexp.MustCompile(`^[A-Za-zА-Яа-яЁё\s]{3,}:\s*`)
 )
 
@@ -36,7 +37,7 @@ func normalizeUnit(u string) string {
 		return "компл"
 	case "шт", "штука":
 		return "шт"
-	case "м.пог", "м.п", "мп", "пог.м", "м.погонный":
+	case "м.пог", "м.п", "мп", "пог.м", "м.погонный", "п.м":
 		return "м.п"
 	case "л", "литр":
 		return "л"
@@ -71,6 +72,20 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 			continue
 		}
 		return f, rawUnit, loc[0], true
+	}
+	// Ведомости дефектов без тире перед числом: «… 110,86 п.м (столбец «Кол-во»)».
+	colMatches := tableColQtyRe.FindAllStringSubmatchIndex(stmt, -1)
+	for i := len(colMatches) - 1; i >= 0; i-- {
+		loc := colMatches[i]
+		if loc[0] <= 0 {
+			continue
+		}
+		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
+		f, err := strconv.ParseFloat(rawNum, 64)
+		if err != nil || f < 0 {
+			continue
+		}
+		return f, stmt[loc[4]:loc[5]], loc[0], true
 	}
 	return 0, "", 0, false
 }
@@ -180,7 +195,8 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 				}
 				for _, fn := range tf.names {
 					prefix := len([]rune(fn)) >= 15 && strings.HasPrefix(rname, fn)
-					if prefix || rname == fn {
+					contains := len([]rune(fn)) >= 10 && strings.Contains(rname, fn)
+					if prefix || contains || rname == fn {
 						matched = tf
 						break
 					}
