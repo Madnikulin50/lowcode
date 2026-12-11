@@ -559,7 +559,9 @@ func mustJSON(v map[string]any) []byte {
 
 // ResetUnconfirmedCalls — сброс вызовов без подтверждённого ответа
 // (state requested/unknown/failed и raw_output_json IS NULL), а также записей
-// received с оборванным невалидным JSON-текстом (обрыв стрима Ollama).
+// received без JSON-объекта в text. Обрезанные по num_predict JSON-объекты
+// ({...) сохраняются: AcceptOutput восстанавливает их через SalvageTruncatedJSON
+// и RecoverReaderEnvelope без повторной генерации.
 // Завершённые (completed) и валидные received ответы неизменяемы.
 func (q *Queue) ResetUnconfirmedCalls(db *sql.DB, job *Job) (int64, error) {
 	res, err := db.Exec(`DELETE FROM inzh.agent_calls
@@ -567,7 +569,7 @@ func (q *Queue) ResetUnconfirmedCalls(db *sql.DB, job *Job) (int64, error) {
 			(raw_output_json IS NULL AND state IN ('requested','unknown','failed'))
 			OR (state='received' AND raw_output_json IS NOT NULL
 				AND jsonb_typeof(raw_output_json->'text') = 'string'
-				AND NOT pg_input_is_valid(raw_output_json->>'text', 'json'))
+				AND btrim(raw_output_json->>'text') NOT LIKE '{%')
 		)`, job.ID)
 	if err != nil {
 		return 0, err
