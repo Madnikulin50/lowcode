@@ -786,10 +786,10 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 						continue
 					}
 				}
+				sem <- struct{}{}
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					sem <- struct{}{}
 					defer func() { <-sem }()
 					defer func() {
 						if r := recover(); r != nil {

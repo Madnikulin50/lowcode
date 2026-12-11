@@ -1212,7 +1212,7 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["readerOriginalRefsRecovery"] = recovery
 	}
-	wire, recovery = RecoverDuplicateDocuments(wire)
+	wire, recovery = RecoverDuplicateDocuments(wire, data)
 	if recovery != nil {
 		metrics["duplicateDocumentsRecovery"] = recovery
 	}

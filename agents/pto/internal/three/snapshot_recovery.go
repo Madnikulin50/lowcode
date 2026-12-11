@@ -1451,14 +1451,26 @@ var contractVersionEchoRe = regexp.MustCompile(`^\d{4}\.\d{2}-\d{2}\.\d+$`)
 // что валило ответ с duplicate_document_id. Объединяем sourceRefs и описания;
 // псевдоредакции (INZH-*, версии контракта) заменяем на «Не указана». Заодно
 // схлопываем дубли entity.id внутри ответа читателя.
-func RecoverDuplicateDocuments(wire pyx.M) (pyx.M, pyx.M) {
+func RecoverDuplicateDocuments(wire pyx.M, contexts ...pyx.M) (pyx.M, pyx.M) {
 	outputs, ok := wire["outputs"].(pyx.M)
 	if !ok {
 		return wire, nil
 	}
+	byFile := map[string][]string{}
+	if len(contexts) > 0 {
+		for _, dAny := range pyx.GetL(contexts[0], "documents") {
+			if dm, ok := dAny.(pyx.M); ok {
+				fid, id := pyx.GetS(dm, "fileId"), pyx.GetS(dm, "id")
+				if fid != "" && id != "" && !containsString(byFile[fid], id) {
+					byFile[fid] = append(byFile[fid], id)
+				}
+			}
+		}
+	}
 	changed := false
 	mergedDocs := 0
-	if docs, ok := outputs["documents"].(pyx.L); ok && len(docs) > 1 {
+	reboundDocs := 0
+	if docs, ok := outputs["documents"].(pyx.L); ok && len(docs) > 0 {
 		order := []string{}
 		byID := map[string]pyx.M{}
 		for _, dAny := range docs {
@@ -1466,9 +1478,18 @@ func RecoverDuplicateDocuments(wire pyx.M) (pyx.M, pyx.M) {
 			if !ok {
 				continue
 			}
-			if rev := pyx.GetS(dm, "revision"); strings.HasPrefix(rev, "INZH-") || contractVersionEchoRe.MatchString(rev) {
-				cp := pyx.DeepCopyM(dm)
+			needCopy := false
+			cp := pyx.DeepCopyM(dm)
+			if ids := byFile[pyx.GetS(cp, "fileId")]; len(ids) == 1 && pyx.GetS(cp, "id") != ids[0] {
+				cp["id"] = ids[0]
+				needCopy = true
+				reboundDocs++
+			}
+			if rev := pyx.GetS(cp, "revision"); strings.HasPrefix(rev, "INZH-") || contractVersionEchoRe.MatchString(rev) {
 				cp["revision"] = "Не указана"
+				needCopy = true
+			}
+			if needCopy {
 				dm = cp
 				changed = true
 			}
@@ -1568,7 +1589,7 @@ func RecoverDuplicateDocuments(wire pyx.M) (pyx.M, pyx.M) {
 		return wire, nil
 	}
 	return wire, pyx.M{"mergedDocuments": int64(mergedDocs), "mergedEntities": int64(mergedEntities),
-		"droppedDuplicateFacts": int64(droppedFacts)}
+		"reboundDocumentIds": int64(reboundDocs), "droppedDuplicateFacts": int64(droppedFacts)}
 }
 
 // SalvageTruncatedJSON — восстановление JSON, оборванного по лимиту вывода
