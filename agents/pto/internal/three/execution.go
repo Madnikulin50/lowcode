@@ -1204,6 +1204,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["partIdEchoRecovery"] = recovery
 	}
+	wire, recovery = RecoverReaderEnvelope(role, wire, validationContext, data)
+	if recovery != nil {
+		metrics["readerEnvelopeRecovery"] = recovery
+	}
 	wire, recovery = RecoverUnknownRowRefs(wire)
 	if recovery != nil {
 		metrics["unknownRowRefsRecovery"] = recovery

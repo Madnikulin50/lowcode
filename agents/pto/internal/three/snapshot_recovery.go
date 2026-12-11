@@ -1716,17 +1716,43 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 		}
 		return keys[i].Page < keys[j].Page
 	})
+	// При обрыве генерации (num_predict) модель не успевает записать coverage
+	// в конце ответа. Если факты или сущности добрались до последней страницы
+	// части, весь диапазон страниц был обработан — отсутствие записи означает
+	// лишь отсутствие извлекаемых фактов на странице, а не непрочитанность.
+	reachedEnd := false
+	if len(reported) == 0 && len(keys) > 0 {
+		last := keys[len(keys)-1]
+		for _, listKey := range []string{"assignmentFacts", "entities"} {
+			for _, itemAny := range pyx.GetL(outputs, listKey) {
+				im, _ := itemAny.(pyx.M)
+				if im == nil {
+					continue
+				}
+				if _, ok := pagesOf(pyx.GetL(im, "sourceRefs"))[last]; ok {
+					reachedEnd = true
+				}
+			}
+		}
+	}
+	readFilled := 0
 	for _, k := range keys {
 		if cm, ok := reported[k]; ok {
 			coverage = append(coverage, cm)
 			continue
 		}
 		missing++
+		if reachedEnd {
+			readFilled++
+			coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
+				"status": "read", "reason": "read before output truncation (recovery)"})
+			continue
+		}
 		coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
 			"status": "unreadable", "reason": "coverage normalized to part scope (recovery)"})
 	}
 	outputs["coverage"] = coverage
-	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing)}
+	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing - readFilled), "readFilled": int64(readFilled)}
 }
 
 // RecoverFormulaResearch — нормализация веток anyOf схемы: status registry →
@@ -1919,4 +1945,189 @@ func RecoverEntityChecks(wire pyx.M, context pyx.M) (pyx.M, pyx.M) {
 	}
 	outputs["entityChecks"] = kept
 	return wire, pyx.M{"droppedEmptyChecks": int64(dropped)}
+}
+
+// RecoverReaderEnvelope — восстановление служебной оболочки и неполных хвостовых
+// записей ответа читателя после обрыва генерации (num_predict) или плейсхолдеров
+// модели: role/partId/contractVersion/inputSnapshotSha256 из контекста запроса,
+// обязательные пустые массивы outputs, снятие пустых tokenId (их заменит
+// детерминированный bindNativeSourceTokens), region=null в sourceRefs, удаление
+// оборванных фактов/сущностей без обязательных полей и восстановление documents
+// из реестра data.documents, когда модель вернула пустой список.
+func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (pyx.M, pyx.M) {
+	if role != "reader" || wire == nil {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	changed := false
+	notes := pyx.M{}
+	if pyx.GetS(wire, "role") == "" {
+		wire["role"] = "reader"
+		changed = true
+	}
+	if pyx.Get(wire, "partId") == nil {
+		if v := pyx.Get(validationContext, "partId"); v != nil {
+			wire["partId"] = v
+			changed = true
+		}
+	}
+	if pyx.GetS(wire, "contractVersion") == "" {
+		if v := pyx.Get(validationContext, "contractVersion"); v != nil {
+			wire["contractVersion"] = v
+			changed = true
+		}
+	}
+	if pyx.GetS(wire, "inputSnapshotSha256") == "" {
+		if v := pyx.Get(validationContext, "inputSnapshotSha256"); v != nil {
+			wire["inputSnapshotSha256"] = v
+			changed = true
+		}
+	}
+	for _, k := range []string{"documents", "assignmentFacts", "entities", "constraints", "pdComments", "coverage", "unknowns", "ruleChecks"} {
+		if _, ok := outputs[k]; !ok {
+			outputs[k] = pyx.L{}
+			changed = true
+		}
+	}
+	fixRefs := func(list pyx.L) (pyx.L, int) {
+		out := pyx.L{}
+		fixed := 0
+		for _, rAny := range list {
+			rm, _ := rAny.(pyx.M)
+			if rm == nil || pyx.GetS(rm, "fileId") == "" || pyx.Get(rm, "page") == nil {
+				continue
+			}
+			if _, ok := rm["region"]; !ok {
+				rm["region"] = nil
+				fixed++
+			}
+			out = append(out, rm)
+		}
+		return out, fixed
+	}
+	emptyTokens := 0
+	droppedEntities := 0
+	entities := pyx.L{}
+	for _, eAny := range pyx.GetL(outputs, "entities") {
+		em, _ := eAny.(pyx.M)
+		if em == nil || pyx.GetS(em, "id") == "" || pyx.GetS(em, "name") == "" ||
+			pyx.GetS(em, "unit") == "" || pyx.Get(em, "values") == nil {
+			droppedEntities++
+			continue
+		}
+		refs, n := fixRefs(pyx.GetL(em, "sourceRefs"))
+		if len(refs) == 0 {
+			droppedEntities++
+			continue
+		}
+		if n > 0 {
+			em["sourceRefs"] = refs
+			changed = true
+		}
+		if _, ok := em["note"]; !ok {
+			em["note"] = ""
+			changed = true
+		}
+		for _, vAny := range pyx.GetL(em, "values") {
+			vm, _ := vAny.(pyx.M)
+			if vm == nil {
+				continue
+			}
+			list := pyx.GetL(vm, "sourceTokens")
+			if len(list) == 0 {
+				continue
+			}
+			kept := pyx.L{}
+			for _, aAny := range list {
+				am, _ := aAny.(pyx.M)
+				if am == nil || strings.TrimSpace(pyx.GetS(am, "tokenId")) == "" {
+					emptyTokens++
+					continue
+				}
+				kept = append(kept, am)
+			}
+			if len(kept) == 0 {
+				delete(vm, "sourceTokens")
+			} else {
+				vm["sourceTokens"] = kept
+			}
+		}
+		entities = append(entities, em)
+	}
+	if droppedEntities > 0 {
+		outputs["entities"] = entities
+		notes["droppedIncompleteEntities"] = int64(droppedEntities)
+		changed = true
+	}
+	if emptyTokens > 0 {
+		notes["clearedEmptyTokenIds"] = int64(emptyTokens)
+		changed = true
+	}
+	droppedFacts := 0
+	facts := pyx.L{}
+	for _, fAny := range pyx.GetL(outputs, "assignmentFacts") {
+		fm, _ := fAny.(pyx.M)
+		if fm == nil || strings.TrimSpace(pyx.GetS(fm, "work")) == "" || strings.TrimSpace(pyx.GetS(fm, "statement")) == "" {
+			droppedFacts++
+			continue
+		}
+		refs, n := fixRefs(pyx.GetL(fm, "sourceRefs"))
+		if len(refs) == 0 {
+			droppedFacts++
+			continue
+		}
+		if n > 0 {
+			fm["sourceRefs"] = refs
+			changed = true
+		}
+		if pyx.GetS(fm, "kind") == "" {
+			fm["kind"] = "work"
+			changed = true
+		}
+		if _, ok := fm["object"]; !ok {
+			fm["object"] = ""
+			changed = true
+		}
+		if _, ok := fm["drawingHints"]; !ok {
+			fm["drawingHints"] = pyx.L{}
+			changed = true
+		}
+		facts = append(facts, fm)
+	}
+	if droppedFacts > 0 {
+		outputs["assignmentFacts"] = facts
+		notes["droppedIncompleteFacts"] = int64(droppedFacts)
+		changed = true
+	}
+	if len(pyx.GetL(outputs, "documents")) == 0 {
+		expected := pyx.GetL(data, "documents")
+		originals := pyx.GetL(validationContext, "originalPages")
+		if len(expected) > 0 && len(originals) > 0 {
+			docs := pyx.L{}
+			for _, dAny := range expected {
+				dm, _ := dAny.(pyx.M)
+				if dm == nil || pyx.GetS(dm, "id") == "" || pyx.GetS(dm, "fileId") == "" {
+					continue
+				}
+				docs = append(docs, pyx.M{
+					"id": pyx.GetS(dm, "id"), "fileId": pyx.GetS(dm, "fileId"),
+					"type": "design", "revision": "ПД", "isCurrent": true, "readable": true,
+					"description": "Восстановлено из реестра документов комплекта",
+					"sourceRefs":  pyx.DeepCopy(originals),
+				})
+			}
+			if len(docs) > 0 {
+				outputs["documents"] = docs
+				notes["restoredDocuments"] = int64(len(docs))
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return wire, nil
+	}
+	return wire, notes
 }
