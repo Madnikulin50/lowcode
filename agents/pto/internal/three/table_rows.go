@@ -7,10 +7,62 @@ package three
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
+
+var facadeRe = regexp.MustCompile(`(?i)фасад[а-яё]*\s+в\s+ос[яь]х\s+([а-яёa-z0-9]+(?:\s*[-–—]\s*[а-яёa-z0-9]+)?)`)
+
+func normalizeFacade(s string) string {
+	m := facadeRe.FindStringSubmatch(s)
+	if m == nil {
+		return ""
+	}
+	v := strings.ToLower(strings.ReplaceAll(m[1], "ё", "е"))
+	return strings.NewReplacer("–", "-", "—", "-", " ", "").Replace(v)
+}
+
+func facadeObjectLabel(facade string) string {
+	if facade == "" {
+		return ""
+	}
+	return "Фасад в Осях " + strings.ToUpper(facade)
+}
+
+func pageFacadeIndex(prepared []pyx.M) map[pyx.RefKey]string {
+	out := map[pyx.RefKey]string{}
+	if len(prepared) == 0 || prepared[0] == nil {
+		return out
+	}
+	for _, pAny := range pyx.GetL(prepared[0], "pages") {
+		pm, _ := pAny.(pyx.M)
+		if pm == nil {
+			continue
+		}
+		if f := normalizeFacade(pyx.GetS(pm, "nativeText")); f != "" {
+			out[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] = f
+		}
+	}
+	return out
+}
+
+func resolveFactFacade(object, stmt string, refs pyx.L, pageFacade map[pyx.RefKey]string) string {
+	if f := normalizeFacade(object); f != "" {
+		return f
+	}
+	for _, rAny := range refs {
+		rm, _ := rAny.(pyx.M)
+		if rm == nil {
+			continue
+		}
+		if f := pageFacade[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}]; f != "" {
+			return f
+		}
+	}
+	return normalizeFacade(stmt)
+}
 
 type quantityFact struct {
 	index    int
@@ -19,11 +71,13 @@ type quantityFact struct {
 	unit     string
 	val      float64
 	object   string
+	facade   string
 	section  string
 	refs     pyx.L
 }
 
-func parseQuantityFacts(state pyx.M) []quantityFact {
+func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
+	pageFacade := pageFacadeIndex(prepared)
 	out := []quantityFact{}
 	for idx, fAny := range pyx.GetL(state, "assignmentFacts") {
 		fm, ok := fAny.(pyx.M)
@@ -31,7 +85,7 @@ func parseQuantityFacts(state pyx.M) []quantityFact {
 			continue
 		}
 		stmt := pyx.GetS(fm, "statement")
-		_, rawUnit, sepIdx, ok := parseFactQuantity(stmt)
+		val, rawUnit, sepIdx, ok := parseFactQuantity(stmt)
 		if !ok {
 			continue
 		}
@@ -51,9 +105,11 @@ func parseQuantityFacts(state pyx.M) []quantityFact {
 		if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
 			section = strings.TrimSpace(prefix[:m[1]-1])
 		}
+		refs := pyx.GetL(fm, "sourceRefs")
 		out = append(out, quantityFact{
-			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit),
-			object: pyx.GetS(fm, "object"), section: section, refs: pyx.GetL(fm, "sourceRefs"),
+			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
+			object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade),
+			section: section, refs: refs,
 		})
 	}
 	return out
@@ -86,8 +142,8 @@ func guessWorkZone(name string) string {
 
 // ensureQuantityFactRows — восстанавливает пропущенные табличные строки и
 // исправляет привязки/единицы у строк, ошибочно связанных с чужими сущностями.
-func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
-	facts := parseQuantityFacts(state)
+func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added, repaired int) {
+	facts := parseQuantityFacts(state, prepared...)
 	if len(facts) == 0 {
 		return 0, 0
 	}
@@ -113,6 +169,11 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 		}
 	}
 	for fi, fact := range facts {
+		stableID := fmt.Sprintf("fact:f%03d", fi+1)
+		objID := fact.object
+		if fact.facade != "" {
+			objID = facadeObjectLabel(fact.facade)
+		}
 		matchIdx := -1
 		for ri, rAny := range rows {
 			if usedRows[ri] || dropRows[ri] {
@@ -122,9 +183,18 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 			if !ok {
 				continue
 			}
+			if fact.facade != "" && pyx.GetS(rm, "id") != stableID {
+				rowFacade := normalizeFacade(pyx.GetS(rm, "objectId"))
+				if rowFacade == "" {
+					rowFacade = normalizeFacade(pyx.GetS(rm, "name"))
+				}
+				if rowFacade != fact.facade {
+					continue
+				}
+			}
 			if factMatchesRowName(fact.name, pyx.GetS(rm, "name")) ||
 				factMatchesRowName(fact.stmtName, pyx.GetS(rm, "name")) ||
-				(fact.object != "" && factMatchesRowName(fact.object, pyx.GetS(rm, "name"))) {
+				(objID != "" && factMatchesRowName(objID, pyx.GetS(rm, "name"))) {
 				if matchIdx == -1 {
 					matchIdx = ri
 				} else {
@@ -132,13 +202,18 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 				}
 			}
 		}
-		stableID := fmt.Sprintf("fact:f%03d", fi+1)
 		if matchIdx == -1 {
 			id := stableID
 			synthID := "hydrated:" + id
 			zone := guessWorkZone(fact.name)
 			rowName, opKey := fact.name, fact.name
-			if obj := strings.TrimSpace(fact.object); obj != "" &&
+			if fact.facade != "" {
+				suffix := "фасад в осях " + fact.facade
+				if !strings.Contains(strings.ToLower(rowName), suffix) {
+					rowName = rowName + " — " + suffix
+					opKey = opKey + " (" + suffix + ")"
+				}
+			} else if obj := strings.TrimSpace(fact.object); obj != "" &&
 				strings.Contains(strings.ToLower(obj), "фасад") &&
 				!strings.Contains(strings.ToLower(rowName), strings.ToLower(obj)) {
 				rowName = rowName + " — " + obj
@@ -146,7 +221,7 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 			}
 			rows = append(rows, pyx.M{
 				"id": id, "name": rowName, "unit": fact.unit, "section": fact.section,
-				"objectId": fact.object, "operationKey": opKey,
+				"objectId": objID, "operationKey": opKey,
 				"workZone": zone, "workZoneReason": "Раздел «" + fact.section + "»",
 				"conservationKind": "ремонт", "classificationReason": "Табличная позиция документа",
 				"entityIds":             pyx.L{synthID},
@@ -154,7 +229,7 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 				"operationChoice":       defaultOperationChoice(),
 				"catalogueMatch":        pyx.M{"status": "not_applicable", "entryId": nil, "reason": "Прямая табличная позиция документа"},
 				"catalogueParameterIds": pyx.L{},
-				"compositionScope": pyx.M{"objectIds": pyx.L{fact.object}, "operationKeys": pyx.L{fact.name},
+				"compositionScope": pyx.M{"objectIds": pyx.L{objID}, "operationKeys": pyx.L{fact.name},
 					"zoneEntityIds": pyx.L{}, "technologyEntityIds": pyx.L{}, "layerBindings": pyx.L{}, "consumptionBasis": "per_cycle"},
 				"sourceRefs": fact.refs, "technologyBasis": pyx.L{}, "technologyNote": "",
 				"constraintRefs": pyx.L{}, "remarkIds": pyx.L{}, "ruleRefs": pyx.L{"ENG-SOURCE", "ENG-MEASUREMENT"},
@@ -180,9 +255,19 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M) (added, repaired int) {
 			row["unit"] = fact.unit
 			changed = true
 		}
-		if fact.object != "" && pyx.GetS(row, "objectId") != fact.object {
-			row["objectId"] = fact.object
+		if objID != "" && pyx.GetS(row, "objectId") != objID {
+			row["objectId"] = objID
 			changed = true
+		}
+		if fact.facade != "" {
+			suffix := "фасад в осях " + fact.facade
+			if !strings.Contains(strings.ToLower(pyx.GetS(row, "name")), suffix) {
+				row["name"] = pyx.GetS(row, "name") + " — " + suffix
+				changed = true
+			}
+			if cs := pyx.GetM(row, "compositionScope"); cs != nil {
+				cs["objectIds"] = pyx.L{objID}
+			}
 		}
 		if pyx.GetS(row, "operationKey") == "" {
 			row["operationKey"] = fact.name

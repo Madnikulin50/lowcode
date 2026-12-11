@@ -17,6 +17,7 @@ import (
 var (
 	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
 	tableColQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|кг|л)\s*\((?:столбец|строка)\s`)
+	trailingQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|смен[аы]?|кг|л|м)\s*$`)
 	sectionPrefixRe = regexp.MustCompile(`^[A-Za-zА-Яа-яЁё\s]{3,}:\s*`)
 )
 
@@ -87,6 +88,15 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 		}
 		return f, stmt[loc[4]:loc[5]], loc[0], true
 	}
+	// Табличные строки без тире/двоеточия: «участки намокания стен 153,78м²».
+	// Якорь $ исключает размеры внутри фразы («раскрытием до 5 мм 110,86 п.м»);
+	// мм/см в список не входят, чтобы ширина дефекта не стала объёмом работ.
+	if loc := trailingQtyRe.FindStringSubmatchIndex(stmt); loc != nil && loc[0] > 0 {
+		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
+		if f, err := strconv.ParseFloat(rawNum, 64); err == nil && f >= 0 {
+			return f, stmt[loc[4]:loc[5]], loc[0], true
+		}
+	}
 	return 0, "", 0, false
 }
 
@@ -119,7 +129,9 @@ func bindPendingAnswer(state pyx.M, em pyx.M, field string) {
 	}
 }
 
-func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
+var factRowIDRe = regexp.MustCompile(`^fact:f(\d+)$`)
+
+func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 	entities := pyx.GetL(state, "entities")
 	byID := map[string]pyx.M{}
 	for _, eAny := range entities {
@@ -134,11 +146,13 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 	if len(facts) == 0 {
 		return 0
 	}
+	pageFacade := pageFacadeIndex(prepared)
 	type typedFact struct {
-		names []string
-		unit  string
-		val   float64
-		refs  pyx.L
+		names  []string
+		unit   string
+		val    float64
+		refs   pyx.L
+		facade string
 	}
 	typed := []typedFact{}
 	for _, fAny := range facts {
@@ -170,7 +184,9 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 		if len(names) == 0 {
 			continue
 		}
-		typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: pyx.GetL(fm, "sourceRefs")})
+		refs := pyx.GetL(fm, "sourceRefs")
+		typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: refs,
+			facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade)})
 	}
 	if len(typed) == 0 {
 		return 0
@@ -187,10 +203,25 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 			if rname == "" || isMoneyUnit(runit) {
 				continue
 			}
+			rowFacade := normalizeFacade(pyx.GetS(rm, "objectId"))
+			if rowFacade == "" {
+				rowFacade = normalizeFacade(pyx.GetS(rm, "name"))
+			}
 			var matched *typedFact
-			for i := range typed {
+			if m := factRowIDRe.FindStringSubmatch(pyx.GetS(rm, "id")); m != nil && len(pyx.GetL(output, "assignmentFacts")) == 0 {
+				if n, err := strconv.Atoi(m[1]); err == nil && n >= 1 && n <= len(typed) {
+					tf := &typed[n-1]
+					if (tf.unit == "" || runit == "" || tf.unit == runit) && (rowFacade == "" || tf.facade == rowFacade) {
+						matched = tf
+					}
+				}
+			}
+			for i := 0; matched == nil && i < len(typed); i++ {
 				tf := &typed[i]
 				if tf.unit != "" && runit != "" && tf.unit != runit {
+					continue
+				}
+				if rowFacade != "" && tf.facade != rowFacade {
 					continue
 				}
 				for _, fn := range tf.names {
@@ -237,6 +268,9 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M) int {
 					state["entities"] = append(pyx.GetL(state, "entities"), em)
 				} else if pyx.GetS(em, "unit") == "" {
 					em["unit"] = pyx.GetS(rm, "unit")
+				}
+				if matched.facade != "" {
+					em["objectId"] = facadeObjectLabel(matched.facade)
 				}
 				vals := pyx.GetM(em, "values")
 				if vals == nil {

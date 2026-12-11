@@ -960,7 +960,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		if resumed != nil {
 			resumed.RetireAnsweredParameters(state)
 		}
-		if added, repaired := ensureQuantityFactRows(state, output); added > 0 || repaired > 0 {
+		if added, repaired := ensureQuantityFactRows(state, output, prepared); added > 0 || repaired > 0 {
 			log.Printf("quantity fact rows: restored=%d repaired=%d", added, repaired)
 		}
 		result = Calculate(manifest, output, state, prepared, sourceContext, sourceChecks)

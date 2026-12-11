@@ -254,7 +254,7 @@ func Calculate(manifest pyx.M, output pyx.M, state pyx.M, prepared pyx.M, source
 	// MEASURED-QUANTITY считает null по всем строкам ВОР. Выполняется до
 	// чтения entities/answers и numeric-ревью, чтобы синтетические сущности
 	// и ответы инженера участвовали в проверках этого же расчёта.
-	if n := hydrateEntityQuantities(state, output); n > 0 {
+	if n := hydrateEntityQuantities(state, output, prepared); n > 0 {
 		log.Printf("hydrated %d entity quantities from reader facts", n)
 	}
 	finalizeParameterAnswers(manifest, state)

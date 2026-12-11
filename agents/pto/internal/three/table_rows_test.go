@@ -53,3 +53,52 @@ func TestEnsureQuantityFactRowsRestoresMissingAndRebinds(t *testing.T) {
 		}
 	}
 }
+
+func TestEnsureQuantityFactRowsSeparatesFacades(t *testing.T) {
+	prepared := pyx.M{"pages": pyx.L{
+		pyx.M{"fileId": "f1", "page": int64(105), "nativeText": "Фасад в Осях А-Б\nучастки намокания стен 85,89м²"},
+		pyx.M{"fileId": "f1", "page": int64(106), "nativeText": "Фасад в Осях 1-2\nучастки намокания стен 153,78м²"},
+		pyx.M{"fileId": "f1", "page": int64(107), "nativeText": "Фасад в Осях Б-А\nучастки намокания стен 20,27м²"},
+	}}
+	state := pyx.M{
+		"entities": pyx.L{},
+		"assignmentFacts": pyx.L{
+			pyx.M{"work": "Намокание стен", "object": "Фасад в Осях А-Б. Намокание стен.",
+				"statement": "участки намокания стен: 85,89 м²", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(105)}}},
+			pyx.M{"work": "обработка участков намокания стен", "object": "Картограмма дефектов: Фасады в Осях 1-2",
+				"statement": "участки намокания стен 153,78м²", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(106)}}},
+			// Как в p0033: модель записала в object название дефекта вместо фасада.
+			pyx.M{"work": "Ремонт участков намокания стен", "object": "участки намокания стен",
+				"statement": "участки намокания стен: 20,27 м²", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(107)}}},
+		},
+	}
+	output := pyx.M{"rows": pyx.L{}}
+	added, _ := ensureQuantityFactRows(state, output, prepared)
+	if added != 3 {
+		t.Fatalf("added = %d, want 3 separate facade rows; facts=%+v rows=%v", added, parseQuantityFacts(state, prepared), output["rows"])
+	}
+	hydrateEntityQuantities(state, output, prepared)
+	want := []struct {
+		obj  string
+		qty  string
+		page int64
+	}{
+		{"Фасад в Осях А-Б", "85.89", 105},
+		{"Фасад в Осях 1-2", "153.78", 106},
+		{"Фасад в Осях Б-А", "20.27", 107},
+	}
+	rows := pyx.GetL(output, "rows")
+	for i, w := range want {
+		rm := rows[i].(pyx.M)
+		if pyx.GetS(rm, "objectId") != w.obj {
+			t.Fatalf("row %d objectId = %q, want %q", i, rm["objectId"], w.obj)
+		}
+		em := byIDEntity(toMList(pyx.GetL(state, "entities")), pyx.Str(pyx.GetL(rm, "entityIds")[0]))
+		if em == nil || pyx.Get(pyx.GetM(em, "values"), "quantity") != w.qty {
+			t.Fatalf("row %d (%s) quantity = %v, want %s", i, w.obj, em, w.qty)
+		}
+		if pyx.Num(pyx.Get(pyx.GetL(em, "sourceRefs")[0].(pyx.M), "page")) != w.page {
+			t.Fatalf("row %d sourceRefs = %v, want page %d", i, em["sourceRefs"], w.page)
+		}
+	}
+}
