@@ -1229,6 +1229,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["reviewCheckReasonsRecovery"] = recovery
 	}
+	wire, recovery = RecoverReviewerForeignRefs(role, wire, validationContext)
+	if recovery != nil {
+		metrics["reviewerForeignRefsRecovery"] = recovery
+	}
 	wire, recovery = RecoverEmptyRequiredStrings(wire)
 	if recovery != nil {
 		metrics["emptyStringsRecovery"] = recovery

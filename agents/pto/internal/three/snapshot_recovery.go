@@ -2429,3 +2429,59 @@ func RecoverReviewCheckReasons(role string, wire pyx.M) (pyx.M, pyx.M) {
 	}
 	return wire, pyx.M{"filledCheckReasons": int64(filled)}
 }
+
+// RecoverReviewerForeignRefs — удаляет checkedSourceRefs вне доставленных
+// originalPages пакета ревьюера (review_without_original / source_page_unknown).
+// Если у pass-проверки не осталось ни одного допустимого источника, она
+// деградирует до needs_review.
+func RecoverReviewerForeignRefs(role string, wire, validationContext pyx.M) (pyx.M, pyx.M) {
+	if role != "reviewer" || wire == nil {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	originals := pagesOf(pyx.GetL(validationContext, "originalPages"))
+	if len(originals) == 0 {
+		return wire, nil
+	}
+	dropped := 0
+	for _, key := range []string{"rowChecks", "entityChecks"} {
+		for _, cAny := range pyx.GetL(outputs, key) {
+			cm, _ := cAny.(pyx.M)
+			if cm == nil {
+				continue
+			}
+			refs := pyx.GetL(cm, "checkedSourceRefs")
+			if len(refs) == 0 {
+				continue
+			}
+			kept := pyx.L{}
+			for _, rAny := range refs {
+				rm, _ := rAny.(pyx.M)
+				if rm == nil {
+					continue
+				}
+				if !originals[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(pyx.Get(rm, "page"))}] {
+					dropped++
+					continue
+				}
+				kept = append(kept, rm)
+			}
+			if len(kept) != len(refs) {
+				cm["checkedSourceRefs"] = kept
+				if pyx.GetS(cm, "verdict") == "pass" && len(kept) == 0 {
+					cm["verdict"] = "needs_review"
+					if pyx.GetS(cm, "reason") == "" {
+						cm["reason"] = "Источник вне доставленных страниц пакета — требуется сверка."
+					}
+				}
+			}
+		}
+	}
+	if dropped == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"droppedForeignCheckedRefs": int64(dropped)}
+}
