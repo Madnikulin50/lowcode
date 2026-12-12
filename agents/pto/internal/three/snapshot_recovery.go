@@ -2101,6 +2101,13 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 		}
 		return wire, notesOrNil(changed, notes)
 	}
+	if role == "reviewer" && len(pyx.GetL(validationContext, "scopePages")) == 0 {
+		if len(pyx.GetL(outputs, "coverage")) > 0 {
+			outputs["coverage"] = pyx.L{}
+			notes["clearedOutOfScopeCoverage"] = true
+			changed = true
+		}
+	}
 	if role != "reader" {
 		return wire, notesOrNil(changed, notes)
 	}
