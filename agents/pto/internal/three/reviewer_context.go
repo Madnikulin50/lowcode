@@ -313,9 +313,13 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 			bindings := EntitiesIn(pyx.Get(question, "parameterBindings"))
 			keep := (len(targets) == 0 && len(bindings) == 0) || mapIntersects(targets, rowIDs) ||
 				mapIntersects(bindings, ids) || refKeyIntersects(reviewerPages(pyx.GetL(question, "checkedSourceRefs")), covered)
-			if keep && len(targets) == 0 && len(bindings) == 0 && pyx.GetS(question, "effect") == "information" {
+			if keep && len(targets) == 0 && len(bindings) == 0 {
 				refs := pyx.GetL(question, "checkedSourceRefs")
-				keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+				if pyx.GetS(question, "effect") == "information" {
+					keep = false
+				} else {
+					keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+				}
 			}
 			if keep {
 				questions = append(questions, question)
@@ -541,9 +545,13 @@ func packedDataV1(data pyx.M, scope, originals pyx.L) pyx.M {
 			bindings := EntitiesIn(pyx.Get(question, "parameterBindings"))
 			keep := (len(targets) == 0 && len(bindings) == 0) || mapIntersects(targets, rowIDs) ||
 				mapIntersects(bindings, ids) || refKeyIntersects(reviewerPages(pyx.GetL(question, "checkedSourceRefs")), covered)
-			if keep && len(targets) == 0 && len(bindings) == 0 && pyx.GetS(question, "effect") == "information" {
+			if keep && len(targets) == 0 && len(bindings) == 0 {
 				refs := pyx.GetL(question, "checkedSourceRefs")
-				keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+				if pyx.GetS(question, "effect") == "information" {
+					keep = false
+				} else {
+					keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+				}
 			}
 			if keep {
 				questions = append(questions, question)
