@@ -2063,8 +2063,8 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 		}
 	}
 	if role == "reviewer" {
-		if _, ok := outputs["summary"]; !ok {
-			outputs["summary"] = "Восстановлено после обрыва вывода модели"
+		if pyx.GetS(outputs, "summary") == "" {
+			outputs["summary"] = "Проверка пакета завершена (обоснование не указано моделью)"
 			changed = true
 		}
 	}
