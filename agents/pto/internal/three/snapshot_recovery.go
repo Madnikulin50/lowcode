@@ -87,7 +87,7 @@ func RecoverPartIdEcho(wire, context pyx.M) (pyx.M, pyx.M) {
 // правила (ruleChecks) к rowId, которого нет среди строк/материалов её же
 // ответа. Несуществующие ссылки отбрасываются (сам вопрос/проверка
 // сохраняются), замена журналируется.
-func RecoverUnknownRowRefs(wire pyx.M) (pyx.M, pyx.M) {
+func RecoverUnknownRowRefs(wire pyx.M, context ...pyx.M) (pyx.M, pyx.M) {
 	outputs, ok := wire["outputs"].(pyx.M)
 	if !ok {
 		return wire, nil
@@ -98,6 +98,18 @@ func RecoverUnknownRowRefs(wire pyx.M) (pyx.M, pyx.M) {
 			if rm, ok := r.(pyx.M); ok {
 				allowed[pyx.GetS(rm, "id")] = true
 			}
+		}
+	}
+	if len(context) > 0 && context[0] != nil {
+		for _, key := range []string{"rows", "materials"} {
+			for _, r := range pyx.GetL(context[0], key) {
+				if rm, ok := r.(pyx.M); ok {
+					allowed[pyx.GetS(rm, "id")] = true
+				}
+			}
+		}
+		for id := range pyx.GetM(context[0], "rowContextHashes") {
+			allowed[id] = true
 		}
 	}
 	changed := false
@@ -1110,6 +1122,32 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 	}
 	// Пакет без строк (rowContextHashes пуст): любые проверки модели —
 	// выдумка, отбрасываются все (валидатор требует got==expected==0).
+	rowRefs := map[string]pyx.L{}
+	rowEntityIDs := map[string][]string{}
+	for _, key := range []string{"rows", "materials"} {
+		for _, rAny := range pyx.GetL(context, key) {
+			rm, _ := rAny.(pyx.M)
+			if rm == nil {
+				continue
+			}
+			rid := pyx.GetS(rm, "id")
+			rowRefs[rid] = pyx.GetL(rm, "sourceRefs")
+			rowEntityIDs[rid] = pyx.ToStrList(pyx.Get(rm, "entityIds"))
+		}
+	}
+	entityCheckRefs := func(eids []string) pyx.L {
+		out := pyx.L{}
+		for _, ecAny := range pyx.GetL(outputs, "entityChecks") {
+			ec, _ := ecAny.(pyx.M)
+			if ec == nil || !containsStrL(eids, pyx.GetS(ec, "entityId")) {
+				continue
+			}
+			for _, r := range pyx.GetL(ec, "checkedSourceRefs") {
+				out = append(out, r)
+			}
+		}
+		return uniqueRefs(out)
+	}
 	order := []string{}
 	byID := map[string]pyx.M{}
 	dropped := 0
@@ -1127,6 +1165,15 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 		cm["rowContextSha256"] = pyx.Get(expected, id)
 		if pyx.GetS(cm, "reason") == "" {
 			cm["reason"] = "Обоснование не указано моделью — требует проверки ревьюером."
+		}
+		if pyx.GetS(cm, "verdict") == "pass" && len(pyx.GetL(cm, "checkedSourceRefs")) == 0 {
+			refs := entityCheckRefs(rowEntityIDs[id])
+			if len(refs) == 0 {
+				refs = rowRefs[id]
+			}
+			if len(refs) > 0 {
+				cm["checkedSourceRefs"] = pyx.DeepCopy(refs)
+			}
 		}
 		if prev, seen := byID[id]; seen {
 			if pyx.GetS(prev, "verdict") != "needs_review" && pyx.GetS(cm, "verdict") == "needs_review" {
@@ -1155,7 +1202,8 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 				continue
 			}
 			id := pyx.GetS(cm, "rowId")
-			if pyx.GetS(cm, "reason") == "" || pyx.GetS(cm, "rowContextSha256") != pyx.Str(pyx.Get(expected, id)) {
+			if pyx.GetS(cm, "reason") == "" || pyx.GetS(cm, "rowContextSha256") != pyx.Str(pyx.Get(expected, id)) ||
+				(pyx.GetS(cm, "verdict") == "pass" && len(pyx.GetL(cm, "checkedSourceRefs")) == 0 && len(rowRefs[id]) > 0) {
 				unchanged = false
 			}
 		}

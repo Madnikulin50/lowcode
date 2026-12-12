@@ -1229,7 +1229,7 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["emptyStringsRecovery"] = recovery
 	}
-	wire, recovery = RecoverUnknownRowRefs(wire)
+	wire, recovery = RecoverUnknownRowRefs(wire, validationContext)
 	if recovery != nil {
 		metrics["unknownRowRefsRecovery"] = recovery
 	}
