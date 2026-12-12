@@ -11,8 +11,17 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/madnikulin50/lowcode/agents/pto/internal/formula"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
+
+func validFactUnit(u string) bool {
+	switch formula.Unit(u) {
+	case "m2", "m3", "m", "mm", "cm", "pcs", "set", "kg", "l", "%":
+		return !isMoneyUnit(u)
+	}
+	return false
+}
 
 var (
 	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
@@ -64,7 +73,7 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 			continue
 		}
 		rawUnit := stmt[loc[4]:loc[5]]
-		if isMoneyUnit(rawUnit) {
+		if !validFactUnit(rawUnit) {
 			continue
 		}
 		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
@@ -81,20 +90,28 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 		if loc[0] <= 0 {
 			continue
 		}
+		rawUnit := stmt[loc[4]:loc[5]]
+		if !validFactUnit(rawUnit) {
+			continue
+		}
 		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
 		f, err := strconv.ParseFloat(rawNum, 64)
 		if err != nil || f < 0 {
 			continue
 		}
-		return f, stmt[loc[4]:loc[5]], loc[0], true
+		return f, rawUnit, loc[0], true
 	}
 	// Табличные строки без тире/двоеточия: «участки намокания стен 153,78м²».
 	// Якорь $ исключает размеры внутри фразы («раскрытием до 5 мм 110,86 п.м»);
 	// мм/см в список не входят, чтобы ширина дефекта не стала объёмом работ.
 	if loc := trailingQtyRe.FindStringSubmatchIndex(stmt); loc != nil && loc[0] > 0 {
+		rawUnit := stmt[loc[4]:loc[5]]
+		if !validFactUnit(rawUnit) {
+			return 0, "", 0, false
+		}
 		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
 		if f, err := strconv.ParseFloat(rawNum, 64); err == nil && f >= 0 {
-			return f, stmt[loc[4]:loc[5]], loc[0], true
+			return f, rawUnit, loc[0], true
 		}
 	}
 	return 0, "", 0, false
@@ -191,6 +208,10 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 	if len(typed) == 0 {
 		return 0
 	}
+	var indexedFacts []quantityFact
+	if len(pyx.GetL(output, "assignmentFacts")) == 0 {
+		indexedFacts = parseQuantityFacts(state, prepared...)
+	}
 	hydrated := 0
 	for _, key := range []string{"rows", "materials"} {
 		for _, rAny := range pyx.GetL(output, key) {
@@ -208,11 +229,12 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 				rowFacade = normalizeFacade(pyx.GetS(rm, "name"))
 			}
 			var matched *typedFact
-			if m := factRowIDRe.FindStringSubmatch(pyx.GetS(rm, "id")); m != nil && len(pyx.GetL(output, "assignmentFacts")) == 0 {
-				if n, err := strconv.Atoi(m[1]); err == nil && n >= 1 && n <= len(typed) {
-					tf := &typed[n-1]
-					if (tf.unit == "" || runit == "" || tf.unit == runit) && (rowFacade == "" || tf.facade == rowFacade) {
-						matched = tf
+			if m := factRowIDRe.FindStringSubmatch(pyx.GetS(rm, "id")); m != nil && len(indexedFacts) > 0 {
+				if n, err := strconv.Atoi(m[1]); err == nil && n >= 1 && n <= len(indexedFacts) {
+					qf := indexedFacts[n-1]
+					qUnit := normalizeUnit(qf.unit)
+					if (qUnit == "" || runit == "" || qUnit == runit) && (rowFacade == "" || qf.facade == rowFacade) {
+						matched = &typedFact{unit: qUnit, val: qf.val, refs: qf.refs, facade: qf.facade}
 					}
 				}
 			}

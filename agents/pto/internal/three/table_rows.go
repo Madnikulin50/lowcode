@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/madnikulin50/lowcode/agents/pto/internal/prep"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
@@ -78,6 +79,16 @@ type quantityFact struct {
 
 func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 	pageFacade := pageFacadeIndex(prepared)
+	drawingPages := map[pyx.RefKey]bool{}
+	if len(prepared) > 0 && prepared[0] != nil {
+		detailRe := regexp.MustCompile(`(?i)конструктивный разрез|колористическое решение`)
+		for _, pAny := range pyx.GetL(prepared[0], "pages") {
+			pm, _ := pAny.(pyx.M)
+			if pm != nil && detailRe.MatchString(pyx.GetS(pm, "nativeText")) {
+				drawingPages[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] = true
+			}
+		}
+	}
 	out := []quantityFact{}
 	for idx, fAny := range pyx.GetL(state, "assignmentFacts") {
 		fm, ok := fAny.(pyx.M)
@@ -85,8 +96,14 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			continue
 		}
 		stmt := pyx.GetS(fm, "statement")
+		if strings.Contains(stmt, "Колористическое решение") {
+			continue
+		}
 		val, rawUnit, sepIdx, ok := parseFactQuantity(stmt)
 		if !ok {
+			continue
+		}
+		if u := normalizeUnit(rawUnit); u == "мм" || u == "см" || u == "%" || u == "%." {
 			continue
 		}
 		prefix := strings.TrimSpace(stmt[:sepIdx])
@@ -106,6 +123,16 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			section = strings.TrimSpace(prefix[:m[1]-1])
 		}
 		refs := pyx.GetL(fm, "sourceRefs")
+		onDrawing := false
+		for r := range pagesOf(refs) {
+			if drawingPages[r] {
+				onDrawing = true
+				break
+			}
+		}
+		if onDrawing && prep.IsMaterialName(name) {
+			continue
+		}
 		out = append(out, quantityFact{
 			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
 			object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade),
@@ -229,7 +256,7 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 				"operationChoice":       defaultOperationChoice(),
 				"catalogueMatch":        pyx.M{"status": "not_applicable", "entryId": nil, "reason": "Прямая табличная позиция документа"},
 				"catalogueParameterIds": pyx.L{},
-				"compositionScope": pyx.M{"objectIds": pyx.L{objID}, "operationKeys": pyx.L{fact.name},
+				"compositionScope": pyx.M{"objectIds": pyx.L{objID}, "operationKeys": pyx.L{opKey},
 					"zoneEntityIds": pyx.L{}, "technologyEntityIds": pyx.L{}, "layerBindings": pyx.L{}, "consumptionBasis": "per_cycle"},
 				"sourceRefs": fact.refs, "technologyBasis": pyx.L{}, "technologyNote": "",
 				"constraintRefs": pyx.L{}, "remarkIds": pyx.L{}, "ruleRefs": pyx.L{"ENG-SOURCE", "ENG-MEASUREMENT"},
@@ -272,6 +299,17 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 		if pyx.GetS(row, "operationKey") == "" {
 			row["operationKey"] = fact.name
 			changed = true
+		}
+		if fact.facade != "" {
+			opKey := pyx.GetS(row, "operationKey")
+			if !strings.Contains(strings.ToLower(opKey), "фасад в осях "+fact.facade) {
+				opKey = opKey + " (фасад в осях " + fact.facade + ")"
+				row["operationKey"] = opKey
+				changed = true
+			}
+			if cs := pyx.GetM(row, "compositionScope"); cs != nil {
+				cs["operationKeys"] = pyx.L{opKey}
+			}
 		}
 		if len(pyx.GetL(row, "ruleRefs")) == 0 {
 			row["ruleRefs"] = pyx.L{"ENG-SOURCE", "ENG-MEASUREMENT"}

@@ -174,6 +174,8 @@ func isComposerNoiseFact(fm pyx.M) bool {
 	for _, prefix := range []string{
 		"инв. №", "взам. инв", "лист", "формат", "шифр", "масштаб", "стадия",
 		"разраб.", "гап", "гип", "подпись", "согласовано", "редактирование технического задания",
+		"анализ состояния", "оформление картограммы", "картографирование дефектов",
+		"очистка и уборка инструментов", "фасадная работа: обмеры",
 	} {
 		if strings.HasPrefix(work, prefix) {
 			return true
@@ -187,21 +189,33 @@ func isComposerNoiseFact(fm pyx.M) bool {
 			return true
 		}
 	}
+	if strings.Contains(stmt, "(наименование работы из контекста цветовой схемы)") {
+		return true
+	}
 	return false
 }
 
-// composerRelevantFacts — факты, из которых композитор строит строки ВОР:
-// все количественные факты и осмысленные работы (без штампов и заголовков).
+// composerRelevantFacts — факты для LLM-композитора: только осмысленные работы
+// БЕЗ явного количества (для них нужно честно запросить объём у инженера).
+// Количественные факты уже превращаются в точные строки ВОР детерминированно
+// (ensureNumberedTableFacts + ensureQuantityFactRows) — передавать их в модель
+// означает платить десятки минут CPU за сдвинутые количества и галлюцинации.
 func composerRelevantFacts(facts pyx.L) pyx.L {
 	out := pyx.L{}
+	seen := map[string]bool{}
 	for _, fAny := range facts {
 		fm, _ := fAny.(pyx.M)
-		if fm == nil || isComposerNoiseFact(fm) {
+		if fm == nil || isComposerNoiseFact(fm) || pyx.GetS(fm, "kind") != "work" {
 			continue
 		}
-		if _, _, _, ok := parseFactQuantity(pyx.GetS(fm, "statement")); !ok && pyx.GetS(fm, "kind") != "work" {
+		if _, _, _, ok := parseFactQuantity(pyx.GetS(fm, "statement")); ok {
 			continue
 		}
+		key := normalizeFactName(pyx.GetS(fm, "work"))
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
 		out = append(out, fm)
 	}
 	return out
