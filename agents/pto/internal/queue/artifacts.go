@@ -50,7 +50,7 @@ func (q *Queue) SavePreparation(db *sql.DB, job *Job, inputSHA string, metadata 
 			return errors.New("page_blob_hash_mismatch")
 		}
 	}
-	metaRaw, err := json.Marshal(metadata)
+	metaRaw, err := canonjson.MarshalClean(metadata)
 	if err != nil {
 		return err
 	}
@@ -118,7 +118,7 @@ func (q *Queue) SaveRulePlan(db *sql.DB, job *Job, plan map[string]any) error {
 	if err := q.Renew(db, job); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(plan)
+	raw, err := canonjson.MarshalClean(plan)
 	if err != nil {
 		return err
 	}
@@ -141,11 +141,11 @@ func (q *Queue) SaveStageArtifact(db *sql.DB, job *Job, stage string, artifact, 
 	if err := q.Renew(db, job); err != nil {
 		return err
 	}
-	artRaw, err := json.Marshal(artifact)
+	artRaw, err := canonjson.MarshalClean(artifact)
 	if err != nil {
 		return err
 	}
-	valRaw, err := json.Marshal(validation)
+	valRaw, err := canonjson.MarshalClean(validation)
 	if err != nil {
 		return err
 	}
@@ -238,8 +238,8 @@ func (q *Queue) ClaimThreeRepair(db *sql.DB, job *Job, rootID, planSHA string) (
 		return nil, err
 	}
 	value["sha256"] = digest
-	valJSON, _ := json.Marshal(map[string]any{"passed": true, "programOnly": true, "artifactSha256": digest})
-	artJSON, _ := json.Marshal(value)
+	valJSON, _ := canonjson.MarshalClean(map[string]any{"passed": true, "programOnly": true, "artifactSha256": digest})
+	artJSON, _ := canonjson.MarshalClean(value)
 	if _, err := tx.Exec(`INSERT INTO inzh.stage_artifacts(job_id,stage,artifact_sha256,artifact_json,validation_json) VALUES($1,'repair-budget.three.v1',$2,$3,$4)`,
 		rootID, digest, artJSON, valJSON); err != nil {
 		return nil, err
@@ -426,8 +426,8 @@ func (q *Queue) SaveValidationDiagnostic(db *sql.DB, job *Job, sourceStage strin
 		return err
 	}
 	stage := "diagnostic." + sourceStage + ".v1"
-	artRaw, _ := json.Marshal(report)
-	valRaw, _ := json.Marshal(map[string]any{"passed": false, "diagnosticOnly": true, "artifactSha256": digest})
+	artRaw, _ := canonjson.MarshalClean(report)
+	valRaw, _ := canonjson.MarshalClean(map[string]any{"passed": false, "diagnosticOnly": true, "artifactSha256": digest})
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -553,7 +553,7 @@ func mustJSON(v map[string]any) []byte {
 	if v == nil {
 		return nil
 	}
-	b, _ := json.Marshal(v)
+	b, _ := canonjson.MarshalClean(v)
 	return b
 }
 
@@ -590,8 +590,8 @@ func (q *Queue) ReceiveAgentResponse(db *sql.DB, job *Job, phase string, output 
 	if err := q.lease(tx, job); err != nil {
 		return err
 	}
-	outRaw, _ := json.Marshal(output)
-	respRaw, _ := json.Marshal(response)
+	outRaw, _ := canonjson.MarshalClean(output)
+	respRaw, _ := canonjson.MarshalClean(response)
 	res, err := tx.Exec(`UPDATE inzh.agent_calls SET state='received',raw_output_json=$1,
 		response_json=COALESCE(response_json,'{}'::jsonb) || $2,duration_ms=$3,finished_at=now()
 		WHERE job_id=$4 AND phase=$5 AND state='requested'`, outRaw, respRaw, duration, job.ID, phase)
@@ -617,8 +617,8 @@ func (q *Queue) FinishAgentCall(db *sql.DB, job *Job, phase, state string, artif
 	if err := q.lease(tx, job); err != nil {
 		return err
 	}
-	artRaw, _ := json.Marshal(artifact)
-	respRaw, _ := json.Marshal(response)
+	artRaw, _ := canonjson.MarshalClean(artifact)
+	respRaw, _ := canonjson.MarshalClean(response)
 	res, err := tx.Exec(`UPDATE inzh.agent_calls SET state=$1,artifact_json=$2,
 		response_json=COALESCE(response_json,'{}'::jsonb) || $3,duration_ms=$4,error_code=$5,finished_at=now()
 		WHERE job_id=$6 AND phase=$7 AND state IN ('requested','received')`,
@@ -639,7 +639,7 @@ func (q *Queue) RecordAgentContext(db *sql.DB, job *Job, phase string, receipt m
 	}
 	input, _ := receipt["input"].(map[string]any)
 	reqHash := fmt.Sprint(input["requestHash"])
-	patch, _ := json.Marshal(map[string]any{"contextAudit": receipt})
+	patch, _ := canonjson.MarshalClean(map[string]any{"contextAudit": receipt})
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -666,7 +666,7 @@ func (q *Queue) RecordBackgroundResponse(db *sql.DB, job *Job, phase, digest str
 	if err := q.Renew(db, job); err != nil {
 		return err
 	}
-	patch, _ := json.Marshal(map[string]any{"backgroundResponse": checkpoint})
+	patch, _ := canonjson.MarshalClean(map[string]any{"backgroundResponse": checkpoint})
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -757,7 +757,7 @@ func (q *Queue) SaveExecutionOutcome(db *sql.DB, job *Job, outcome map[string]an
 	if err := q.Renew(db, job); err != nil {
 		return err
 	}
-	raw, err := json.Marshal(outcome)
+	raw, err := canonjson.MarshalClean(outcome)
 	if err != nil {
 		return err
 	}

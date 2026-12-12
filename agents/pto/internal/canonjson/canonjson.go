@@ -19,7 +19,42 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
+
+// SanitizeStrings — рекурсивно удаляет NUL (\x00, запрещён в PostgreSQL jsonb:
+// "unsupported Unicode escape sequence") и заменяет невалидный UTF-8 на U+FFFD
+// во всех строках дерева map/slice. Текст САПР после pdftotext/OCR и ответы
+// моделей могут содержать NUL перед записью в jsonb.
+func SanitizeStrings(v any) any {
+	switch t := v.(type) {
+	case string:
+		if !strings.Contains(t, "\x00") && utf8.ValidString(t) {
+			return t
+		}
+		t = strings.ReplaceAll(t, "\x00", "")
+		return strings.ToValidUTF8(t, "\uFFFD")
+	case map[string]any:
+		out := make(map[string]any, len(t))
+		for k, val := range t {
+			out[SanitizeStrings(k).(string)] = SanitizeStrings(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(t))
+		for i, val := range t {
+			out[i] = SanitizeStrings(val)
+		}
+		return out
+	default:
+		return v
+	}
+}
+
+// MarshalClean — json.Marshal после SanitizeStrings: безопасная запись в jsonb.
+func MarshalClean(v any) ([]byte, error) {
+	return json.Marshal(SanitizeStrings(v))
+}
 
 // ErrNaN — аналог python allow_nan=False.
 var ErrNaN = errors.New("canonjson: NaN/Inf not allowed")

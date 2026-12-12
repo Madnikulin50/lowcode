@@ -95,3 +95,25 @@ func TestNaNRejected(t *testing.T) {
 		t.Errorf("Inf: got %v want ErrNaN", err)
 	}
 }
+
+func TestMarshalCleanStripsNULAndInvalidUTF8(t *testing.T) {
+	in := map[string]any{
+		"text": "стена\x00 из кирпича\xff\xfe",
+		"list": []any{"a\x00b", "\\\\u0000"},
+	}
+	raw, err := MarshalClean(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back map[string]any
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatal(err)
+	}
+	if back["text"] != "стена из кирпича\uFFFD" {
+		t.Fatalf("text = %q", back["text"])
+	}
+	lst := back["list"].([]any)
+	if lst[0] != "ab" || lst[1] != `\\u0000` {
+		t.Fatalf("list = %q", lst)
+	}
+}

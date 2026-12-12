@@ -18,6 +18,8 @@ import (
 
 	// lib/pq — тот же драйвер, что у server (store/adapters/rdbms).
 	_ "github.com/lib/pq"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
 )
 
 //go:embed migrations/001_queue.sql
@@ -79,13 +81,13 @@ type Job struct {
 
 // JobRuntime — временные данные, навешиваемые на job в процессе обработки.
 type JobRuntime struct {
-	ReusableCalls         map[string]ReplayRecord
-	ReuseManifest         map[string]any
-	InputsRestored        bool
-	ParentForUsage        *Job
+	ReusableCalls          map[string]ReplayRecord
+	ReuseManifest          map[string]any
+	InputsRestored         bool
+	ParentForUsage         *Job
 	TechnicalResumePaidVOR []string
-	ReviewParent          map[string]any
-	ParameterParent       map[string]any
+	ReviewParent           map[string]any
+	ParameterParent        map[string]any
 	// Hooks — аналог job['_reader_journal'], job['_progress'] и т.д.
 	ReaderJournalHook func(stage string, artifact, validation map[string]any)
 	ProgressHook      func(phase, state, summary string)
@@ -356,7 +358,7 @@ func (q *Queue) SaveFile(db *sql.DB, job *Job, item KnownFile) error {
 
 // Result — порт result: результат + переход в delivering.
 func (q *Queue) Result(db *sql.DB, job *Job, result map[string]any) error {
-	raw, err := json.Marshal(result)
+	raw, err := canonjson.MarshalClean(result)
 	if err != nil {
 		return err
 	}

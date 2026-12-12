@@ -957,15 +957,18 @@ func pdftotextExtract(pagePDF []byte) (string, error) {
 // ledongthuc-fallback → что есть. Мусорный текст не отдаётся, пока есть
 // читаемая альтернатива; OCR остаётся последней ступенью (OcrDecision).
 func extractPageText(pagePDF []byte, fallback string) string {
+	clean := func(s string) string {
+		return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD")
+	}
 	text, err := pdftotextExtract(pagePDF)
 	if err == nil && strings.TrimSpace(text) != "" && !garbledText(text) {
-		return text
+		return clean(text)
 	}
 	if strings.TrimSpace(fallback) != "" && !garbledText(fallback) {
-		return fallback
+		return clean(fallback)
 	}
 	if strings.TrimSpace(text) != "" {
-		return text
+		return clean(text)
 	}
-	return fallback
+	return clean(fallback)
 }
