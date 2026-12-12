@@ -81,7 +81,7 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 	out := []quantityFact{}
 	for idx, fAny := range pyx.GetL(state, "assignmentFacts") {
 		fm, ok := fAny.(pyx.M)
-		if !ok {
+		if !ok || pyx.GetS(fm, "kind") == "material" {
 			continue
 		}
 		stmt := pyx.GetS(fm, "statement")

@@ -35,6 +35,12 @@ const composerGroupFactChunk = 6
 // Возвращает список (partID, data): один элемент ("global") — прежнее
 // поведение байт-в-байт.
 func composerGroups(data pyx.M) []pyx.M {
+	if relevant := composerRelevantFacts(pyx.GetL(data, "assignmentFacts")); len(relevant) > 0 {
+		if len(relevant) != len(pyx.GetL(data, "assignmentFacts")) {
+			data = pyx.DeepCopyM(data)
+			data["assignmentFacts"] = relevant
+		}
+	}
 	if facts := pyx.GetL(data, "assignmentFacts"); len(facts) > composerGroupMaxFacts {
 		chunks := []pyx.L{}
 		for i := 0; i < len(facts); i += composerGroupFactChunk {
@@ -54,7 +60,7 @@ func composerGroups(data pyx.M) []pyx.M {
 			n := int64(ci + 1)
 			gd["compositionGroup"] = pyx.M{"index": n,
 				"count": int64(len(chunks)),
-				"note":  "Композиция по группам фактов читателя (выходное окно модели); создавай строки только по фактам текущей группы, строки других групп сольёт программа."}
+				"note":  "Композиция по группам фактов читателя (выходное окно модели); создавай строки только по фактам текущей группы, строки других групп сольёт программа. Не выдумывай работы по штампам, фотоотчётам, историческим справкам и замечаниям без конкретной работы; если подходящих работ нет — верни rows: []."}
 			out = append(out, pyx.M{"partId": fmt.Sprintf("g%03d", n), "data": gd})
 		}
 		return out

@@ -1192,6 +1192,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 		if normalized := NormalizeMeasuredFormulas(wire, manifest); len(normalized) > 0 {
 			metrics["measuredFormulaAliases"] = normalized
 		}
+		wire, recovery = RecoverInvalidCalculationChains(role, wire, manifest)
+		if recovery != nil {
+			metrics["invalidChainRecovery"] = recovery
+		}
 	}
 	wire, recovery = PublishingReply(role, wire, validationContext)
 	if recovery != nil {

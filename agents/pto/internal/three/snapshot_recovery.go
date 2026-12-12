@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/madnikulin50/lowcode/agents/pto/internal/formula"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
@@ -1256,11 +1257,35 @@ func RecoverRowInputs(wire pyx.M) (pyx.M, pyx.M) {
 			if !ok {
 				continue
 			}
+			rowChanged := false
+			if refs, ok := rm["sourceRefs"].(pyx.L); ok {
+				keptRefs := pyx.L{}
+				for _, rRef := range refs {
+					rr, _ := rRef.(pyx.M)
+					if rr == nil || pyx.GetS(rr, "fileId") == "" || pyx.Get(rr, "page") == nil {
+						rowChanged = true
+						continue
+					}
+					if _, hasRegion := rr["region"]; !hasRegion {
+						rr["region"] = nil
+						rowChanged = true
+					}
+					keptRefs = append(keptRefs, rr)
+				}
+				if len(keptRefs) != len(refs) {
+					rc := pyx.DeepCopyM(rm)
+					rc["sourceRefs"] = keptRefs
+					rows[i] = rc
+					rm = rc
+				}
+			}
 			inputs, ok := rm["inputs"].(pyx.L)
 			if !ok || len(inputs) == 0 {
+				if rowChanged {
+					changed = true
+				}
 				continue
 			}
-			rowChanged := false
 			out := make(pyx.L, 0, len(inputs))
 			for idx, iAny := range inputs {
 				im, ok := iAny.(pyx.M)
@@ -1268,17 +1293,41 @@ func RecoverRowInputs(wire pyx.M) (pyx.M, pyx.M) {
 					out = append(out, iAny)
 					continue
 				}
-				cp := pyx.DeepCopyM(im)
+				cp := pyx.M{"variable": pyx.GetS(im, "variable"), "valueSource": pyx.GetS(im, "valueSource"),
+					"entityId": pyx.Get(im, "entityId"), "field": pyx.Get(im, "field")}
+				if cp["valueSource"] == "" {
+					cp["valueSource"] = pyx.GetS(im, "source")
+				}
+				if cp["variable"] == "" {
+					cp["variable"] = pyx.GetS(im, "parameter")
+				}
 				entityID := pyx.GetS(cp, "entityId")
 				field := pyx.GetS(cp, "field")
-				if (entityID != "" || field != "") && pyx.GetS(cp, "valueSource") != "entity" {
-					cp["valueSource"] = "entity"
+				if pyx.GetS(cp, "valueSource") == "entity" && (entityID == "" || field == "" || entityID == "unknown") {
+					cp["valueSource"] = "unknown"
 					branchFixed++
 					rowChanged = true
 				}
-				if pyx.GetS(cp, "variable") == "" {
+				if pyx.GetS(cp, "valueSource") == "entity" {
+					if (entityID != "" || field != "") && pyx.Get(im, "valueSource") != "entity" {
+						branchFixed++
+						rowChanged = true
+					}
+				} else {
+					if pyx.GetS(cp, "valueSource") != "unknown" || cp["entityId"] != nil || cp["field"] != nil {
+						branchFixed++
+						rowChanged = true
+					}
+					cp["valueSource"] = "unknown"
+					cp["entityId"] = nil
+					cp["field"] = nil
+				}
+				if cp["variable"] == "" {
 					cp["variable"] = fmt.Sprintf("auto-%s-%s-%d", entityID, field, idx+1)
 					filledVars++
+					rowChanged = true
+				}
+				if !pyx.Has(im, "variable") || !pyx.Has(im, "valueSource") {
 					rowChanged = true
 				}
 				out = append(out, cp)
@@ -1955,7 +2004,7 @@ func RecoverEntityChecks(wire pyx.M, context pyx.M) (pyx.M, pyx.M) {
 // оборванных фактов/сущностей без обязательных полей и восстановление documents
 // из реестра data.documents, когда модель вернула пустой список.
 func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (pyx.M, pyx.M) {
-	if role != "reader" || wire == nil {
+	if wire == nil {
 		return wire, nil
 	}
 	outputs, ok := wire["outputs"].(pyx.M)
@@ -1965,7 +2014,7 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 	changed := false
 	notes := pyx.M{}
 	if pyx.GetS(wire, "role") == "" {
-		wire["role"] = "reader"
+		wire["role"] = role
 		changed = true
 	}
 	if pyx.Get(wire, "partId") == nil {
@@ -1986,11 +2035,62 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 			changed = true
 		}
 	}
-	for _, k := range []string{"documents", "assignmentFacts", "entities", "constraints", "pdComments", "coverage", "unknowns", "ruleChecks"} {
+	var requiredLists []string
+	switch role {
+	case "reader":
+		requiredLists = []string{"documents", "assignmentFacts", "entities", "constraints", "pdComments", "coverage", "unknowns", "ruleChecks"}
+	case "composer":
+		requiredLists = []string{"rows", "materials", "formulaResearch", "referencePlan", "findings", "workSuggestions", "unknowns", "ruleChecks"}
+	case "reviewer":
+		requiredLists = []string{"rowChecks", "entityChecks", "coverage", "unknowns", "ruleChecks", "findingChecks"}
+	}
+	for _, k := range requiredLists {
 		if _, ok := outputs[k]; !ok {
 			outputs[k] = pyx.L{}
 			changed = true
 		}
+	}
+	if role == "reviewer" {
+		if _, ok := outputs["summary"]; !ok {
+			outputs["summary"] = "Восстановлено после обрыва вывода модели"
+			changed = true
+		}
+	}
+	if role == "composer" {
+		droppedNoRefs := 0
+		for _, key := range []string{"rows", "materials"} {
+			items := pyx.GetL(outputs, key)
+			kept := pyx.L{}
+			for _, itAny := range items {
+				im, _ := itAny.(pyx.M)
+				if im == nil {
+					continue
+				}
+				valid := 0
+				for _, rAny := range pyx.GetL(im, "sourceRefs") {
+					rm, _ := rAny.(pyx.M)
+					if rm != nil && pyx.GetS(rm, "fileId") != "" && pyx.Get(rm, "page") != nil {
+						valid++
+					}
+				}
+				if valid == 0 {
+					droppedNoRefs++
+					continue
+				}
+				kept = append(kept, im)
+			}
+			if len(kept) != len(items) {
+				outputs[key] = kept
+				changed = true
+			}
+		}
+		if droppedNoRefs > 0 {
+			notes["droppedRowsWithoutSourceRefs"] = int64(droppedNoRefs)
+		}
+		return wire, notesOrNil(changed, notes)
+	}
+	if role != "reader" {
+		return wire, notesOrNil(changed, notes)
 	}
 	fixRefs := func(list pyx.L) (pyx.L, int) {
 		out := pyx.L{}
@@ -2132,6 +2232,13 @@ func RecoverReaderEnvelope(role string, wire, validationContext, data pyx.M) (py
 	return wire, notes
 }
 
+func notesOrNil(changed bool, notes pyx.M) pyx.M {
+	if !changed {
+		return nil
+	}
+	return notes
+}
+
 // RecoverFileIDPrefixes — снимает markdown-префикс '#'/'@' с fileId в ссылках
 // ('#f1' → 'f1'), если очищенный идентификатор есть среди известных файлов.
 func RecoverFileIDPrefixes(wire, validationContext pyx.M) (pyx.M, pyx.M) {
@@ -2171,4 +2278,56 @@ func RecoverFileIDPrefixes(wire, validationContext pyx.M) (pyx.M, pyx.M) {
 		return wire, nil
 	}
 	return wire, pyx.M{"fixedFileIds": int64(fixed)}
+}
+
+// RecoverInvalidCalculationChains — отсоединяет структурно невалидные
+// calculationChain (цикл, дубли прямых входов узлов, недопустимый шаблон/единица):
+// такая цепочка гарантированно падает в CheckRow и останавливает весь прогон.
+// Строка сохраняется и оценивается по прямым inputs (либо честно insufficient_data).
+func RecoverInvalidCalculationChains(role string, wire, manifest pyx.M) (pyx.M, pyx.M) {
+	if role != "composer" || wire == nil {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	var detached []string
+	for _, key := range []string{"rows", "materials"} {
+		items := pyx.GetL(outputs, key)
+		for _, itAny := range items {
+			im, _ := itAny.(pyx.M)
+			if im == nil || pyx.Get(im, "calculationChain") == nil {
+				continue
+			}
+			// Контракт запрещает calculationChain рядом с непустыми inputs:
+			// если NormalizeChainInputs не снял избыточные привязки, цепочка
+			// отклонена и подлежит отсоединению.
+			invalid := len(pyx.GetL(im, "inputs")) > 0
+			if !invalid {
+				cand := pyx.DeepCopyM(im)
+				if key == "materials" {
+					cand["kind"] = "material"
+				} else {
+					cand["kind"] = "work"
+				}
+				func() {
+					defer func() {
+						if recover() != nil {
+							invalid = true
+						}
+					}()
+					_, _ = formula.ChainStructure(manifest, cand)
+				}()
+			}
+			if invalid {
+				im["calculationChain"] = nil
+				detached = append(detached, pyx.GetS(im, "id"))
+			}
+		}
+	}
+	if len(detached) == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"detachedInvalidChainRowIds": stringsToAny(detached)}
 }

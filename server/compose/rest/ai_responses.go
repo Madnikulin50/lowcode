@@ -207,13 +207,14 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// Окно 45056 (KV ~7 ГБ на одну модель). Рич-выводы читателя ~12k,
 		// ревьюер — вердикты/замечания (2–4k): резерв 8k оставляет под
 		// промпт ревьюера 36864 (>33851 из замеров, иначе llama 400
-		// exceed_context_size_error). Композитор — до 16k на ВОР.
+		// exceed_context_size_error). Композитор (группы по 6 фактов ≈ 3–4k) —
+		// до 8k: при цикле повторов обрыв вдвое раньше, префикс спасает SalvageTruncatedJSON.
 		outputCap := int64(12288)
 		switch {
 		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer"):
 			outputCap = 8192
 		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer"):
-			outputCap = 16384
+			outputCap = 8192
 		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
