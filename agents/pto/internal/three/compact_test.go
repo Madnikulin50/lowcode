@@ -205,9 +205,10 @@ func TestCompactUnknownAliasBlocksWithoutExtraRequest(t *testing.T) {
 	for _, e := range pyx.GetL(result, "effectiveFacts") {
 		t.Fatalf("entity with invalid alias must be dropped: %v", e)
 	}
-	// Часть засчитана → конвейер идёт дальше: reader + composer + reviewer.
-	if len(requests) != 3 {
-		t.Fatalf("requests=%d want 3", len(requests))
+	// Часть засчитана → конвейер идёт дальше: reader + composer; пакет ревьюера
+	// без строк ВОР подтверждает покрытие программно (no_work) без вызова модели.
+	if len(requests) != 2 {
+		t.Fatalf("requests=%d want 2", len(requests))
 	}
 	for _, c := range q.AgentCalls(job) {
 		if st := pyx.GetS(c, "state"); st != "received" && st != "completed" {
