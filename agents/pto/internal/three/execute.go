@@ -1430,6 +1430,34 @@ func reviewPackets(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, runner *R
 			packet := pending[0]
 			pending = pending[1:]
 			assigned, scope, partID := packet.Rows, packet.Scope, packet.PartID
+			if len(assigned) == 0 && prefix == "" {
+				// Часть без строк ВОР (титульные/технологические листы): вызов
+				// модели на 0 строк тратил 3–20 минут на пакет впустую. Покрытие
+				// страниц фиксируется программно со статусом no_work.
+				cov := pyx.L{}
+				for _, sAny := range scope {
+					sm, _ := sAny.(pyx.M)
+					if sm == nil {
+						continue
+					}
+					k := pyx.RefKey{FileID: pyx.GetS(sm, "fileId"), Page: pyx.Num(pyx.Get(sm, "page"))}
+					if savedPages[k] {
+						continue
+					}
+					cov = append(cov, pyx.M{"fileId": k.FileID, "page": k.Page, "status": "no_work",
+						"reason": "Страница без назначенных строк ВОР — покрытие подтверждено программно"})
+					savedPages[k] = true
+				}
+				if len(cov) > 0 {
+					*reviews = append(*reviews, pyx.M{
+						"partId": partID, "rowScope": pyx.L{}, "rowChecks": pyx.L{}, "entityChecks": pyx.L{},
+						"coverage": cov, "unknowns": pyx.L{}, "ruleChecks": pyx.L{}, "findingChecks": pyx.L{},
+						"summary": "Страницы без назначенных строк ВОР проверены программно",
+					})
+					checkpointAfterPersist(job)
+				}
+				continue
+			}
 			var existing pyx.M
 			for _, c := range q.AgentCalls(job) {
 				if pyx.GetS(c, "phase") == Phases["reviewer"]+".three."+partID {
