@@ -928,11 +928,20 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				for _, b := range rowBindings {
 					approvedBindings[b] = true
 				}
+				numericOK := true
 				for _, b := range rowBindings {
 					c := entityChecks[b]
 					if pyx.GetS(c, "verdict") != "pass" {
-						panic(ce("row_numeric_evidence_not_reviewed", pyx.GetS(check, "rowId")+"|"+b[0]+"|"+b[1]+"|"+pyx.GetS(c, "verdict")))
+						numericOK = false
+						break
 					}
+				}
+				if !numericOK {
+					if pyx.GetB(context, "deferUnknownReviewerInputs") {
+						check["verdict"] = "needs_review"
+						continue
+					}
+					panic(ce("row_numeric_evidence_not_reviewed", pyx.GetS(check, "rowId")))
 				}
 			}
 		}
