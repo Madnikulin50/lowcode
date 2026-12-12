@@ -313,6 +313,10 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 			bindings := EntitiesIn(pyx.Get(question, "parameterBindings"))
 			keep := (len(targets) == 0 && len(bindings) == 0) || mapIntersects(targets, rowIDs) ||
 				mapIntersects(bindings, ids) || refKeyIntersects(reviewerPages(pyx.GetL(question, "checkedSourceRefs")), covered)
+			if keep && len(targets) == 0 && len(bindings) == 0 && pyx.GetS(question, "effect") == "information" {
+				refs := pyx.GetL(question, "checkedSourceRefs")
+				keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+			}
 			if keep {
 				questions = append(questions, question)
 			}
@@ -384,6 +388,10 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 		}
 		affected := pyx.GetL(c, "affectedObjectIds")
 		keep := len(affected) == 0 || remarks[pyx.GetS(c, "id")]
+		if len(affected) == 0 && !remarks[pyx.GetS(c, "id")] {
+			refs := pyx.GetL(c, "sourceRefs")
+			keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+		}
 		if !keep {
 			affectedSet := map[string]bool{}
 			for _, a := range affected {
@@ -396,6 +404,31 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 		}
 	}
 	result["pdComments"] = keptComments
+	if facts := pyx.GetL(result, "assignmentFacts"); len(facts) > 0 {
+		keptFacts := pyx.L{}
+		for _, fAny := range facts {
+			fm, _ := fAny.(pyx.M)
+			if fm == nil {
+				continue
+			}
+			refs := pyx.GetL(fm, "sourceRefs")
+			keep := len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+			if !keep {
+				w, sn := pyx.GetS(fm, "work"), pyx.GetS(fm, "statement")
+				for _, r := range rows {
+					rn := pyx.GetS(r, "name")
+					if factMatchesRowName(w, rn) || factMatchesRowName(sn, rn) {
+						keep = true
+						break
+					}
+				}
+			}
+			if keep {
+				keptFacts = append(keptFacts, fm)
+			}
+		}
+		result["assignmentFacts"] = keptFacts
+	}
 	keptAnswers := pyx.L{}
 	for _, aAny := range pyx.GetL(result, "parameterAnswers") {
 		if am, ok := aAny.(pyx.M); ok && ids[pyx.GetS(am, "entityId")] {
@@ -508,6 +541,10 @@ func packedDataV1(data pyx.M, scope, originals pyx.L) pyx.M {
 			bindings := EntitiesIn(pyx.Get(question, "parameterBindings"))
 			keep := (len(targets) == 0 && len(bindings) == 0) || mapIntersects(targets, rowIDs) ||
 				mapIntersects(bindings, ids) || refKeyIntersects(reviewerPages(pyx.GetL(question, "checkedSourceRefs")), covered)
+			if keep && len(targets) == 0 && len(bindings) == 0 && pyx.GetS(question, "effect") == "information" {
+				refs := pyx.GetL(question, "checkedSourceRefs")
+				keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+			}
 			if keep {
 				questions = append(questions, question)
 			}
@@ -579,6 +616,10 @@ func packedDataV1(data pyx.M, scope, originals pyx.L) pyx.M {
 		}
 		affected := pyx.GetL(c, "affectedObjectIds")
 		keep := len(affected) == 0 || remarks[pyx.GetS(c, "id")]
+		if len(affected) == 0 && !remarks[pyx.GetS(c, "id")] {
+			refs := pyx.GetL(c, "sourceRefs")
+			keep = len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+		}
 		if !keep {
 			affectedSet := map[string]bool{}
 			for _, a := range affected {
@@ -591,6 +632,31 @@ func packedDataV1(data pyx.M, scope, originals pyx.L) pyx.M {
 		}
 	}
 	result["pdComments"] = keptComments
+	if facts := pyx.GetL(result, "assignmentFacts"); len(facts) > 0 {
+		keptFacts := pyx.L{}
+		for _, fAny := range facts {
+			fm, _ := fAny.(pyx.M)
+			if fm == nil {
+				continue
+			}
+			refs := pyx.GetL(fm, "sourceRefs")
+			keep := len(refs) == 0 || refKeyIntersects(reviewerPages(refs), covered)
+			if !keep {
+				w, sn := pyx.GetS(fm, "work"), pyx.GetS(fm, "statement")
+				for _, r := range rows {
+					rn := pyx.GetS(r, "name")
+					if factMatchesRowName(w, rn) || factMatchesRowName(sn, rn) {
+						keep = true
+						break
+					}
+				}
+			}
+			if keep {
+				keptFacts = append(keptFacts, fm)
+			}
+		}
+		result["assignmentFacts"] = keptFacts
+	}
 	keptAnswers := pyx.L{}
 	for _, aAny := range pyx.GetL(result, "parameterAnswers") {
 		if am, ok := aAny.(pyx.M); ok && ids[pyx.GetS(am, "entityId")] {
