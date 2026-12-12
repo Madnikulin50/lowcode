@@ -1155,7 +1155,7 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 				continue
 			}
 			id := pyx.GetS(cm, "rowId")
-			if pyx.GetS(cm, "rowContextSha256") != pyx.Str(pyx.Get(expected, id)) {
+			if pyx.GetS(cm, "reason") == "" || pyx.GetS(cm, "rowContextSha256") != pyx.Str(pyx.Get(expected, id)) {
 				unchanged = false
 			}
 		}

@@ -212,7 +212,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		outputCap := int64(12288)
 		switch {
 		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer"):
-			outputCap = 8192
+			outputCap = 4096
 		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer"):
 			outputCap = 8192
 		}
