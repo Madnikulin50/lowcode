@@ -72,9 +72,9 @@ func ParseBBoxNumberedRows(xhtml []byte) []NumberedRow {
 	}
 	// Кандидаты в номера строк: отдельные целые числа 1..99.
 	type anchor struct {
-		num    int
-		x, y   float64
-		w      bboxWord
+		num  int
+		x, y float64
+		w    bboxWord
 	}
 	var ints []anchor
 	for _, w := range words {
@@ -137,9 +137,9 @@ func ParseBBoxNumberedRows(xhtml []byte) []NumberedRow {
 
 	// Ищем колонку количеств: число + единица на той же строке (±3 pt).
 	type qtyHit struct {
-		x, y  float64
-		val   string
-		unit  string
+		x, y float64
+		val  string
+		unit string
 	}
 	hits := map[int]qtyHit{}
 	qtyXSum := 0.0

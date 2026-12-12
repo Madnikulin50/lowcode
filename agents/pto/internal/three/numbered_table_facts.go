@@ -33,11 +33,11 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 		}
 	}
 	type pageTable struct {
-		key      pyx.RefKey
-		pageID   string
-		pdfSHA   string
-		objName  string
-		isTable  bool
+		key     pyx.RefKey
+		pageID  string
+		pdfSHA  string
+		objName string
+		isTable bool
 	}
 	var candidates []pageTable
 	for _, pAny := range pyx.GetL(prepared, "pages") {
@@ -94,10 +94,10 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 			}
 			newFacts = append(newFacts, pyx.M{
 				"kind": kind, "work": r.Name, "object": cand.objName,
-				"statement":   stmt,
-				"sourceRefs":  pyx.L{pyx.M{"fileId": cand.key.FileID, "page": cand.key.Page, "region": nil}},
-				"drawingHints": pyx.L{},
-				"tableSection": section,
+				"statement":     stmt,
+				"sourceRefs":    pyx.L{pyx.M{"fileId": cand.key.FileID, "page": cand.key.Page, "region": nil}},
+				"drawingHints":  pyx.L{},
+				"tableSection":  section,
 				"numberedTable": true,
 			})
 			addedFacts++
