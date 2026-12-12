@@ -2398,3 +2398,34 @@ func RecoverInvalidCalculationChains(role string, wire, manifest pyx.M) (pyx.M, 
 	}
 	return wire, pyx.M{"detachedInvalidChainRowIds": stringsToAny(detached)}
 }
+
+// RecoverReviewCheckReasons — заполняет пустые reason в rowChecks/entityChecks/
+// findingChecks ревьюера (grammar не навязывает minLength).
+func RecoverReviewCheckReasons(role string, wire pyx.M) (pyx.M, pyx.M) {
+	if role != "reviewer" || wire == nil {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	filled := 0
+	for _, key := range []string{"rowChecks", "entityChecks", "findingChecks"} {
+		for _, cAny := range pyx.GetL(outputs, key) {
+			cm, _ := cAny.(pyx.M)
+			if cm == nil || pyx.GetS(cm, "reason") != "" {
+				continue
+			}
+			if pyx.GetS(cm, "verdict") == "pass" || pyx.GetS(cm, "status") == "suitable" {
+				cm["reason"] = "Нарушений не выявлено."
+			} else {
+				cm["reason"] = "Требуется проверка (обоснование не указано моделью)."
+			}
+			filled++
+		}
+	}
+	if filled == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"filledCheckReasons": int64(filled)}
+}
