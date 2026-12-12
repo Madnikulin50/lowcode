@@ -18,7 +18,9 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/ledongthuc/pdf"
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
@@ -87,8 +89,12 @@ func deterministicID(pdfBytes []byte) []byte {
 	return out
 }
 
-// splitPagesPDFSeparate — детерминированное разделение PDF на одностраничные
-// PDF через pdfseparate (poppler). Возвращает содержимое страниц по порядку.
+// splitPagesPDFSeparate — разделение PDF на одностраничные PDF (poppler).
+// На больших САПР-томах pdfseparate копирует общий граф объектов каталога
+// (StructTree/ресурсы) в каждую страницу: 128-МБ том превращается в 278 файлов
+// по 127 МБ (~40 минут CPU и десятки ГБ на диске). Для больших файлов и при
+// раздувании страниц используется pdftocairo -pdf -f i -l i: он записывает
+// только содержимое страницы (~0,1 с и ~100 КБ), сохраняя текст и вектор.
 func splitPagesPDFSeparate(data []byte) ([][]byte, error) {
 	tmp, err := os.MkdirTemp("", "inzh-split-")
 	if err != nil {
@@ -99,16 +105,22 @@ func splitPagesPDFSeparate(data []byte) ([][]byte, error) {
 	if err := os.WriteFile(src, data, 0o600); err != nil {
 		return nil, err
 	}
+	pageCount := 0
+	if r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data))); err == nil {
+		pageCount = r.NumPage()
+	}
+	cairoBin, cairoErr := exec.LookPath("pdftocairo")
+	if cairoErr == nil && pageCount > 1 && len(data) >= 16<<20 {
+		if out, err := splitPagesWithCairo(cairoBin, src, tmp, pageCount); err == nil {
+			return out, nil
+		}
+	}
 	binary, err := exec.LookPath("pdfseparate")
 	if err != nil {
 		return nil, err
 	}
 	pattern := filepath.Join(tmp, "page-%d.pdf")
 	if err := exec.Command(binary, src, pattern).Run(); err != nil {
-		return nil, err
-	}
-	entries, err := os.ReadDir(tmp)
-	if err != nil {
 		return nil, err
 	}
 	var out [][]byte
@@ -123,7 +135,62 @@ func splitPagesPDFSeparate(data []byte) ([][]byte, error) {
 		}
 		out = append(out, raw)
 	}
-	_ = entries
+	if cairoErr == nil && len(out) > 1 {
+		limit := int64(len(data))/int64(len(out))*4 + 4<<20
+		if limit < 16<<20 {
+			limit = 16 << 20
+		}
+		for _, p := range out {
+			if int64(len(p)) > limit {
+				if fixed, err := splitPagesWithCairo(cairoBin, src, tmp, len(out)); err == nil {
+					return fixed, nil
+				}
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func splitPagesWithCairo(cairoBin, src, tmp string, pageCount int) ([][]byte, error) {
+	out := make([][]byte, pageCount)
+	sem := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var firstErr error
+	for i := 1; i <= pageCount; i++ {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(p int) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			dst := filepath.Join(tmp, fmt.Sprintf("cairo-%d.pdf", p))
+			pstr := strconv.Itoa(p)
+			err := exec.Command(cairoBin, "-pdf", "-f", pstr, "-l", pstr, src, dst).Run()
+			if err != nil {
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = fmt.Errorf("pdftocairo page %d: %w", p, err)
+				}
+				mu.Unlock()
+				return
+			}
+			raw, err := os.ReadFile(dst)
+			if err != nil {
+				mu.Lock()
+				if firstErr == nil {
+					firstErr = err
+				}
+				mu.Unlock()
+				return
+			}
+			out[p-1] = raw
+		}(i)
+	}
+	wg.Wait()
+	if firstErr != nil {
+		return nil, firstErr
+	}
 	return out, nil
 }
 
