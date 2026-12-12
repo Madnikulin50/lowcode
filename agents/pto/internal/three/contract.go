@@ -1076,6 +1076,15 @@ func ValidateResponse(role string, reply pyx.M, context pyx.M) pyx.M {
 				check["checkedAnswers"] = filled
 			}
 			if pyx.GetS(check, "verdict") == "pass" && (value == nil || (!overlapAny(refs, pagesOf(pyx.GetL(entity, "sourceRefs"))) && len(answerKeys) == 0)) {
+				if pyx.GetB(context, "deferUnknownReviewerInputs") {
+					// Модель подтвердила значение, указав страницу вне sourceRefs
+					// сущности: деградируем до needs_review вместо остановки прогона.
+					check["verdict"] = "needs_review"
+					if pyx.GetS(check, "reason") == "" {
+						check["reason"] = "Указанный источник не пересекается с источником сущности — требуется сверка."
+					}
+					continue
+				}
 				panic(ce("entity_confirmation_without_evidence", ""))
 			}
 		}
