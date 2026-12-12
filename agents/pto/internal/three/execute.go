@@ -874,6 +874,12 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 		}
 		// Чтение завершено.
 		readerCompleted = true
+		if resumed == nil || resumed.NeedsComposer {
+			ensureNumberedTableFacts(state, prepared, func(pageID string) ([]byte, error) {
+				return q.PreparedBlob(job, pyx.GetS(prepared, "inputSha256"), pageID)
+			})
+			checkSourceNumbers()
+		}
 		state["fileHashes"] = pyx.L{}
 		for _, c := range pyx.GetL(prepared, "coverage") {
 			cm := c.(pyx.M)
