@@ -34,6 +34,8 @@ type ExecuteOptions struct {
 	// Continuation/ImportedEvidence — активные пути продолжения (этап 3+).
 	Continuation     any
 	ImportedEvidence any
+	// ComparisonFiles — эталонные ВОР/ЛСР заказчика (xlsx) для сверки.
+	ComparisonFiles []ComparisonFile
 }
 
 // PartLedger — необязательный журнал состояния частей (изоляция отказов).
@@ -1275,6 +1277,7 @@ func Execute(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, opts ExecuteOpt
 	if issue == "" && pyx.GetS(result, "status") != "calculated_draft" {
 		issue = "three_agent_partial_result"
 	}
+	AttachVorComparison(result, opts.ComparisonFiles)
 	confirmed := 0
 	for _, r := range pyx.GetL(result, "rows") {
 		if pyx.GetS(r.(pyx.M), "status") == "confirmed" {

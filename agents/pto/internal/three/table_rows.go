@@ -120,7 +120,9 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			continue
 		}
 		section := "Основные работы"
-		if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
+		if ts := strings.TrimSpace(pyx.GetS(fm, "tableSection")); ts != "" {
+			section = ts
+		} else if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
 			section = strings.TrimSpace(prefix[:m[1]-1])
 		}
 		refs := pyx.GetL(fm, "sourceRefs")
@@ -131,7 +133,7 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 				break
 			}
 		}
-		if onDrawing && prep.IsMaterialName(name) {
+		if onDrawing && !pyx.GetB(fm, "numberedTable") && prep.IsMaterialName(name) {
 			continue
 		}
 		out = append(out, quantityFact{

@@ -487,7 +487,8 @@ func (e *RoleExecutor) PageEvidence(refs pyx.L) pyx.L {
 					}
 				}()
 				aid = prep.BoundedPage(prep.CachedReadingPage(raw, page, ""), key.FileID, key.Page, 24000)
-				if tbl := prep.NumberedTableEvidenceLines(raw); len(tbl) > 0 {
+				tbl := append(prep.NumberedTableEvidenceLines(raw), prep.CartogramLegendEvidenceLines(raw)...)
+				if len(tbl) > 0 {
 					aid["nativeLines"] = append(tbl, pyx.GetL(aid, "nativeLines")...)
 				}
 			}()

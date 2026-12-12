@@ -30,24 +30,29 @@ const JOB_SUFFIX = process.env.PTO_JOB_SUFFIX || '20261128-03'
 const ONLY = process.env.PTO_ONLY || ''
 
 // Комплекты этой загрузки: один объект = один комплект.
-// NB: xlsx-входы пайплайном не поддерживаются (pilot_format_not_supported,
-// как и в python-референсе) — ЛСР/ВОР xlsx остаётся в compose как вложение.
-const KITS = [
-  {
-    kitId: 'zhukovskogo-8s3',
-    title: 'Жуковского 8с3 — ПД',
-    discipline: 'ОКН',
-    files: [
-      'ПР_19-08)2026 ПД_Жуковского 8с3 (1)(1).pdf',
-    ],
-  },
-  {
-    kitId: 'rektorsky-domik-tverskaya-5a',
-    title: 'Ректорский домик, Тверская 5А — КП',
-    discipline: 'ОКН',
-    files: ['КП_Ректорский_домик»_г_Москва_ул_Тверская_д_5А.pdf'],
-  },
-]
+// xlsx не идёт в manifest.files (pilot_format_not_supported), но сохраняется
+// в MinIO originals — воркер использует его как эталон для сверки ВОР.
+const KITS = process.env.PTO_KITS_JSON
+  ? JSON.parse(readFileSync(process.env.PTO_KITS_JSON, 'utf8'))
+  : [
+      {
+        kitId: 'zhukovskogo-8s3',
+        title: 'Жуковского 8с3 — ПД',
+        discipline: 'ОКН',
+        files: [
+          'ПР_19-08)2026 ПД_Жуковского 8с3 (1)(1).pdf',
+        ],
+        comparisonFiles: [
+          'ЛСР_1_+_ВОР_+_картограммы_ред_9_—_Жуковского_8с3_2_1.xlsx',
+        ],
+      },
+      {
+        kitId: 'rektorsky-domik-tverskaya-5a',
+        title: 'Ректорский домик, Тверская 5А — КП',
+        discipline: 'ОКН',
+        files: ['КП_Ректорский_домик»_г_Москва_ул_Тверская_д_5А.pdf'],
+      },
+    ]
 
 // --- каноническая форма (python json.dumps sort_keys, ensure_ascii=False) ---
 function canon (v) {
@@ -209,6 +214,9 @@ async function main () {
     const uploaded = []
     for (const name of kit.files) {
       uploaded.push(await uploadFile(kit.kitId, resolveFile(FILES_DIR, name)))
+    }
+    for (const name of kit.comparisonFiles || []) {
+      await uploadFile(kit.kitId, resolveFile(FILES_DIR, name))
     }
 
     const jobId = `${kit.kitId}-${JOB_SUFFIX}`

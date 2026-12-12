@@ -5,7 +5,6 @@
 package worker
 
 import (
-	"sync"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -18,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
@@ -349,9 +349,11 @@ func (w *Worker) process(ctx context.Context, job *queue.Job) (outcome pyx.M, er
 		logEvent("pto_unconfirmed_calls_reset", map[string]any{"jobId": job.ID, "count": n})
 	}
 
+	comparisonFiles := w.loadComparisonFiles(ctx, job.KitID)
 	outcome = three.Execute(adapter, jobMap, manifest, prepared, three.ExecuteOptions{
-		Transport:      w.cfg.Transport,
-		ReaderParallel: w.cfg.ReaderParallel,
+		Transport:       w.cfg.Transport,
+		ReaderParallel:  w.cfg.ReaderParallel,
+		ComparisonFiles: comparisonFiles,
 	})
 
 	// Транзиентная остановка (шлюз/модель были недоступны): это не итог
@@ -535,6 +537,35 @@ func (w *Worker) digestOriginal(ctx context.Context, kitID string, file pyx.M) (
 		return nil, errors.New("original_hash_mismatch")
 	}
 	return pyx.M{"id": pyx.GetS(file, "id"), "path": pyx.GetS(file, "path"), "size": size, "sha256": digest}, nil
+}
+
+// loadComparisonFiles — эталонные ВОР/ЛСР заказчика (.xlsx) из originals
+// комплекта: не являются входом геометрического пайплайна, используются
+// только для детерминированной сверки итоговой ВОР.
+func (w *Worker) loadComparisonFiles(ctx context.Context, kitID string) []three.ComparisonFile {
+	if w.cfg.Store == nil {
+		return nil
+	}
+	keys, err := w.cfg.Store.ListBucket(ctx, w.cfg.Bucket, "kits/"+kitID+"/originals/")
+	if err != nil {
+		return nil
+	}
+	var out []three.ComparisonFile
+	for _, key := range keys {
+		if !strings.HasSuffix(strings.ToLower(key), ".xlsx") {
+			continue
+		}
+		obj, err := w.cfg.Store.Get(ctx, key)
+		if err != nil {
+			continue
+		}
+		data, err := io.ReadAll(io.LimitReader(obj, 32<<20))
+		obj.Close()
+		if err == nil && len(data) > 0 {
+			out = append(out, three.ComparisonFile{Name: filepath.Base(key), Data: data})
+		}
+	}
+	return out
 }
 
 // prepare — порт preparation_runner.prepare_job (базовый путь, без office/rar).

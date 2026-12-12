@@ -748,8 +748,9 @@ func (s *Server) vorJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	result, _ := outcome["result"].(map[string]any)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"rows":  result["rows"],
-		"chief": outcome["chief"],
+		"rows":       result["rows"],
+		"chief":      outcome["chief"],
+		"comparison": result["vorComparison"],
 	})
 }
 

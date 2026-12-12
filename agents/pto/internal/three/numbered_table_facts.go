@@ -11,7 +11,22 @@ import (
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
-var tablePageHintRe = regexp.MustCompile(`(?i)ведомост|наименование\s+работ|столбец\s+«(?:площадь|кол-во)`)
+var (
+	tablePageHintRe   = regexp.MustCompile(`(?i)ведомост|наименование\s+работ|столбец\s+«(?:площадь|кол-во)`)
+	cartogramPageRe   = regexp.MustCompile(`(?i)картограмма\s+дефектов`)
+	legendPageRe      = regexp.MustCompile(`(?i)условные\s+обозначения`)
+	repairWorkTableRe = regexp.MustCompile(`(?i)ведомость\s+ремонтных\s+работ`)
+)
+
+func preparedPage(prepared pyx.M, key pyx.RefKey) pyx.M {
+	for _, pAny := range pyx.GetL(prepared, "pages") {
+		if pm, ok := pAny.(pyx.M); ok && pm != nil &&
+			pyx.GetS(pm, "fileId") == key.FileID && pyx.Num(pyx.Get(pm, "page")) == key.Page {
+			return pm
+		}
+	}
+	return nil
+}
 
 // ensureNumberedTableFacts — заменяет факты читателя с табличных страниц на
 // геометрически восстановленные нумерованные строки (pdftotext -bbox-layout).
@@ -33,11 +48,11 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 		}
 	}
 	type pageTable struct {
-		key     pyx.RefKey
-		pageID  string
-		pdfSHA  string
-		objName string
-		isTable bool
+		key       pyx.RefKey
+		pageID    string
+		pdfSHA    string
+		objName   string
+		cartogram bool
 	}
 	var candidates []pageTable
 	for _, pAny := range pyx.GetL(prepared, "pages") {
@@ -47,16 +62,19 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 		}
 		key := pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}
 		native := pyx.GetS(pm, "nativeText")
-		hint := tablePageHintRe.MatchString(native) || factPages[key] >= 3
+		isCartogram := cartogramPageRe.MatchString(native) && legendPageRe.MatchString(native)
+		hint := isCartogram || tablePageHintRe.MatchString(native) || factPages[key] >= 3
 		if !hint {
 			continue
 		}
 		obj := ""
 		if regexp.MustCompile(`(?i)фасад`).MatchString(native) {
 			obj = "Фасады"
+		} else if regexp.MustCompile(`(?i)приямк`).MatchString(native) {
+			obj = "Приямок"
 		}
 		candidates = append(candidates, pageTable{
-			key: key, pageID: pyx.GetS(pm, "id"), pdfSHA: pyx.GetS(pm, "pagePdfSha256"), objName: obj, isTable: true,
+			key: key, pageID: pyx.GetS(pm, "id"), pdfSHA: pyx.GetS(pm, "pagePdfSha256"), objName: obj, cartogram: isCartogram,
 		})
 	}
 	if len(candidates) == 0 {
@@ -75,15 +93,26 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 				continue
 			}
 		}
-		rows := prep.ExtractNumberedTableRows(raw)
-		if len(rows) < 3 {
-			continue
-		}
 		kind := "work"
 		section := "Ведомость ремонтных работ"
-		if prep.LooksLikeMaterialRows(rows) {
-			kind = "material"
-			section = "Ведомость материалов"
+		var rows []prep.NumberedRow
+		if cand.cartogram {
+			rows = prep.ExtractCartogramLegendRows(raw)
+			section = "Картограмма дефектов"
+		} else {
+			rows = prep.ExtractNumberedTableRows(raw)
+			if len(rows) < 3 {
+				continue
+			}
+			// Заголовок «Ведомость ремонтных работ» задаёт работы, даже если
+			// строки названы по материалу/конструкции («Кирпич М150», «Труба 40х40»).
+			if !repairWorkTableRe.MatchString(pyx.GetS(preparedPage(prepared, cand.key), "nativeText")) && prep.LooksLikeMaterialRows(rows) {
+				kind = "material"
+				section = "Ведомость материалов"
+			}
+		}
+		if len(rows) == 0 {
+			continue
 		}
 		replaced[cand.key] = true
 		replacedPages++
@@ -94,11 +123,12 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 			}
 			newFacts = append(newFacts, pyx.M{
 				"kind": kind, "work": r.Name, "object": cand.objName,
-				"statement":     stmt,
-				"sourceRefs":    pyx.L{pyx.M{"fileId": cand.key.FileID, "page": cand.key.Page, "region": nil}},
-				"drawingHints":  pyx.L{},
-				"tableSection":  section,
-				"numberedTable": true,
+				"statement":       stmt,
+				"sourceRefs":      pyx.L{pyx.M{"fileId": cand.key.FileID, "page": cand.key.Page, "region": nil}},
+				"drawingHints":    pyx.L{},
+				"tableSection":    section,
+				"numberedTable":   true,
+				"cartogramLegend": cand.cartogram,
 			})
 			addedFacts++
 		}

@@ -14,41 +14,63 @@
       <div v-else-if="!rows.length" class="text-secondary">
         {{ $t('ptoVor.empty', 'Строки ВОР ещё не рассчитаны') }}
       </div>
-      <table v-else class="table table-sm table-hover align-middle mb-0">
-        <thead class="sticky-top bg-body">
-          <tr>
-            <th style="width: 3rem">№</th>
-            <th>{{ $t('ptoVor.position') }}</th>
-            <th style="width: 8rem">{{ $t('ptoVor.section') }}</th>
-            <th style="width: 9rem" class="text-end">{{ $t('ptoVor.quantity') }}</th>
-            <th style="width: 6rem">{{ $t('ptoVor.unit') }}</th>
-            <th v-if="options.showBasis">{{ $t('ptoVor.basis') }}</th>
-            <th style="width: 11rem">{{ $t('ptoVor.status') }}</th>
-            <th v-if="options.showChecks" style="width: 30%">{{ $t('ptoVor.checks') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(row, i) in rows" :key="row.id || i">
-            <td>{{ i + 1 }}</td>
-            <td>{{ row.name || row.id }}</td>
-            <td>{{ row.section }}</td>
-            <td class="text-end font-monospace">
-              <span v-if="usesProjectQuantity(row)" class="badge text-bg-light border">{{ projectQuantity(row) }} · {{ $t('ptoVor.byPD') }}</span>
-              <template v-else>{{ row.quantity ?? '—' }}</template>
-            </td>
-            <td>{{ row.unit }}</td>
-            <td v-if="options.showBasis" class="small text-secondary">
-              {{ basisOf(row) }}
-            </td>
-            <td>
-              <span class="badge" :class="statusClass(row)">{{ statusLabel(row) }}</span>
-            </td>
-            <td v-if="options.showChecks" class="small text-secondary">
-              {{ (row.checks || []).join('; ') }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <template v-else>
+        <div v-if="comparison" class="alert alert-info py-2 px-3 mb-2 small">
+          <div>{{ comparison.summary }}</div>
+          <details v-if="calculatedMissing.length" class="mt-1">
+            <summary class="text-secondary" style="cursor: pointer">
+              Расчётные позиции сметчика из ВОР заказчика ({{ calculatedMissing.length }}) — в графической ВОР ПД отдельной строкой не выделены
+            </summary>
+            <ul class="mb-0 mt-1 ps-3">
+              <li v-for="m in calculatedMissing" :key="m.pos">
+                <strong>п. {{ m.pos }}</strong> — {{ m.name }}: <span class="font-monospace">{{ m.quantity }} {{ m.unit }}</span>
+              </li>
+            </ul>
+          </details>
+        </div>
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="sticky-top bg-body">
+            <tr>
+              <th style="width: 3rem">№</th>
+              <th>{{ $t('ptoVor.position') }}</th>
+              <th style="width: 8rem">{{ $t('ptoVor.section') }}</th>
+              <th style="width: 9rem" class="text-end">{{ $t('ptoVor.quantity') }}</th>
+              <th style="width: 6rem">{{ $t('ptoVor.unit') }}</th>
+              <th v-if="options.showBasis">{{ $t('ptoVor.basis') }}</th>
+              <th style="width: 11rem">{{ $t('ptoVor.status') }}</th>
+              <th v-if="hasComparison" style="width: 13rem">Сверка с ВОР заказчика</th>
+              <th v-if="options.showChecks" style="width: 25%">{{ $t('ptoVor.checks') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, i) in rows" :key="row.id || i">
+              <td>{{ i + 1 }}</td>
+              <td>{{ row.name || row.id }}</td>
+              <td>{{ row.section }}</td>
+              <td class="text-end font-monospace">
+                <span v-if="usesProjectQuantity(row)" class="badge text-bg-light border">{{ projectQuantity(row) }} · {{ $t('ptoVor.byPD') }}</span>
+                <template v-else>{{ row.quantity ?? '—' }}</template>
+              </td>
+              <td>{{ row.unit }}</td>
+              <td v-if="options.showBasis" class="small text-secondary">
+                {{ basisOf(row) }}
+              </td>
+              <td>
+                <span class="badge" :class="statusClass(row)">{{ statusLabel(row) }}</span>
+              </td>
+              <td v-if="hasComparison">
+                <span v-if="row.comparison" class="badge" :class="comparisonClass(row.comparison.status)" :title="row.comparison.label">
+                  {{ comparisonLabel(row.comparison) }}
+                </span>
+                <span v-else class="text-secondary">—</span>
+              </td>
+              <td v-if="options.showChecks" class="small text-secondary">
+                {{ (row.checks || []).join('; ') }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
       <div v-if="summary" class="small text-secondary mt-2">{{ summary }}</div>
     </div>
   </Wrap>
@@ -80,8 +102,27 @@ const { processing, isProcessing, options } = usePageBlockBase(props, {})
 
 const rows = ref([])
 const summary = ref('')
+const comparison = ref(null)
 const error = ref('')
 const processingRemote = ref(false)
+
+const hasComparison = computed(() => !!comparison.value)
+const calculatedMissing = computed(() => (comparison.value?.missingInVor || []).filter(m => m.calculated))
+
+const comparisonLabel = (c) => {
+  if (c.status === 'matched' || c.status === 'matched_sum') return `ВОР заказчика п. ${c.customerPos}`
+  if (c.status === 'confirmed_by_cartogram') return 'Картограмма ✓'
+  if (c.status === 'quantity_mismatch') return `Расхождение п. ${c.customerPos}`
+  return 'Нет в ВОР заказчика'
+}
+
+const comparisonClass = (status) => ({
+  matched: 'text-bg-success',
+  matched_sum: 'text-bg-success',
+  confirmed_by_cartogram: 'text-bg-primary',
+  quantity_mismatch: 'text-bg-danger',
+  not_in_customer_vor: 'text-bg-light border',
+}[status] || 'text-bg-light')
 
 const kitId = computed(() => {
   const field = options.value.kitIdField
@@ -130,6 +171,7 @@ async function load () {
   error.value = ''
   rows.value = []
   summary.value = ''
+  comparison.value = null
   if (!kitId.value) {
     error.value = 'Откройте запись комплекта ПТО'
     return
@@ -148,6 +190,7 @@ async function load () {
     processingRemote.value = !!data.processing
     rows.value = data.rows || []
     summary.value = data.chief?.summary || ''
+    comparison.value = data.comparison || null
   } catch (e) {
     error.value = 'Не удалось загрузить ВОР'
   } finally {
