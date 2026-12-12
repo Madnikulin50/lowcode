@@ -1821,10 +1821,22 @@ func RecoverFormulaResearch(wire pyx.M) (pyx.M, pyx.M) {
 	changed := false
 	kept := pyx.L{}
 	dropped := 0
+	rowIDs := map[string]bool{}
+	for _, rAny := range pyx.GetL(outputs, "rows") {
+		if rm, ok := rAny.(pyx.M); ok && pyx.GetS(rm, "id") != "" {
+			rowIDs[pyx.GetS(rm, "id")] = true
+		}
+	}
 	for _, itAny := range items {
 		im, ok := itAny.(pyx.M)
 		if !ok {
 			kept = append(kept, itAny)
+			continue
+		}
+		rid := pyx.GetS(im, "rowId")
+		if rid == "" || pyx.Has(outputs, "rows") && !rowIDs[rid] {
+			dropped++
+			changed = true
 			continue
 		}
 		status := pyx.GetS(im, "status")

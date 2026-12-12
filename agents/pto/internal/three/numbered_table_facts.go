@@ -159,6 +159,18 @@ func isComposerNoiseFact(fm pyx.M) bool {
 	if kind == "header_info" || strings.HasPrefix(work, "header_info") {
 		return true
 	}
+	for _, col := range []string{"столбец «Масштаб»", "столбец «Лист»", "столбец «Отметка»", "столбец «Обозначение»", "столбец «Кол.»"} {
+		if strings.Contains(stmt, col) {
+			return true
+		}
+	}
+	if normalizeFacade(pyx.GetS(fm, "work")) != "" {
+		lowStmt := strings.ToLower(stmt)
+		if strings.TrimSpace(stmt) == strings.TrimSpace(pyx.GetS(fm, "work")) ||
+			strings.HasPrefix(lowStmt, "масштаб ") || strings.HasPrefix(lowStmt, "отметка ") {
+			return true
+		}
+	}
 	for _, prefix := range []string{
 		"инв. №", "взам. инв", "лист", "формат", "шифр", "масштаб", "стадия",
 		"разраб.", "гап", "гип", "подпись", "согласовано", "редактирование технического задания",
