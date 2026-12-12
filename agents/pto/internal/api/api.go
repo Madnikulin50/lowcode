@@ -4,7 +4,6 @@
 package api
 
 import (
-	"log"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -13,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -21,22 +21,22 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/madnikulin50/lowcode/agents/sdk"
-	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/queue"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/three"
 	"github.com/madnikulin50/lowcode/agents/pto/internal/xlsx"
+	"github.com/madnikulin50/lowcode/agents/sdk"
+	"github.com/madnikulin50/lowcode/agents/sdk/storage"
 )
 
 // Config — зависимости API.
 type Config struct {
-	Store      *storage.ObjectStore
-	Queue      *queue.Queue
-	DB         *sql.DB // nil — очередь выключена
-	Compose    *sdk.Client
-	ComposeNS  uint64
-	Bucket     string
-	PublicURL  string
+	Store     *storage.ObjectStore
+	Queue     *queue.Queue
+	DB        *sql.DB // nil — очередь выключена
+	Compose   *sdk.Client
+	ComposeNS uint64
+	Bucket    string
+	PublicURL string
 }
 
 // Server — HTTP handlers.
@@ -407,6 +407,14 @@ func (s *Server) mirrorJobStatus(ctx context.Context, kitID string, value map[st
 		}
 	}
 
+	if jobState == "done" || jobState == "failed" || jobState == "cancelled" {
+		values["finished_at"] = time.Now().UTC().Format(time.RFC3339)
+		if jobState == "done" {
+			values["phase"] = "done"
+			values["progress"] = "100"
+			values["progress_note"] = ""
+		}
+	}
 	if jobID != "" {
 		if existing, err := s.cfg.Compose.FilterRecords(ctx, "pto_job", "job_id = "+sdk.QuoteFilterString(jobID)); err == nil && len(existing) > 0 {
 			return s.cfg.Compose.UpdateValues(ctx, "pto_job", existing[0].ID, values)
@@ -457,6 +465,17 @@ func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result
 	if len(questions) == 0 {
 		return
 	}
+	nonActionable := map[string]bool{}
+	if qr, ok := result["questionReconciliation"].(map[string]any); ok {
+		for _, dAny := range sliceOf(qr["decisions"]) {
+			if d, ok := dAny.(map[string]any); ok {
+				switch st, _ := d["status"].(string); st {
+				case "internal_check", "source_note", "found_in_project", "document_note", "resolved":
+					nonActionable[firstString(d, "questionId")] = true
+				}
+			}
+		}
+	}
 	existing := map[string]bool{}
 	if records, err := s.cfg.Compose.ListRecords(ctx, "pto_question", ""); err == nil {
 		for _, r := range records {
@@ -470,12 +489,25 @@ func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result
 		}
 	}
 	for _, q := range questions {
+		if nonActionable[firstString(q, "id")] || !actionableQuestion(q) {
+			continue
+		}
 		text := firstString(q, "question", "text", "summary", "description")
+		if text == "" {
+			text = firstString(q, "missingItem")
+			if req := firstString(q, "requestedDocumentOrParameter"); req != "" {
+				text += "\nЧто нужно: " + req
+			}
+			if reason := firstString(q, "reason"); reason != "" {
+				text += "\nПричина: " + reason
+			}
+		}
+		text = strings.TrimSpace(text)
 		if text == "" || existing[text] {
 			continue
 		}
 		refs := map[string]any{}
-		for _, k := range []string{"rowIds", "sourceRefs", "area", "impact", "requiredDecision"} {
+		for _, k := range []string{"rowIds", "checkedSourceRefs", "sourceRefs", "area", "impact", "requiredDecision", "decisionKey"} {
 			if v, ok := q[k]; ok && v != nil {
 				refs[k] = v
 			}
@@ -489,6 +521,37 @@ func (s *Server) mirrorQuestions(ctx context.Context, kitRecordID uint64, result
 		})
 		existing[text] = true
 	}
+}
+
+// actionableQuestion — в inbox инженера попадают только вопросы, требующие его
+// решения; внутренние проверки системы и информационные заметки не создают задач.
+func actionableQuestion(q map[string]any) bool {
+	if s, _ := q["status"].(string); s != "" && s != "open" && s != "needs_engineer" {
+		return false
+	}
+	if eff, _ := q["effect"].(string); eff == "information" {
+		return false
+	}
+	switch cause, _ := q["cause"].(string); cause {
+	case "not_relevant", "reference_lookup", "source_unreadable", "extraction_error", "measurement_not_performed", "source_excluded":
+		return false
+	}
+	for _, holder := range []map[string]any{q, mapOf(q["reconciliation"])} {
+		switch st, _ := holder["reviewStatus"].(string); st {
+		case "internal_check", "source_note", "found_in_project", "document_note", "resolved":
+			return false
+		}
+		switch st, _ := holder["status"].(string); st {
+		case "internal_check", "source_note", "found_in_project", "document_note", "resolved":
+			return false
+		}
+	}
+	return true
+}
+
+func mapOf(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	return m
 }
 
 func sliceOf(v any) []any {

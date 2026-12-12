@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
 // NumberedRow — строка нумерованной таблицы работ/материалов, извлечённая
@@ -63,6 +65,31 @@ func ExtractNumberedTableRows(pagePDF []byte) []NumberedRow {
 		return nil
 	}
 	return ParseBBoxNumberedRows(out)
+}
+
+// NumberedTableEvidenceLines — строки nativeLines с точными токенами количеств
+// из геометрического разбора таблицы. Линейный GetPlainText САПР разносит ячейки
+// по разным строкам, а фильтр номеров страниц (^\d+$) удаляет одиночную «1» из
+// «1 шт.»; координатный разбор возвращает точную пару число + единица.
+func NumberedTableEvidenceLines(pagePDF []byte) pyx.L {
+	rows := ExtractNumberedTableRows(pagePDF)
+	if len(rows) == 0 {
+		return nil
+	}
+	out := make(pyx.L, 0, len(rows))
+	for _, r := range rows {
+		id := "t" + strconv.Itoa(r.Num)
+		out = append(out, pyx.M{
+			"id":     id,
+			"text":   r.Name + " — " + r.Quantity + " " + r.Unit,
+			"bboxPt": pyx.L{0, 0, 0, 0},
+			"tokens": pyx.L{pyx.M{
+				"id": id + ":0", "literal": r.Quantity, "unit": r.Unit,
+				"bboxPt": pyx.L{0, 0, 0, 0},
+			}},
+		})
+	}
+	return out
 }
 
 func ParseBBoxNumberedRows(xhtml []byte) []NumberedRow {

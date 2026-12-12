@@ -92,3 +92,28 @@ func TestBindNativeSourceTokens(t *testing.T) {
 		t.Fatal("explicit anchor must be preserved")
 	}
 }
+
+func TestBindNumberedTablePieceRow(t *testing.T) {
+	page131 := pyx.M{
+		"fileId": "f1", "page": int64(131),
+		"nativeLines": pyx.L{
+			pyx.M{"id": "t11", "text": "Ремонт Дверного полотна Служебного входа — 1 шт", "bboxPt": pyx.L{0, 0, 0, 0}, "tokens": pyx.L{
+				pyx.M{"id": "t11:0", "literal": "1", "unit": "шт", "bboxPt": pyx.L{0, 0, 0, 0}},
+			}},
+			pyx.M{"id": "n106", "text": "шт. ", "tokens": pyx.L{}},
+		},
+	}
+	entity := pyx.M{
+		"id": "hydrated:fact:f054", "kind": "work_scope", "unit": "шт",
+		"values":     pyx.M{"quantity": "1"},
+		"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(131)}},
+	}
+	if !bindNativeSourceTokens(entity, pyx.L{page131}) {
+		t.Fatal("expected 1 шт binding from numbered table evidence")
+	}
+	report := vor.NumericReviewResult(pyx.L{entity}, pyx.L{page131}, pyx.L{})
+	check := pyx.GetL(report, "checks")[0].(pyx.M)
+	if pyx.GetS(check, "status") != "matched_native" || !pyx.GetB(check, "quantityInputAllowed") {
+		t.Fatalf("check = %v, want matched_native allowed", check)
+	}
+}

@@ -487,6 +487,9 @@ func (e *RoleExecutor) PageEvidence(refs pyx.L) pyx.L {
 					}
 				}()
 				aid = prep.BoundedPage(prep.CachedReadingPage(raw, page, ""), key.FileID, key.Page, 24000)
+				if tbl := prep.NumberedTableEvidenceLines(raw); len(tbl) > 0 {
+					aid["nativeLines"] = append(tbl, pyx.GetL(aid, "nativeLines")...)
+				}
 			}()
 			e.ReadingPages[key] = aid
 		}
@@ -1232,6 +1235,18 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	wire, recovery = RecoverReviewerForeignRefs(role, wire, validationContext)
 	if recovery != nil {
 		metrics["reviewerForeignRefsRecovery"] = recovery
+	}
+	wire, recovery = RecoverConstraintApprovalFlags(role, wire)
+	if recovery != nil {
+		metrics["constraintApprovalRecovery"] = recovery
+	}
+	wire, recovery = RecoverReviewerPageReadStatus(role, wire)
+	if recovery != nil {
+		metrics["reviewerPageReadRecovery"] = recovery
+	}
+	wire, recovery = RecoverReviewerQuestionEchoes(role, wire, data)
+	if recovery != nil {
+		metrics["reviewerQuestionEchoRecovery"] = recovery
 	}
 	wire, recovery = RecoverEmptyRequiredStrings(wire)
 	if recovery != nil {

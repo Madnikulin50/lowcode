@@ -1833,16 +1833,33 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 		}
 	}
 	readFilled := 0
+	cleanReviewer := false
+	if len(pyx.GetM(context, "rowContextHashes")) > 0 {
+		rcs := pyx.GetL(outputs, "rowChecks")
+		if len(rcs) > 0 {
+			cleanReviewer = true
+			for _, rcAny := range rcs {
+				if rc, ok := rcAny.(pyx.M); !ok || pyx.GetS(rc, "verdict") != "pass" {
+					cleanReviewer = false
+					break
+				}
+			}
+		}
+	}
 	for _, k := range keys {
 		if cm, ok := reported[k]; ok {
 			coverage = append(coverage, cm)
 			continue
 		}
 		missing++
-		if reachedEnd {
+		if reachedEnd || cleanReviewer {
 			readFilled++
+			reason := "read before output truncation (recovery)"
+			if cleanReviewer && !reachedEnd {
+				reason = "Все назначенные строки проверены — страница прочитана (recovery)"
+			}
 			coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
-				"status": "read", "reason": "read before output truncation (recovery)"})
+				"status": "read", "reason": reason})
 			continue
 		}
 		coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
@@ -1850,6 +1867,116 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	}
 	outputs["coverage"] = coverage
 	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing - readFilled), "readFilled": int64(readFilled)}
+}
+
+var approvalRequirementRe = regexp.MustCompile(`(?i)(согласов|разрешени|запрет|запрещ|approval|permit)`)
+
+// RecoverConstraintApprovalFlags — локальный читатель ставит requiresApproval=true
+// на любое упоминание ОКН, правообладателя или даже «Отсутствуют в текущем
+// фрагменте». Требование согласования — только явное (запрет/разрешение/согласование).
+func RecoverConstraintApprovalFlags(role string, wire pyx.M) (pyx.M, pyx.M) {
+	if role != "reader" {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	constraints, ok := outputs["constraints"].(pyx.L)
+	if !ok || len(constraints) == 0 {
+		return wire, nil
+	}
+	cleared := 0
+	for _, cAny := range constraints {
+		cm, ok := cAny.(pyx.M)
+		if !ok || !pyx.GetB(cm, "requiresApproval") {
+			continue
+		}
+		if approvalRequirementRe.MatchString(pyx.GetS(cm, "description")) {
+			continue
+		}
+		cm["requiresApproval"] = false
+		cleared++
+	}
+	if cleared == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"clearedNonApprovalFlags": int64(cleared)}
+}
+
+// RecoverReviewerQuestionEchoes — ревьюер иногда повторно испускает вопрос из
+// data.unknowns под тем же id с перефразированным текстом или objectId без
+// префикса части. Авторитетна исходная запись читателя/композитора; связь строки
+// с вопросом ревьюер передаёт через rowChecks.questionIds.
+func RecoverReviewerQuestionEchoes(role string, wire, data pyx.M) (pyx.M, pyx.M) {
+	if role != "reviewer" {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	unknowns, ok := outputs["unknowns"].(pyx.L)
+	if !ok || len(unknowns) == 0 {
+		return wire, nil
+	}
+	known := map[string]bool{}
+	for _, qAny := range pyx.GetL(data, "unknowns") {
+		if qm, ok := qAny.(pyx.M); ok {
+			known[pyx.GetS(qm, "id")] = true
+		}
+	}
+	kept := pyx.L{}
+	dropped := 0
+	for _, qAny := range unknowns {
+		if qm, ok := qAny.(pyx.M); ok && known[pyx.GetS(qm, "id")] {
+			dropped++
+			continue
+		}
+		kept = append(kept, qAny)
+	}
+	if dropped == 0 {
+		return wire, nil
+	}
+	fixed := pyx.DeepCopyM(wire)
+	fixed["outputs"].(pyx.M)["unknowns"] = kept
+	return fixed, pyx.M{"droppedQuestionEchoes": int64(dropped)}
+}
+
+var missingRowCoverageRe = regexp.MustCompile(`(?i)(quantity_missing|table_position|отсутству\w*\s+(числов|количеств)|нет\s+числов)`)
+
+// RecoverReviewerPageReadStatus — ревьюер помечает страницу unreadable, когда на
+// ней не нашёл табличную строку с числом (например, галлюцинированную строку
+// читателя). Сама страница при этом прочитана — отклоняется позиция, а не лист.
+func RecoverReviewerPageReadStatus(role string, wire pyx.M) (pyx.M, pyx.M) {
+	if role != "reviewer" {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	coverage, ok := outputs["coverage"].(pyx.L)
+	if !ok || len(coverage) == 0 {
+		return wire, nil
+	}
+	fixed := 0
+	for _, cAny := range coverage {
+		cm, ok := cAny.(pyx.M)
+		if !ok || pyx.GetS(cm, "status") != "unreadable" {
+			continue
+		}
+		if !missingRowCoverageRe.MatchString(pyx.GetS(cm, "reason")) {
+			continue
+		}
+		cm["status"] = "read"
+		cm["reason"] = pyx.GetS(cm, "reason") + " (страница прочитана; позиция без числа в источнике отклонена)"
+		fixed++
+	}
+	if fixed == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"readStatusRestored": int64(fixed)}
 }
 
 // RecoverFormulaResearch — нормализация веток anyOf схемы: status registry →

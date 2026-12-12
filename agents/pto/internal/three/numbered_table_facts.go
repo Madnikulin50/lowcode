@@ -52,7 +52,7 @@ func ensureNumberedTableFacts(state pyx.M, prepared pyx.M, loadBlob func(pageID 
 			continue
 		}
 		obj := ""
-		if regexp.MustCompile(`(?i)ведомость\s+ремонтных\s+работ\s+фасады`).MatchString(native) {
+		if regexp.MustCompile(`(?i)фасад`).MatchString(native) {
 			obj = "Фасады"
 		}
 		candidates = append(candidates, pageTable{

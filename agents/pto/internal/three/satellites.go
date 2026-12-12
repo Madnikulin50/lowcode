@@ -978,6 +978,9 @@ func ObjectGroups(output pyx.M, entities []pyx.M, questions []pyx.M) pyx.L {
 		if covered {
 			continue
 		}
+		if distinctDiscreteOperations(members) {
+			continue
+		}
 		groups = append(groups, pyx.M{"kind": "repeated_measurement", "objectId": nil,
 			"operationKey": pyx.Get(members[0], "operationKey"), "rowIds": rowIDsOf(members),
 			"entityIds": entitiesOf(members), "questionIds": pyx.L{}, "sourceRefs": refsOf(members)})

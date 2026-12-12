@@ -66,15 +66,16 @@ func resolveFactFacade(object, stmt string, refs pyx.L, pageFacade map[pyx.RefKe
 }
 
 type quantityFact struct {
-	index    int
-	name     string
-	stmtName string
-	unit     string
-	val      float64
-	object   string
-	facade   string
-	section  string
-	refs     pyx.L
+	index         int
+	name          string
+	stmtName      string
+	unit          string
+	val           float64
+	object        string
+	facade        string
+	section       string
+	refs          pyx.L
+	numberedTable bool
 }
 
 func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
@@ -136,7 +137,7 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 		out = append(out, quantityFact{
 			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
 			object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade),
-			section: section, refs: refs,
+			section: section, refs: refs, numberedTable: pyx.GetB(fm, "numberedTable"),
 		})
 	}
 	return out
@@ -165,6 +166,106 @@ func guessWorkZone(name string) string {
 		}
 	}
 	return "фасад"
+}
+
+func tableUnitPattern(unit string) string {
+	switch normalizeUnit(unit) {
+	case "м²":
+		return `(?:м²|м2|m2|²м)`
+	case "м³":
+		return `(?:м³|м3|m3|³м)`
+	case "м.п":
+		return `(?:м\.?п\.?|п\.?м\.?|мп)`
+	case "шт":
+		return `(?:шт\.?|штук\w*)`
+	case "компл":
+		return `(?:компл\.?)`
+	case "смена":
+		return `(?:смен[аы]?)`
+	default:
+		return regexp.QuoteMeta(strings.TrimSpace(unit))
+	}
+}
+
+// factQuantityOnPages проверяет, что количество из факта действительно есть на
+// указанных страницах с читаемым текстом. Геометрически восстановленные строки
+// (numberedTable) уже проверены по координатам слов. Если страницы без текста —
+// проверку оставляет numericSourceReview (OCR/скан).
+func factQuantityOnPages(fact quantityFact, prepared []pyx.M) bool {
+	if fact.numberedTable || len(prepared) == 0 || prepared[0] == nil {
+		return true
+	}
+	pages := map[pyx.RefKey]string{}
+	for _, pAny := range pyx.GetL(prepared[0], "pages") {
+		pm, _ := pAny.(pyx.M)
+		if pm == nil {
+			continue
+		}
+		k := pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}
+		pages[k] = pyx.GetS(pm, "nativeText") + "\n" + pyx.GetS(pm, "prepText")
+	}
+	num := regexp.QuoteMeta(decimalString(fact.val))
+	if strings.Contains(num, `\.`) {
+		num = strings.Replace(num, `\.`, `[.,]`, 1)
+	} else {
+		num += `(?:[.,]0+)?`
+	}
+	re := regexp.MustCompile(`(?i)(^|[^\d.,])` + num + `\s*` + tableUnitPattern(fact.unit) + `($|[^\d\w²³.])`)
+	readable := false
+	for r := range pagesOf(fact.refs) {
+		txt, ok := pages[r]
+		if !ok || strings.TrimSpace(txt) == "" {
+			continue
+		}
+		readable = true
+		if re.MatchString(strings.ReplaceAll(txt, "\u00a0", " ")) {
+			return true
+		}
+	}
+	return !readable
+}
+
+func fallbackFactObjectID(state pyx.M, fact quantityFact) string {
+	if fact.object != "" {
+		return fact.object
+	}
+	for _, eAny := range pyx.GetL(state, "entities") {
+		if em, ok := eAny.(pyx.M); ok && pyx.GetS(em, "kind") == "object_info" && pyx.GetS(em, "name") != "" {
+			return pyx.GetS(em, "name")
+		}
+	}
+	if guessWorkZone(fact.name) == "фасад" {
+		return "Фасады"
+	}
+	return "Основные работы"
+}
+
+// clearBogusNormCoverage — прямая табличная позиция ВОР не входит в полную норму
+// другой строки: локальный композитор иногда проставляет coveredByNorm=true и
+// consumptionNormId="/norm" при catalogueMatch.status="not_found".
+func clearBogusNormCoverage(row pyx.M) bool {
+	if pyx.GetS(pyx.GetM(row, "operationChoice"), "method") != "MEASURED-QUANTITY" {
+		return false
+	}
+	cm := pyx.GetM(row, "catalogueMatch")
+	status := pyx.GetS(cm, "status")
+	if status == "matched" || status == "applicable" {
+		return false
+	}
+	changed := false
+	if pyx.GetB(row, "coveredByNorm") {
+		row["coveredByNorm"] = false
+		changed = true
+	}
+	if pyx.Get(row, "consumptionNormId") != nil {
+		row["consumptionNormId"] = nil
+		changed = true
+	}
+	if status == "not_found" || pyx.GetS(cm, "entryId") == "" || pyx.GetS(cm, "reason") == "" {
+		row["catalogueMatch"] = pyx.M{"status": "not_applicable", "entryId": nil, "reason": "Прямая табличная позиция документа"}
+		changed = true
+	}
+	return changed
 }
 
 // ensureQuantityFactRows — восстанавливает пропущенные табличные строки и
@@ -200,6 +301,37 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 		objID := fact.object
 		if fact.facade != "" {
 			objID = facadeObjectLabel(fact.facade)
+		}
+		if objID == "" {
+			objID = fallbackFactObjectID(state, fact)
+		}
+		if !factQuantityOnPages(fact, prepared) {
+			for ri, rAny := range rows {
+				if rm, ok := rAny.(pyx.M); ok {
+					if pyx.GetS(rm, "id") == stableID || containsStrL(pyx.ToStrList(pyx.Get(rm, "entityIds")), "hydrated:"+stableID) {
+						dropRows[ri] = true
+					}
+				}
+			}
+			qid := "unverified:" + stableID
+			exists := false
+			for _, qAny := range pyx.GetL(output, "unknowns") {
+				if qm, ok := qAny.(pyx.M); ok && pyx.GetS(qm, "id") == qid {
+					exists = true
+					break
+				}
+			}
+			if !exists {
+				output["unknowns"] = append(pyx.GetL(output, "unknowns"), pyx.M{
+					"id": qid, "kind": "engineering", "cause": "missing_source", "effect": "quantity",
+					"objectId": objID, "rowIds": pyx.L{}, "parameterBindings": pyx.L{}, "affectedRowsOrOperations": pyx.L{},
+					"missingItem":                  "Подтверждённое документом количество для «" + fact.name + "»",
+					"reason":                       fmt.Sprintf("Значение %s %s не найдено на указанных страницах документа — позиция не включена в ВОР до подтверждения обмером.", decimalString(fact.val), fact.unit),
+					"requestedDocumentOrParameter": "Обмер или ведомость с подтверждённым объёмом работы «" + fact.name + "»",
+					"checkedSourceRefs":            fact.refs, "decisionKey": qid,
+				})
+			}
+			continue
 		}
 		matchIdx := -1
 		for ri, rAny := range rows {
@@ -385,6 +517,9 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 			scope["objectIds"] = pyx.L{oid}
 			scope["operationKeys"] = pyx.L{pyx.GetS(row, "operationKey")}
 		}
+		if clearBogusNormCoverage(row) {
+			changed = true
+		}
 		if changed {
 			repaired++
 		}
@@ -411,6 +546,19 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 			}
 			if isMoneyUnit(pyx.GetS(mm, "unit")) {
 				continue
+			}
+			if pyx.Get(mm, "calculationChain") == nil && pyx.GetS(pyx.GetM(mm, "catalogueMatch"), "status") != "matched" {
+				inputs := pyx.GetL(mm, "inputs")
+				allUnknown := len(inputs) > 0
+				for _, iAny := range inputs {
+					if im, ok := iAny.(pyx.M); !ok || pyx.GetS(im, "valueSource") != "unknown" {
+						allUnknown = false
+						break
+					}
+				}
+				if allUnknown {
+					continue
+				}
 			}
 			choice := pyx.GetM(mm, "operationChoice")
 			if pyx.GetS(choice, "method") == "MEASURED-QUANTITY" || strings.HasPrefix(pyx.GetS(choice, "method"), "direct") {

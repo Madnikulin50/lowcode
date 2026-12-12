@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
 	pdfcpu "github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 )
@@ -66,5 +67,19 @@ func TestExtractNumberedTableRowsZhuk(t *testing.T) {
 	mat := ExtractNumberedTableRows(trim("133"))
 	if len(mat) != 7 || !LooksLikeMaterialRows(mat) {
 		t.Fatalf("page 133: got %d rows (material=%v), want 7 material rows", len(mat), LooksLikeMaterialRows(mat))
+	}
+	lines := NumberedTableEvidenceLines(trim("131"))
+	if len(lines) != 19 {
+		t.Fatalf("evidence lines on 131 = %d, want 19", len(lines))
+	}
+	l11 := lines[10].(pyx.M)
+	toks := pyx.GetL(l11, "tokens")
+	if len(toks) != 1 || pyx.GetS(toks[0].(pyx.M), "literal") != "1" || pyx.GetS(toks[0].(pyx.M), "unit") != "шт" {
+		t.Fatalf("row 11 evidence tokens = %v", l11)
+	}
+	for _, pno := range []string{"104", "105", "106", "107", "108"} {
+		if got := NumberedTableEvidenceLines(trim(pno)); len(got) != 0 {
+			t.Fatalf("page %s: unexpected numbered table evidence (%d lines)", pno, len(got))
+		}
 	}
 }

@@ -390,7 +390,7 @@ func bindNativeSourceTokens(entity pyx.M, pages pyx.L) bool {
 			if !ok {
 				continue
 			}
-			tok := matchNativeToken(page, "nativeLines", valDec, unitNorm, allowBare)
+			tok := matchNamedNativeToken(page, "nativeLines", valDec, unitNorm, allowBare, pyx.GetS(entity, "name"))
 			if tok == nil {
 				tok = matchUnconflictedOCRToken(page, valDec, unitNorm, allowBare)
 			}

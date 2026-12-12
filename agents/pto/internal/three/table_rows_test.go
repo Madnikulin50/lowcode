@@ -102,3 +102,54 @@ func TestEnsureQuantityFactRowsSeparatesFacades(t *testing.T) {
 		}
 	}
 }
+
+func TestEnsureQuantityFactRowsQuarantinesHallucinatedQuantity(t *testing.T) {
+	prepared := pyx.M{"pages": pyx.L{
+		pyx.M{"fileId": "f1", "page": int64(108), "nativeText": "Картограмма дефектов Периметр здания 27950 11080 9000"},
+		pyx.M{"fileId": "f1", "page": int64(131), "nativeText": "Ведомость работ Фасады Устройство отмостки 83,18м²"},
+	}}
+	state := pyx.M{
+		"entities": pyx.L{},
+		"assignmentFacts": pyx.L{
+			pyx.M{"work": "Измерение периметра участка дефекта", "object": "perimeter",
+				"statement": "Измерение периметра участка дефекта — 29,45 м", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(108)}}},
+			pyx.M{"work": "Устройство отмостки", "object": "",
+				"statement": "Устройство отмостки: 83,18 м²", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(131)}}},
+		},
+	}
+	output := pyx.M{"rows": pyx.L{
+		pyx.M{"id": "composer_row_1", "name": "Измерение периметра участка дефекта", "unit": "м",
+			"entityIds": pyx.L{"hydrated:fact:f001"}},
+	}}
+	added, _ := ensureQuantityFactRows(state, output, prepared)
+	if added != 1 {
+		t.Fatalf("added = %d, want 1 (hallucinated fact quarantined)", added)
+	}
+	rows := pyx.GetL(output, "rows")
+	if len(rows) != 1 || pyx.GetS(rows[0].(pyx.M), "name") != "Устройство отмостки" {
+		t.Fatalf("rows = %v, want only Устройство отмостки", rows)
+	}
+	if pyx.GetS(rows[0].(pyx.M), "objectId") == "" {
+		t.Fatal("objectId must not be empty")
+	}
+	unknowns := pyx.GetL(output, "unknowns")
+	if len(unknowns) != 1 || pyx.GetS(unknowns[0].(pyx.M), "id") != "unverified:fact:f001" {
+		t.Fatalf("unknowns = %v, want quarantine question for fact:f001", unknowns)
+	}
+}
+
+func TestClearBogusNormCoverage(t *testing.T) {
+	row := pyx.M{
+		"operationChoice":   pyx.M{"id": "OTHER-WORK", "method": "MEASURED-QUANTITY"},
+		"coveredByNorm":     true,
+		"consumptionNormId": "/norm",
+		"catalogueMatch":    pyx.M{"status": "not_found", "entryId": "p034:fake", "reason": "Причина не указана"},
+	}
+	if !clearBogusNormCoverage(row) {
+		t.Fatal("expected bogus norm coverage to be cleared")
+	}
+	if pyx.GetB(row, "coveredByNorm") || pyx.Get(row, "consumptionNormId") != nil ||
+		pyx.GetS(pyx.GetM(row, "catalogueMatch"), "status") != "not_applicable" {
+		t.Fatalf("row not cleared: %v", row)
+	}
+}

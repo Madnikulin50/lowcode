@@ -916,37 +916,54 @@ func PendingPackets(rows []pyx.M, scope pyx.L, partID string, calls []pyx.M, pha
 		if retained {
 			continue
 		}
+		completed := pyx.GetS(call, "state") == "completed" && pyx.Get(call, "raw_output_json") != nil
 		invalid := false
+		keptIDs := []string{}
 		for _, id := range ids {
-			if byID[id] == nil || ownedRows[id] {
+			if byID[id] == nil {
+				if completed {
+					continue
+				}
 				invalid = true
 			}
+			if ownedRows[id] {
+				invalid = true
+			}
+			keptIDs = append(keptIDs, id)
 		}
+		keptPages := map[pyx.RefKey]bool{}
 		for k := range pageSet {
-			if !wantedPages[k] || ownedPages[k] {
+			if !wantedPages[k] {
+				if completed {
+					continue
+				}
 				invalid = true
 			}
+			if ownedPages[k] {
+				invalid = true
+			}
+			keptPages[k] = true
 		}
 		if invalid {
 			panic(rb("three_agent_saved_reviewer_scope_changed"))
 		}
 		key := strings.TrimPrefix(pyx.GetS(call, "phase"), prefix)
 		packetRows := []pyx.M{}
-		for _, id := range ids {
+		for _, id := range keptIDs {
 			packetRows = append(packetRows, byID[id])
 		}
 		packetScope := pyx.L{}
 		for _, p := range scope {
 			pm := p.(pyx.M)
-			if pageSet[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] {
+			if keptPages[pyx.RefKey{FileID: pyx.GetS(pm, "fileId"), Page: pyx.Num(pyx.Get(pm, "page"))}] {
 				packetScope = append(packetScope, pm)
 			}
 		}
 		pending = append(pending, ReviewerPacket{packetRows, packetScope, key})
-		for _, id := range ids {
+		for _, id := range keptIDs {
 			ownedRows[id] = true
 		}
-		for k := range pageSet {
+		for k := range keptPages {
 			ownedPages[k] = true
 		}
 	}
@@ -987,9 +1004,17 @@ func RestorePacket(existing pyx.M, data pyx.M, scope, originals pyx.L) (pyx.M, p
 		return nil, nil, nil
 	}
 	old := pyx.GetM(context, "data")
+	// Завершённый оплаченный ответ при изменении контекста (детерминированный
+	// карантин галлюцинаций, исправление objectId/coveredByNorm/sourceTokens)
+	// пересобирается через PackedData и повторно валидируется NormalizeWire +
+	// ValidateContract в runner.Call без нового вызова модели.
+	completed := pyx.GetS(existing, "state") == "completed" && pyx.Get(existing, "raw_output_json") != nil
 	if pyx.GetS(pyx.GetM(audit, "input"), "requestHash") != pyx.GetS(existing, "request_sha256") ||
 		pyx.GetS(context, "role") != "reviewer" || pyx.GetM(old, "contextPacking") == nil ||
 		canonjson.MustCanonical(pyx.Get(old, "rowContextHashes")) != canonjson.MustCanonical(pyx.Get(data, "rowContextHashes")) {
+		if completed {
+			return nil, nil, nil
+		}
 		panic(rb("three_agent_saved_reviewer_receipt_invalid"))
 	}
 	facts := map[string]pyx.M{}
@@ -1005,11 +1030,17 @@ func RestorePacket(existing pyx.M, data pyx.M, scope, originals pyx.L) (pyx.M, p
 		}
 		fact := facts[pyx.GetS(em, "id")]
 		if fact == nil || !sameCanonicalNumbers(fact, em) {
+			if completed {
+				return nil, nil, nil
+			}
 			panic(rb("three_agent_saved_reviewer_facts_changed"))
 		}
 	}
 	if !sameRefKeys(reviewerPages(pyx.GetL(context, "scopePages")), reviewerPages(scope)) ||
 		!sameIDList(pyx.GetL(old, "rows"), pyx.GetL(data, "rows")) {
+		if completed {
+			return nil, nil, nil
+		}
 		panic(rb("three_agent_saved_reviewer_scope_changed"))
 	}
 	return pyx.DeepCopyM(old), pyx.DeepCopyL(pyx.GetL(context, "scopePages")), pyx.DeepCopyL(pyx.GetL(context, "originalPages"))

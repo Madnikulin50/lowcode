@@ -623,7 +623,7 @@ func FinishRows(result pyx.M, output pyx.M, reviews []pyx.M, readerUnknowns []py
 			if pyx.GetS(cm, "status") == "needs_review" {
 				engineeringRules = append(engineeringRules, pyx.M{"ruleId": pyx.Get(cm, "ruleId"),
 					"rowIds": pyx.Get(cm, "rowIds"), "packetRows": pyx.Get(review, "rowScope"),
-					"superseded": pyx.Get(review, "repairSupersededRows")})
+					"reason": pyx.Get(cm, "reason"), "superseded": pyx.Get(review, "repairSupersededRows")})
 				_ = superseded
 			}
 		}
@@ -647,7 +647,8 @@ func FinishRows(result pyx.M, output pyx.M, reviews []pyx.M, readerUnknowns []py
 	if questionResolutions != nil {
 		for _, d := range pyx.GetL(questionResolutions, "decisions") {
 			dm := d.(pyx.M)
-			if pyx.GetS(dm, "status") == "found_in_project" {
+			switch pyx.GetS(dm, "status") {
+			case "found_in_project", "internal_check", "source_note":
 				resolved[pyx.GetS(dm, "questionId")] = true
 			}
 		}
@@ -661,17 +662,21 @@ func FinishRows(result pyx.M, output pyx.M, reviews []pyx.M, readerUnknowns []py
 		}
 	}
 	originalRows := map[string]pyx.M{}
-	for _, r := range append(pyx.GetL(output, "rows"), pyx.GetL(output, "materials")...) {
-		if rm, ok := r.(pyx.M); ok {
-			originalRows[pyx.GetS(rm, "id")] = rm
-		}
+	allOutputRows := append(toMList(pyx.GetL(output, "rows")), toMList(pyx.GetL(output, "materials"))...)
+	for _, r := range allOutputRows {
+		originalRows[pyx.GetS(r, "id")] = r
 	}
+	progRows, progBindings := programmaticNumericEvidence(allOutputRows, entities, pyx.GetM(result, "numericSourceReview"))
 	rejectedFields := map[[2]string]bool{}
 	for _, reviewAny := range reviews {
 		for _, c := range pyx.GetL(reviewAny, "entityChecks") {
 			cm := c.(pyx.M)
 			if pyx.GetS(cm, "verdict") != "pass" {
-				rejectedFields[[2]string{pyx.GetS(cm, "entityId"), pyx.GetS(cm, "field")}] = true
+				b := [2]string{pyx.GetS(cm, "entityId"), pyx.GetS(cm, "field")}
+				if ent, ok := progBindings[b]; ok && !reviewCheckDisputesValue(pyx.GetS(cm, "reason"), ent, b[1]) {
+					continue
+				}
+				rejectedFields[b] = true
 			}
 		}
 	}
@@ -746,12 +751,24 @@ func FinishRows(result pyx.M, output pyx.M, reviews []pyx.M, readerUnknowns []py
 				reasons = append(reasons, "three_agent_question_pending:"+pyx.GetS(q, "id"))
 			}
 		}
-		if decision == nil || pyx.GetS(decision, "verdict") != "pass" {
+		numericOK := progRows[pyx.GetS(row, "id")]
+		rowPassed := decision != nil && pyx.GetS(decision, "verdict") == "pass"
+		if !rowPassed && numericOK && decision != nil && !rowDisputesProgrammaticValue(decision, original, entities) {
+			rowPassed = true
+		}
+		if !rowPassed {
 			reasons = append(reasons, "three_agent_engineering_review_pending")
 		} else {
+			knownQuestionIDs := map[string]bool{}
+			for _, q := range questions {
+				knownQuestionIDs[pyx.GetS(q, "id")] = true
+			}
 			var decisionQuestionIDs []string
 			for _, id := range pyx.GetL(decision, "questionIds") {
 				if !resolved[pyx.Str(id)] {
+					if numericOK && !knownQuestionIDs[pyx.Str(id)] {
+						continue
+					}
 					decisionQuestionIDs = append(decisionQuestionIDs, pyx.Str(id))
 				}
 			}
@@ -770,6 +787,9 @@ func FinishRows(result pyx.M, output pyx.M, reviews []pyx.M, readerUnknowns []py
 			}
 		}
 		for _, rule := range engineeringRules {
+			if numericOK && rowPassed && pyx.GetS(rule, "reason") == autoRuleCheckReason {
+				continue
+			}
 			skip := false
 			for _, id := range pyx.GetL(rule, "superseded") {
 				if pyx.Str(id) == pyx.GetS(row, "id") {
