@@ -597,11 +597,12 @@ func ProviderSchema(role string, manifest pyx.M) pyx.M {
 		}
 		return out
 	}
-	if role == "composer" {
-		// Все 21 правила проверяет детерминированный движок (CheckRow,
+	if role == "composer" || role == "reviewer" {
+		// Все правила проверяет детерминированный движок (CheckRow,
 		// NumericReviewResult, SourceChecks), а RecoverRuleCheckCoverage
-		// заполняет отчёт. Без maxItems=0 локальная модель тратила весь лимит
-		// вывода на 21 эссе в ruleChecks и не оставляла токенов на rows.
+		// заполняет отчёт (у ревьюера — pass, если все rowChecks/entityChecks
+		// прошли, иначе needs_review). Без maxItems=0 локальная модель тратила
+		// весь лимит вывода на эссе в ruleChecks вместо rows/rowChecks.
 		if props := pyx.GetM(pyx.GetM(root, "properties"), "outputs"); props != nil {
 			if outProps := pyx.GetM(props, "properties"); outProps != nil {
 				outProps["ruleChecks"] = pyx.M{"type": "array", "maxItems": int64(0), "items": pyx.M{"type": "string"}}
