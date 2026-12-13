@@ -3,7 +3,6 @@
 package prep
 
 import (
-	"strings"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ledongthuc/pdf"
@@ -121,6 +121,28 @@ func readingTokens(prefix string, lineIdx int, text string, x0, y0, x1, y1 float
 	return tokens
 }
 
+type readingSpan struct {
+	x, y, w, size float64
+	s             string
+}
+
+// safeLedongthucPage — ledongthuc/pdf паникует ("pred") на неподдерживаемых
+// фильтрах потоков САПР; перехватываем панику, чтобы сработал fallback на
+// pdftotext/nativeText вместо остановки всего задания (page_reading_failed).
+func safeLedongthucPage(page pdf.Page) (spans []readingSpan, plain string) {
+	defer func() { _ = recover() }()
+	for _, t := range page.Content().Text {
+		spans = append(spans, readingSpan{t.X, t.Y, t.W, t.FontSize, t.S})
+	}
+	plain, _ = page.GetPlainText(nil)
+	return spans, plain
+}
+
+func safePageMediaBox(page pdf.Page) (w, h float64) {
+	defer func() { _ = recover() }()
+	return pageMediaBox(page)
+}
+
 // ExtractReadingPage — порт extract_page(): пересборка из точного одностраничного PDF.
 func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	digest := sha256.Sum256(raw)
@@ -135,34 +157,28 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	page := reader.Page(1)
 	native := pyx.L{}
 	{
-		// Позиционные спаны (glyph-level) — только если у шрифта есть метрики
-		// (advance). Иначе — строки GetPlainText с синтетическими bbox во всю
-		// ширину страницы (advisory aid, engineeringVerified=false).
-		type span struct {
-			x, y, w, size float64
-			s             string
-		}
-		spans := []span{}
-		advances := false
-		for _, t := range page.Content().Text {
-			if t.W > 0 || t.X != 0 {
-				advances = true
+		spans, plain := safeLedongthucPage(page)
+		if strings.TrimSpace(plain) == "" {
+			// ledongthuc паникует ("pred") на части фильтров потоков САПР —
+			// извлекаем текст poppler'ом либо используем уже готовый nativeText.
+			if pt, err := pdftotextExtract(raw); err == nil {
+				plain = pt
 			}
-			spans = append(spans, span{t.X, t.Y, t.W, t.FontSize, t.S})
 		}
-		_ = advances
-		plain, _ := page.GetPlainText(nil)
+		if strings.TrimSpace(plain) == "" {
+			plain = pyx.GetS(preparedPage, "nativeText")
+		}
 		textLines := []string{}
 		for _, l := range strings.Split(plain, "\n") {
 			if strings.TrimSpace(l) != "" {
 				textLines = append(textLines, l)
 			}
 		}
-		widthPt, heightPt := pageMediaBox(page)
+		widthPt, heightPt := safePageMediaBox(page)
 		// Группировка glyph-спанов в строки по Y (допуск 2pt).
 		type glyphLine struct {
 			y      float64
-			glyphs []span
+			glyphs []readingSpan
 		}
 		glyphLines := []glyphLine{}
 		for _, t := range spans {
@@ -178,7 +194,7 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 				}
 			}
 			if !placed {
-				glyphLines = append(glyphLines, glyphLine{t.y, []span{t}})
+				glyphLines = append(glyphLines, glyphLine{t.y, []readingSpan{t}})
 			}
 		}
 		sort.Slice(glyphLines, func(i, j int) bool { return glyphLines[i].y > glyphLines[j].y })
@@ -298,7 +314,7 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 		// ledongthuc-строки ЗАМЕНЯЮТСЯ чистым текстом подготовки — модель
 		// получает читаемое представление без раздувания окна (38751 > 32768
 		// токенов было при добавлении без замены).
-		"prepText": prepText,
+		"prepText":        prepText,
 		"nativeRowGroups": NativeRowGroups(native),
 		"ocrDecision":     decision, "ocrStatus": pyx.GetS(scan, "status"), "ocrError": pyx.Get(scan, "error")}
 	return wireNumbers(result).(pyx.M)

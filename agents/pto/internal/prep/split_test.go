@@ -48,3 +48,60 @@ func TestSplitPagesWithCairo(t *testing.T) {
 		}
 	}
 }
+
+func TestCanonicalPDFKeepsObjStm(t *testing.T) {
+	fake := []byte("%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 2 >>\nstream\nx\nendstream\nendobj\ntrailer\n<< /Root 9 0 R >>\n%%EOF\n")
+	if _, ok := canonicalPDF(fake); ok {
+		t.Fatal("canonicalPDF must not rebuild PDFs with /ObjStm")
+	}
+	raw, err := os.ReadFile("/home/maxim/Загрузки/Пример ПД и РД/РД и ПД/Раздел ПД №3. Том 3.5.1.2_ТКР5-1.2.pdf")
+	if err != nil {
+		t.Skip(err)
+	}
+	tmp := t.TempDir()
+	src := tmp + "/src.pdf"
+	if err := os.WriteFile(src, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cairoBin, _ := exec.LookPath("pdftocairo")
+	pages, err := splitPagesWithCairo(cairoBin, src, tmp, 1)
+	if err != nil || len(pages) != 1 {
+		t.Fatalf("split: %v", err)
+	}
+	det := deterministicID(pages[0])
+	if _, ok := canonicalPDF(det); ok {
+		t.Fatal("canonicalPDF must keep Cairo ObjStm page unchanged")
+	}
+	aid := ExtractReadingPage(det, map[string]any{"nativeText": "тест"}, false)
+	if aid == nil {
+		t.Fatal("ExtractReadingPage failed on raw Cairo page")
+	}
+}
+
+func TestExtractReadingPageSurvivesUnsupportedFilter(t *testing.T) {
+	raw, err := os.ReadFile("/home/maxim/Загрузки/Пример ПД и РД/РД и ПД/03102022--РД-ИССО3.10-ОП-КЖ1.13.pdf")
+	if err != nil {
+		t.Skip(err)
+	}
+	sep, err := exec.LookPath("pdfseparate")
+	if err != nil {
+		t.Skip("pdfseparate not installed")
+	}
+	tmp := t.TempDir()
+	src := tmp + "/src.pdf"
+	if err := os.WriteFile(src, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dst := tmp + "/p5.pdf"
+	if err := exec.Command(sep, "-f", "5", "-l", "5", src, dst).Run(); err != nil {
+		t.Fatal(err)
+	}
+	page5, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aid := ExtractReadingPage(page5, map[string]any{"nativeText": "Свайное основание опоры 17п"}, false)
+	if aid == nil {
+		t.Fatal("ExtractReadingPage returned nil on unsupported ledongthuc filter")
+	}
+}

@@ -198,6 +198,13 @@ func splitPagesWithCairo(cairoBin, src, tmp string, pageCount int) ([][]byte, er
 // сортируются по номеру, xref пересчитывается. Иначе map-итерация в pdfcpu
 // даёт разный порядок объектов от запуска к запуску.
 func canonicalPDF(pdfBytes []byte) ([]byte, bool) {
+	// pdftocairo/pdfcpu пишут сжатые объектные и xref-потоки (/ObjStm, /XRef):
+	// текстовый разбор верхнеуровневых obj теряет спрятанные внутри ObjStm
+	// /Catalog и /Pages. Такие PDF оставляем в исходном виде.
+	if bytes.Contains(pdfBytes, []byte("/ObjStm")) || bytes.Contains(pdfBytes, []byte("/Type/XRef")) ||
+		bytes.Contains(pdfBytes, []byte("/Type /XRef")) {
+		return pdfBytes, false
+	}
 	type obj struct {
 		num  int
 		body []byte
@@ -281,9 +288,19 @@ func canonicalPDF(pdfBytes []byte) ([]byte, bool) {
 		}
 		fmt.Fprintf(&out, "%010d 00000 n \n", off)
 	}
-	rootNum := 1
+	rootNum := 0
 	if m := regexp.MustCompile(`/Root\s+(\d+)\s+0\s+R`).FindSubmatch(pdfBytes); m != nil {
 		rootNum = atoi(string(m[1]))
+	}
+	rootIdx := -1
+	for idx, o := range objs {
+		if o.num == rootNum {
+			rootIdx = idx
+			break
+		}
+	}
+	if rootIdx < 0 || !bytes.Contains(objs[rootIdx].body, []byte("/Catalog")) {
+		return pdfBytes, false
 	}
 	trailer := fmt.Sprintf("trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n", maxNum+1, rootNum, xref)
 	out.WriteString(trailer)
