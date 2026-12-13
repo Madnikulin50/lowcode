@@ -37,8 +37,24 @@ var Names = map[string]string{"reader": "Читатель", "composer": "Сос�
 const MaxRequestBytes = 70 * 1024 * 1024
 
 // PromptBytesBudget — целевой потолок полного промпта (system + user) под
-// окно локальной Ollama (по умолчанию 45056 токенов с резервом под вывод).
+// окно локальной Ollama (по умолчанию 45056 токенов с резервом под вывод 8192
+// токена композитора).
 var PromptBytesBudget = 88 * 1024
+
+// ReaderReviewerPromptBytesBudget — потолок для читателя и ревьюера: шлюз
+// ограничивает их вывод 4096 токенами, а закреплённые rules + шаблоны расчёта
+// занимают ~60 КБ ещё до данных строк и страниц доказательств.
+var ReaderReviewerPromptBytesBudget = 104 * 1024
+
+func promptBytesBudget(role string) int {
+	if role == "reader" || role == "reviewer" {
+		if PromptBytesBudget < 88*1024 {
+			return PromptBytesBudget
+		}
+		return ReaderReviewerPromptBytesBudget
+	}
+	return PromptBytesBudget
+}
 
 // ThreeRoleMethodology — порт three_role_methodology (engineering rules).
 var methodologyCache pyx.M
@@ -712,13 +728,12 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 			// съедают окно (вызов reviewer'а упирался в num_ctx).
 			aids = CompactPageEvidence(aids)
 		}
-		// Окно платформы OLLAMA_NUM_CTX=45056: с резервом 8192 токена под вывод
-		// reader/composer на вход остаётся 36864 токена (~105–115 КБ при замеренных
-		// 3.1 Б/токен). Полный запрос (system + rules + data + pageEvidence)
-		// держим в PromptBytesBudget (88 КБ ≈ 28–31k токенов), иначе Ollama 0.40
-		// без --context-shift отклоняет вызов 400 "prompt is longer than the
-		// context length", а локальная с context-shift молча теряла строки таблиц.
-		available := PromptBytesBudget - len(canonjson.MustCanonical(context)) - len(Instructions(role)) - 4096
+		// Окно платформы OLLAMA_NUM_CTX=45056: резерв под вывод 8192 токена у
+		// композитора и 4096 у читателя/ревьюера (потолок шлюза ai_responses).
+		// Полный запрос (system + rules + data + pageEvidence) держим в ролевом
+		// бюджете, иначе Ollama 0.40 без --context-shift отклоняет вызов 400
+		// "prompt is longer than the context length".
+		available := promptBytesBudget(role) - len(canonjson.MustCanonical(context)) - len(Instructions(role)) - 4096
 		if len(aids) > 0 && available < len(aids)*512 {
 			panic(processing.NewLimit("executor_context_size_limit", nil, nil, phase))
 		}
