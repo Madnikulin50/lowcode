@@ -100,47 +100,58 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 		if strings.Contains(stmt, "Колористическое решение") {
 			continue
 		}
-		val, rawUnit, sepIdx, ok := parseFactQuantity(stmt)
-		if !ok {
-			continue
-		}
-		if u := normalizeUnit(rawUnit); u == "мм" || u == "см" || u == "%" || u == "%." {
-			continue
-		}
-		prefix := strings.TrimSpace(stmt[:sepIdx])
-		stmtName := strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
-		name := strings.TrimSpace(pyx.GetS(fm, "work"))
-		if normalizeFactName(name) == "" {
-			name = stmtName
-		}
-		if normalizeFactName(name) == "" {
-			name = strings.TrimSpace(pyx.GetS(fm, "object"))
-		}
-		if normalizeFactName(name) == "" {
-			continue
-		}
-		section := "Основные работы"
-		if ts := strings.TrimSpace(pyx.GetS(fm, "tableSection")); ts != "" {
-			section = ts
-		} else if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
-			section = strings.TrimSpace(prefix[:m[1]-1])
-		}
-		refs := pyx.GetL(fm, "sourceRefs")
-		onDrawing := false
-		for r := range pagesOf(refs) {
-			if drawingPages[r] {
-				onDrawing = true
-				break
+		segs := splitFactStatements(stmt)
+		multi := len(segs) > 1
+		for _, seg := range segs {
+			val, rawUnit, sepIdx, ok := parseFactQuantity(seg)
+			if !ok {
+				continue
 			}
+			if u := normalizeUnit(rawUnit); u == "мм" || u == "см" || u == "%" || u == "%." {
+				continue
+			}
+			prefix := strings.TrimSpace(seg[:sepIdx])
+			stmtName := strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
+			name := ""
+			if multi {
+				// В составном факте каждая работа имеет собственное наименование
+				// до «;», а fact.work — общее («Свайное основание опоры №17п»).
+				name = stmtName
+			} else {
+				name = strings.TrimSpace(pyx.GetS(fm, "work"))
+			}
+			if normalizeFactName(name) == "" {
+				name = stmtName
+			}
+			if normalizeFactName(name) == "" {
+				name = strings.TrimSpace(pyx.GetS(fm, "object"))
+			}
+			if normalizeFactName(name) == "" {
+				continue
+			}
+			section := "Основные работы"
+			if ts := strings.TrimSpace(pyx.GetS(fm, "tableSection")); ts != "" {
+				section = ts
+			} else if m := sectionPrefixRe.FindStringSubmatchIndex(prefix); m != nil {
+				section = strings.TrimSpace(prefix[:m[1]-1])
+			}
+			refs := pyx.GetL(fm, "sourceRefs")
+			onDrawing := false
+			for r := range pagesOf(refs) {
+				if drawingPages[r] {
+					onDrawing = true
+					break
+				}
+			}
+			if onDrawing && !pyx.GetB(fm, "numberedTable") && prep.IsMaterialName(name) {
+				continue
+			}
+			out = append(out, quantityFact{
+				index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
+				object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), seg, refs, pageFacade),
+				section: section, refs: refs, numberedTable: pyx.GetB(fm, "numberedTable"),
+			})
 		}
-		if onDrawing && !pyx.GetB(fm, "numberedTable") && prep.IsMaterialName(name) {
-			continue
-		}
-		out = append(out, quantityFact{
-			index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
-			object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade),
-			section: section, refs: refs, numberedTable: pyx.GetB(fm, "numberedTable"),
-		})
 	}
 	return out
 }
@@ -213,6 +224,7 @@ func factQuantityOnPages(fact quantityFact, prepared []pyx.M) bool {
 		num += `(?:[.,]0+)?`
 	}
 	re := regexp.MustCompile(`(?i)(^|[^\d.,])` + num + `\s*` + tableUnitPattern(fact.unit) + `($|[^\d\w²³.])`)
+	reUnitFirst := regexp.MustCompile(`(?i)(^|[^\d\w])` + tableUnitPattern(fact.unit) + `\s+` + num + `($|[^\d.,])`)
 	readable := false
 	for r := range pagesOf(fact.refs) {
 		txt, ok := pages[r]
@@ -220,7 +232,8 @@ func factQuantityOnPages(fact quantityFact, prepared []pyx.M) bool {
 			continue
 		}
 		readable = true
-		if re.MatchString(strings.ReplaceAll(txt, "\u00a0", " ")) {
+		norm := strings.ReplaceAll(txt, "\u00a0", " ")
+		if re.MatchString(norm) || reUnitFirst.MatchString(norm) {
 			return true
 		}
 	}
@@ -352,6 +365,9 @@ func ensureQuantityFactRows(state pyx.M, output pyx.M, prepared ...pyx.M) (added
 				if rowFacade != fact.facade {
 					continue
 				}
+			}
+			if !rowMatchesFactObject(fact.object, rm) {
+				continue
 			}
 			if factMatchesRowName(fact.name, pyx.GetS(rm, "name")) ||
 				factMatchesRowName(fact.stmtName, pyx.GetS(rm, "name")) ||

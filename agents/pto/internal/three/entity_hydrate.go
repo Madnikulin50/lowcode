@@ -27,8 +27,28 @@ var (
 	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
 	tableColQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|кг|л)\s*\((?:столбец|строка)\s`)
 	trailingQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|смен[аы]?|кг|л|м)\s*$`)
+	unitFirstQtyRe  = regexp.MustCompile(`(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт\.?|компл\.?|смен[аы]?|кг|л|м)\s+(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*$`)
 	sectionPrefixRe = regexp.MustCompile(`^[A-Za-zА-Яа-яЁё\s]{3,}:\s*`)
 )
+
+// splitFactStatements — читатель иногда объединяет несколько работ одного
+// объекта в один statement через «;» («… I группы шт. 50; … II группы м3 65,12»).
+func splitFactStatements(stmt string) []string {
+	if !strings.Contains(stmt, ";") {
+		return []string{stmt}
+	}
+	parts := strings.Split(stmt, ";")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if s := strings.TrimSpace(p); s != "" {
+			out = append(out, s)
+		}
+	}
+	if len(out) == 0 {
+		return []string{stmt}
+	}
+	return out
+}
 
 func normalizeFactName(s string) string {
 	s = strings.ToLower(s)
@@ -114,11 +134,41 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 			return f, rawUnit, loc[0], true
 		}
 	}
+	// Формат таблиц «Ед. изм. | Кол-во» в одну строку: «… I группы шт. 50», «… м3 65,12».
+	if loc := unitFirstQtyRe.FindStringSubmatchIndex(stmt); loc != nil && loc[0] > 0 {
+		rawUnit := stmt[loc[2]:loc[3]]
+		if validFactUnit(rawUnit) {
+			rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[4]:loc[5]])
+			if f, err := strconv.ParseFloat(rawNum, 64); err == nil && f >= 0 {
+				return f, rawUnit, loc[0], true
+			}
+		}
+	}
 	return 0, "", 0, false
 }
 
 func decimalString(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+var factObjectMarkerRe = regexp.MustCompile(`(?i)№\s*([0-9]+[а-яёa-z0-9]*)`)
+
+// rowMatchesFactObject — факты разных пронумерованных объектов («Опора №17п»
+// и «Опора №18п») с одинаковым названием работ не должны перекрёстно
+// привязываться к чужим строкам ВОР.
+func rowMatchesFactObject(factObj string, rm pyx.M) bool {
+	m := factObjectMarkerRe.FindStringSubmatch(factObj)
+	if m == nil {
+		return true
+	}
+	marker := "№" + strings.ToLower(m[1])
+	if ro := pyx.GetS(rm, "objectId"); ro != "" {
+		if rm2 := factObjectMarkerRe.FindStringSubmatch(ro); rm2 != nil {
+			return strings.ToLower(rm2[1]) == strings.ToLower(m[1])
+		}
+	}
+	compact := strings.ReplaceAll(normalizeFactName(pyx.GetS(rm, "name")), " ", "")
+	return strings.Contains(compact, marker)
 }
 
 func bindPendingAnswer(state pyx.M, em pyx.M, field string) {
@@ -170,6 +220,7 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 		val    float64
 		refs   pyx.L
 		facade string
+		object string
 	}
 	typed := []typedFact{}
 	for _, fAny := range facts {
@@ -178,32 +229,34 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 			continue
 		}
 		stmt := pyx.GetS(fm, "statement")
-		f, unit, sepIdx, ok := parseFactQuantity(stmt)
-		if !ok {
-			continue
-		}
-		nameSet := map[string]bool{}
-		names := []string{}
-		addName := func(raw string) {
-			n := normalizeFactName(raw)
-			if n != "" && !nameSet[n] {
-				nameSet[n] = true
-				names = append(names, n)
-			}
-		}
-		addName(pyx.GetS(fm, "work"))
-		addName(pyx.GetS(fm, "object"))
-		prefix := strings.TrimSpace(stmt[:sepIdx])
-		if stripped := sectionPrefixRe.ReplaceAllString(prefix, ""); stripped != prefix {
-			addName(stripped)
-		}
-		addName(prefix)
-		if len(names) == 0 {
-			continue
-		}
 		refs := pyx.GetL(fm, "sourceRefs")
-		typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: refs,
-			facade: resolveFactFacade(pyx.GetS(fm, "object"), stmt, refs, pageFacade)})
+		for _, seg := range splitFactStatements(stmt) {
+			f, unit, sepIdx, ok := parseFactQuantity(seg)
+			if !ok {
+				continue
+			}
+			nameSet := map[string]bool{}
+			names := []string{}
+			addName := func(raw string) {
+				n := normalizeFactName(raw)
+				if n != "" && !nameSet[n] {
+					nameSet[n] = true
+					names = append(names, n)
+				}
+			}
+			prefix := strings.TrimSpace(seg[:sepIdx])
+			if stripped := sectionPrefixRe.ReplaceAllString(prefix, ""); stripped != prefix {
+				addName(stripped)
+			}
+			addName(prefix)
+			addName(pyx.GetS(fm, "work"))
+			addName(pyx.GetS(fm, "object"))
+			if len(names) == 0 {
+				continue
+			}
+			typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: refs,
+				facade: resolveFactFacade(pyx.GetS(fm, "object"), seg, refs, pageFacade), object: pyx.GetS(fm, "object")})
+		}
 	}
 	if len(typed) == 0 {
 		return 0
@@ -244,6 +297,9 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 					continue
 				}
 				if rowFacade != "" && tf.facade != rowFacade {
+					continue
+				}
+				if !rowMatchesFactObject(tf.object, rm) {
 					continue
 				}
 				for _, fn := range tf.names {

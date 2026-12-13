@@ -224,3 +224,26 @@ func TestRecoverDegenerateUnknowns(t *testing.T) {
 		}
 	}
 }
+
+func TestRecoverEntityCheckRequiredFields(t *testing.T) {
+	raw := `{"role":"reviewer","partId":"p0001","contractVersion":"INZH-THREE-AGENT-2026.10-30.7","inputSnapshotSha256":"` + strings.Repeat("b", 64) + `","outputs":{"rowChecks":[],"entityChecks":[{"entityId":"Опора№17п","field":"SWAY_VERTICAL_I_GROUP_OP17P","verdict":"pass","reason":"50 шт подтверждено","checkedSourceRefs":[{"fileId":"f1","page":9}],"checkedAnswers":[]},{"entityId":"Опора№18п","field":"SWAY_VERTICAL_I_GROUP_OP17P","verdict":"pass","reason":"","checkedSourceRefs":[],"checkedAnswers":[]},{}],"findingChecks":[{"findingId":"f1","status":"suitable","reason":"ok"},{}],"coverage":[],"unknowns":[],"ruleChecks":[],"summary":"Проверено"}}`
+	v, err := parseJSONPreservingNumbers(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := v.(pyx.M)
+	out, rec := RecoverEntityCheckRequiredFields(wire)
+	if rec == nil || pyx.Num(rec["droppedEmptyChecks"]) != 2 || pyx.Num(rec["filledChecks"]) != 1 {
+		t.Fatalf("rec = %v", rec)
+	}
+	ecs := pyx.GetL(pyx.GetM(out, "outputs"), "entityChecks")
+	if len(ecs) != 2 {
+		t.Fatalf("entityChecks len = %d, want 2", len(ecs))
+	}
+	if got := pyx.GetS(ecs[1].(pyx.M), "verdict"); got != "needs_review" {
+		t.Fatalf("unverified pass must be downgraded, got %q", got)
+	}
+	if err := validateAgainstSchema(ResponseSchema("reviewer"), out); err != nil {
+		t.Fatalf("reviewer wire invalid after recovery: %v", err)
+	}
+}

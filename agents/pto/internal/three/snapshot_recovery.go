@@ -2037,6 +2037,119 @@ func RecoverUnknownRequiredFields(role string, wire pyx.M) (pyx.M, pyx.M) {
 	return wire, pyx.M{"filledUnknownFields": int64(filled)}
 }
 
+var (
+	entityVerdictEnum = map[string]bool{"pass": true, "needs_review": true, "rejected": true}
+	findingStatusEnum = map[string]bool{"suitable": true, "needs_review": true, "rejected": true}
+)
+
+// RecoverEntityCheckRequiredFields — при обрыве ответа ревьюера (SalvageTruncatedJSON)
+// последний элемент entityChecks/findingChecks может быть пустой оболочкой {}
+// или неполным объектом. Пустой хвост отбрасываем, неполный переводим в
+// needs_review с явным маркером — неподтверждённый pass не выставляем.
+func RecoverEntityCheckRequiredFields(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	const fillReason = "Не указано моделью — требует проверки ревьюером."
+	dropped, filled := 0, 0
+	normalizeRefs := func(list pyx.L) pyx.L {
+		for j, rAny := range list {
+			if rm, ok := rAny.(pyx.M); ok {
+				if _, has := rm["region"]; !has {
+					cp := pyx.DeepCopyM(rm)
+					cp["region"] = nil
+					list[j] = cp
+				}
+			}
+		}
+		return list
+	}
+	if ecs, ok := outputs["entityChecks"].(pyx.L); ok && len(ecs) > 0 {
+		kept := make(pyx.L, 0, len(ecs))
+		for _, ecAny := range ecs {
+			ec, ok := ecAny.(pyx.M)
+			if !ok {
+				kept = append(kept, ecAny)
+				continue
+			}
+			id, field, verdict := pyx.GetS(ec, "entityId"), pyx.GetS(ec, "field"), pyx.GetS(ec, "verdict")
+			if id == "" && field == "" && verdict == "" {
+				dropped++
+				continue
+			}
+			changed := false
+			if id == "" {
+				ec["entityId"] = "unknown"
+				changed = true
+			}
+			if field == "" {
+				ec["field"] = "quantity"
+				changed = true
+			}
+			refs, answers := pyx.GetL(ec, "checkedSourceRefs"), pyx.GetL(ec, "checkedAnswers")
+			if _, has := ec["checkedSourceRefs"]; !has {
+				changed = true
+			}
+			if _, has := ec["checkedAnswers"]; !has {
+				changed = true
+			}
+			ec["checkedSourceRefs"] = normalizeRefs(refs)
+			ec["checkedAnswers"] = answers
+			if !entityVerdictEnum[verdict] || (verdict == "pass" && len(refs) == 0 && len(answers) == 0) {
+				ec["verdict"] = "needs_review"
+				changed = true
+			}
+			if pyx.GetS(ec, "reason") == "" {
+				ec["reason"] = fillReason
+				changed = true
+			}
+			if changed {
+				filled++
+			}
+			kept = append(kept, ec)
+		}
+		outputs["entityChecks"] = kept
+	}
+	if fcs, ok := outputs["findingChecks"].(pyx.L); ok && len(fcs) > 0 {
+		kept := make(pyx.L, 0, len(fcs))
+		for _, fcAny := range fcs {
+			fc, ok := fcAny.(pyx.M)
+			if !ok {
+				kept = append(kept, fcAny)
+				continue
+			}
+			id, status := pyx.GetS(fc, "findingId"), pyx.GetS(fc, "status")
+			if id == "" && status == "" {
+				dropped++
+				continue
+			}
+			changed := false
+			if id == "" {
+				fc["findingId"] = "unknown"
+				changed = true
+			}
+			if !findingStatusEnum[status] {
+				fc["status"] = "needs_review"
+				changed = true
+			}
+			if pyx.GetS(fc, "reason") == "" {
+				fc["reason"] = fillReason
+				changed = true
+			}
+			if changed {
+				filled++
+			}
+			kept = append(kept, fc)
+		}
+		outputs["findingChecks"] = kept
+	}
+	if dropped == 0 && filled == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"droppedEmptyChecks": int64(dropped), "filledChecks": int64(filled)}
+}
+
 var approvalRequirementRe = regexp.MustCompile(`(?i)(согласов|разрешени|запрет|запрещ|approval|permit)`)
 
 // RecoverConstraintApprovalFlags — локальный читатель ставит requiresApproval=true

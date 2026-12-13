@@ -153,3 +153,76 @@ func TestClearBogusNormCoverage(t *testing.T) {
 		t.Fatalf("row not cleared: %v", row)
 	}
 }
+
+func TestMultiWorkUnitFirstFactsHydration(t *testing.T) {
+	mkFact := func(op, stmt, page string) pyx.M {
+		p := int64(9)
+		if page == "10" {
+			p = 10
+		}
+		return pyx.M{"kind": "work", "work": "Свайное основание опоры №" + op, "object": "Опора №" + op,
+			"statement": stmt, "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": p}}}
+	}
+	state := pyx.M{
+		"entities": pyx.L{},
+		"assignmentFacts": pyx.L{
+			mkFact("17п", "Устройство вертикальных забивных свай В грунтах I группы шт. 50; Устройство вертикальных забивных свай В грунтах II группы м3 65,12; Вырубка бетона (h=1,0 м) из арматурного каркаса железобетонных свай шт./м3 50/6,13", "9"),
+			mkFact("18п", "Устройство вертикальных забивных свай В грунтах I группы шт. 25; Устройство вертикальных забивных свай В грунтах II группы м3 30,27; Вырубка бетона (h=1,0 м) из арматурного каркаса железобетонных свай шт./м3 25/3,06", "9"),
+			mkFact("19п", "Устройство вертикальных забивных свай В грунтах I группы шт. 25; Устройство вертикальных забивных свай В грунтах II группы м3 26,08; Вырубка бетона (h=1,0 м) из арматурного каркаса железобетонных свай шт./м3 25/3,06", "10"),
+		},
+	}
+	prepared := pyx.M{"pages": pyx.L{
+		pyx.M{"fileId": "f1", "page": int64(9), "nativeText": "Устройство вертикальных забивных свай\nшт. 50\nм3 65,12\nУстройство вертикальных забивных свай\nшт. 25\nм3 30,27"},
+		pyx.M{"fileId": "f1", "page": int64(10), "nativeText": "Устройство вертикальных забивных свай\nшт. 25\nм3 26,08"},
+	}}
+	output := pyx.M{"rows": pyx.L{
+		pyx.M{"id": "row_1", "name": "Устройство вертикальных забивных свай В грунтах I группы для опоры №17п (факт читателя)",
+			"unit": "шт.", "objectId": "Опора №17п", "inputs": pyx.L{}, "entityIds": pyx.L{},
+			"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(9)}}},
+		pyx.M{"id": "row_2", "name": "Устройство вертикальных забивных свай В грунтах II группы для опоры №17п (факт читателя)",
+			"unit": "m3", "objectId": "Опора №17п", "inputs": pyx.L{}, "entityIds": pyx.L{},
+			"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(9)}}},
+		pyx.M{"id": "row_4", "name": "Устройство вертикальных забивных свай В грунтах I группы для опоры №18п (факт читателя)",
+			"unit": "шт.", "objectId": "Опора №18п", "inputs": pyx.L{}, "entityIds": pyx.L{},
+			"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(9)}}},
+	}}
+	added, _ := ensureQuantityFactRows(state, output, prepared)
+	hydrateEntityQuantities(state, output, prepared)
+	rows := pyx.GetL(output, "rows")
+	if len(rows) != 6 {
+		t.Fatalf("rows = %d, want 6 (added=%d): %v", len(rows), added, rows)
+	}
+	byID := map[string]pyx.M{}
+	for _, eAny := range pyx.GetL(state, "entities") {
+		em := eAny.(pyx.M)
+		byID[pyx.GetS(em, "id")] = em
+	}
+	want := map[string]string{
+		"Опора №17п|шт": "50", "Опора №17п|м³": "65.12",
+		"Опора №18п|шт": "25", "Опора №18п|м³": "30.27",
+		"Опора №19п|шт": "25", "Опора №19п|м³": "26.08",
+	}
+	for _, rAny := range rows {
+		rm := rAny.(pyx.M)
+		key := pyx.GetS(rm, "objectId") + "|" + normalizeUnit(pyx.GetS(rm, "unit"))
+		w, ok := want[key]
+		if !ok {
+			t.Fatalf("unexpected row %v", rm)
+		}
+		inputs := pyx.GetL(rm, "inputs")
+		if len(inputs) != 1 {
+			t.Fatalf("row %s inputs = %v", key, inputs)
+		}
+		em := byID[pyx.GetS(inputs[0].(pyx.M), "entityId")]
+		if em == nil {
+			t.Fatalf("row %s missing hydrated entity", key)
+		}
+		if got := pyx.GetS(pyx.GetM(em, "values"), "quantity"); got != w {
+			t.Fatalf("row %s quantity = %q, want %q", key, got, w)
+		}
+		delete(want, key)
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing rows: %v", want)
+	}
+}
