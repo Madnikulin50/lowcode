@@ -302,20 +302,28 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	width, height := safePageMediaBox(page)
 	prepText := rescuePrepText(pyx.GetS(preparedPage, "nativeText"), native)
 	if prepText != "" {
-		// Мусорные строки не отдаём модели: только чистый текст + OCR.
-		native = pyx.L{}
+		native = dropGarbledNativeLines(native)
 	}
 	result := pyx.M{"version": pyx.GetS(PageReadingPolicy, "version"), "pagePdfSha256": digestHex,
 		"widthPt": round4(width), "heightPt": round4(height),
 		"rotation": int64(0), "nativeLines": native, "ocrLines": ocr,
-		// Битая шрифтовая кодировка (replacement-символ в строках): мусорные
-		// ledongthuc-строки ЗАМЕНЯЮТСЯ чистым текстом подготовки — модель
-		// получает читаемое представление без раздувания окна (38751 > 32768
-		// токенов было при добавлении без замены).
+		// Битая шрифтовая кодировка (replacement-символ в строках): повреждённые
+		// ledongthuc-строки ЗАМЕНЯЮТСЯ чистым текстом подготовки, а целые строки
+		// с числами остаются для программной привязки sourceTokens.
 		"prepText":        prepText,
 		"nativeRowGroups": NativeRowGroups(native),
 		"ocrDecision":     decision, "ocrStatus": pyx.GetS(scan, "status"), "ocrError": pyx.Get(scan, "error")}
 	return wireNumbers(result).(pyx.M)
+}
+
+func dropGarbledNativeLines(native pyx.L) pyx.L {
+	clean := make(pyx.L, 0, len(native))
+	for _, lAny := range native {
+		if lm, ok := lAny.(pyx.M); ok && !strings.Contains(pyx.GetS(lm, "text"), "\uFFFD") {
+			clean = append(clean, lm)
+		}
+	}
+	return clean
 }
 
 // NativeRowGroups — порт native_row_groups(): компактные соседние строки
@@ -392,7 +400,7 @@ func CachedReadingPage(raw []byte, preparedPage pyx.M, directory string) pyx.M {
 	if ocrPart == nil {
 		ocrPart = pyx.M{}
 	}
-	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise2+lazyocr1", hex.EncodeToString(sum[:]), executable, ocrPart})
+	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise2+lazyocr2", hex.EncodeToString(sum[:]), executable, ocrPart})
 	root := directory
 	if root == "" {
 		root = filepath.Join(os.TempDir(), "inzh-page-reading-v1")
