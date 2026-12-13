@@ -200,12 +200,13 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// decoding (no agent tools, no retry loop — the caller journals and
 		// validates replies itself).
 		// Потолок вывода по роли отнимается от окна OLLAMA_NUM_CTX (45056):
-		// reader/composer 8k → под промпт 36864 токена, reviewer 4k → 40960.
-		// Реальные ответы читателя — 0.7–1.5k токенов; при редком цикле повторов
-		// обрыв на 8k спасает SalvageTruncatedJSON, а вход получает +4k токенов.
-		outputCap := int64(8192)
-		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer") {
-			outputCap = 4096
+		// reader/reviewer 4k → под промпт 40960 токенов, composer 8k → 36864.
+		// 95% ответов читателя — до 4k токенов; на GPU с частичной выгрузкой весов
+		// длинная генерация 8k раздувает KV-кэш до OOM и обрыва потока без usage,
+		// а при обрезке на 4k префикс спасает SalvageTruncatedJSON.
+		outputCap := int64(4096)
+		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer") {
+			outputCap = 8192
 		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
