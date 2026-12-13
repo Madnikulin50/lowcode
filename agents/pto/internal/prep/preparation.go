@@ -708,9 +708,13 @@ func Prepare(originals []Original, opts Options) (pyx.M, map[string][]byte, erro
 			contentHash := Digest(pdfBytes)
 			blobs[contentHash] = pdfBytes
 			text := extractPageText(pdfBytes, fallbackText)
-			if int64(len(text)) > int64(limits.MaxNativeTextChars) {
-				issue(original.ID, member, "pilot_page_text_limit")
-				continue
+			if limits.MaxNativeTextChars > 0 && len(text) > limits.MaxNativeTextChars {
+				// Не блокируем весь том из-за одной плотной страницы: честно
+				// усекаем текст с маркером (после схлопывания пробелов -layout).
+				runes := []rune(text)
+				if len(runes) > limits.MaxNativeTextChars {
+					text = string(runes[:limits.MaxNativeTextChars]) + "\n… [текст страницы обрезан]"
+				}
 			}
 			decision := OcrDecision(text)
 			ocrRan := opts.UseOcr && pyx.GetB(decision, "required")
@@ -973,9 +977,26 @@ func pdftotextExtract(pagePDF []byte) (string, error) {
 // extractPageText — каскад экстракторов страницы: pdftotext (poppler) →
 // ledongthuc-fallback → что есть. Мусорный текст не отдаётся, пока есть
 // читаемая альтернатива; OCR остаётся последней ступенью (OcrDecision).
+var (
+	layoutSpaceRunRe   = regexp.MustCompile(`[ \t]{3,}`)
+	layoutTrailSpaceRe = regexp.MustCompile(`[ \t]+\n`)
+)
+
+// compactLayoutSpaces — pdftotext -layout на широких листах A0/A1 добивает
+// строки пробелами до колонок (на стр. 249 ТКР5-1.2 — 1,59 МБ пробелов при
+// 16 тыс. реальных символов). Схлопываем серии ≥3 пробелов до двух, сохраняя
+// переносы строк и читаемую структуру таблиц без раздувания контекста.
+func compactLayoutSpaces(s string) string {
+	if !strings.Contains(s, "   ") && !strings.Contains(s, "\t") {
+		return s
+	}
+	s = layoutSpaceRunRe.ReplaceAllString(s, "  ")
+	return layoutTrailSpaceRe.ReplaceAllString(s, "\n")
+}
+
 func extractPageText(pagePDF []byte, fallback string) string {
 	clean := func(s string) string {
-		return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD")
+		return compactLayoutSpaces(strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD"))
 	}
 	text, err := pdftotextExtract(pagePDF)
 	if err == nil && strings.TrimSpace(text) != "" && !garbledText(text) {

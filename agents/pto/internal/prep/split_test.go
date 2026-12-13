@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
@@ -103,5 +104,16 @@ func TestExtractReadingPageSurvivesUnsupportedFilter(t *testing.T) {
 	aid := ExtractReadingPage(page5, map[string]any{"nativeText": "Свайное основание опоры 17п"}, false)
 	if aid == nil {
 		t.Fatal("ExtractReadingPage returned nil on unsupported ledongthuc filter")
+	}
+}
+
+func TestCompactLayoutSpaces(t *testing.T) {
+	in := "Обозначение          Наименование   \n100720-1/П-3-ТКР5     " + strings.Repeat(" ", 5000) + "12\n"
+	got := compactLayoutSpaces(in)
+	if strings.Contains(got, "   ") {
+		t.Fatalf("long space run left: %q", got[:80])
+	}
+	if !strings.Contains(got, "Обозначение  Наименование\n") || !strings.HasSuffix(got, "  12\n") {
+		t.Fatalf("unexpected compacted text: %q", got)
 	}
 }
