@@ -283,24 +283,31 @@ func newClientOn(model string, thinking *ollamaapi.ThinkValue, format json.RawMe
 	return &Client{cm: cm, model: backendModel}, nil
 }
 
-// ollamaBackend — пара (baseURL, model) для вызова. Второй бэкенд
-// (OLLAMA_URL_2) чередуется с основным: конкурентные генерации делятся
-// между двумя машинами, на второй используется своя модель
-// (OLLAMA_MODEL_2, по умолчанию как у основного).
+// ollamaBackend — пара (baseURL, model) для вызова. Дополнительные бэкенды
+// (OLLAMA_URL_2, OLLAMA_URL_3) чередуются с основным по кругу: конкурентные
+// генерации делятся между машинами, на дополнительных используются свои модели
+// (OLLAMA_MODEL_2, OLLAMA_MODEL_3; по умолчанию — как у основного).
 func ollamaBackend(model string) (string, string) {
-	secondary := strings.TrimSpace(os.Getenv("OLLAMA_URL_2"))
-	if secondary == "" {
-		return ollamaURL(), model
+	urls := []string{ollamaURL()}
+	models := []string{model}
+	for _, idx := range []string{"2", "3"} {
+		u := strings.TrimSpace(os.Getenv("OLLAMA_URL_" + idx))
+		if u == "" {
+			continue
+		}
+		m := strings.TrimSpace(os.Getenv("OLLAMA_MODEL_" + idx))
+		if m == "" {
+			m = model
+		}
+		urls = append(urls, normalizeOllamaBaseURL(u))
+		models = append(models, m)
 	}
-	n := atomic.AddInt64(&ollamaURLRoundRobin, 1)
-	if n%2 == 0 {
-		return ollamaURL(), model
+	if len(urls) == 1 {
+		return urls[0], model
 	}
-	backendModel := strings.TrimSpace(os.Getenv("OLLAMA_MODEL_2"))
-	if backendModel == "" {
-		backendModel = model
-	}
-	return normalizeOllamaBaseURL(secondary), backendModel
+	n := atomic.AddInt64(&ollamaURLRoundRobin, 1) - 1
+	i := int(n % int64(len(urls)))
+	return urls[i], models[i]
 }
 
 // ollamaHTTPClient bounds hung Ollama calls. Thinking models (qwen3, deepseek-r1)
