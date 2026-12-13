@@ -36,6 +36,7 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       PTO_BUCKET: ${PTO_BUCKET:-pto}
       PTO_AI_MODEL: ${PTO_AI_MODEL:-}
+      PTO_READER_PARALLEL: ${PTO_READER_PARALLEL:-2}
     command:
       - --listen=:8101
       - --api=http://host.docker.internal:${HTTP_PORT}
