@@ -9,6 +9,8 @@ import (
 
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
 	pdfcpu "github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
+
+	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
 func TestSplitPagesWithCairo(t *testing.T) {
@@ -115,5 +117,33 @@ func TestCompactLayoutSpaces(t *testing.T) {
 	}
 	if !strings.Contains(got, "Обозначение  Наименование\n") || !strings.HasSuffix(got, "  12\n") {
 		t.Fatalf("unexpected compacted text: %q", got)
+	}
+}
+
+func TestLazyOcrOnScannedPage(t *testing.T) {
+	if _, err := exec.LookPath("tesseract"); err != nil {
+		t.Skip("tesseract not installed")
+	}
+	raw, err := os.ReadFile("/home/maxim/Загрузки/Пример ПД и РД/РД и ПД/03102022--РД-ИССО3.10-ОП-КЖ1.13.pdf")
+	if err != nil {
+		t.Skip(err)
+	}
+	tmp := t.TempDir()
+	src := tmp + "/src.pdf"
+	if err := os.WriteFile(src, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sep, _ := exec.LookPath("pdfseparate")
+	dst := tmp + "/p28.pdf"
+	if err := exec.Command(sep, "-f", "28", "-l", "28", src, dst).Run(); err != nil {
+		t.Fatal(err)
+	}
+	page28, err := os.ReadFile(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aid := ExtractReadingPage(page28, map[string]any{"nativeText": ""}, true)
+	if pyx.GetS(aid, "ocrStatus") != "recognized" || len(pyx.GetL(aid, "ocrLines")) == 0 {
+		t.Fatalf("lazy OCR produced no lines: status=%v err=%v", aid["ocrStatus"], aid["ocrError"])
 	}
 }

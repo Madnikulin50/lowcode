@@ -1281,6 +1281,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["questionStringsRecovery"] = recovery
 	}
+	wire, recovery = RecoverUnknownRequiredFields(role, wire)
+	if recovery != nil {
+		metrics["unknownRequiredFieldsRecovery"] = recovery
+	}
 	wire, recovery = RecoverFindingCheckCoverage(wire, validationContext)
 	if recovery != nil {
 		metrics["findingCheckCoverageRecovery"] = recovery

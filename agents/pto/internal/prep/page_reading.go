@@ -270,9 +270,7 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 	}
 	if pyx.GetB(decision, "required") && pyx.GetS(scan, "status") != "recognized" && pyx.GetS(scan, "status") != "empty" {
 		if runOcr {
-			// OCR выполняется на растре страницы вызывающим кодом (prep);
-			// здесь — только уже подготовленное сканирование.
-			scan = pyx.M{"status": "disabled", "text": "", "words": pyx.L{}, "error": nil}
+			scan = rasterizePageAndOCR(raw, DefaultLimits())
 		} else {
 			scan = pyx.M{"status": "disabled", "text": "", "words": pyx.L{}, "error": nil}
 		}
@@ -301,7 +299,7 @@ func ExtractReadingPage(raw []byte, preparedPage pyx.M, runOcr bool) pyx.M {
 				"confidence": pyx.Get(wm, "confidence"), "tokens": readingTokens("o", i, text, x, y, x+w2, y+h2)})
 		}
 	}
-	width, height := pageMediaBox(page)
+	width, height := safePageMediaBox(page)
 	prepText := rescuePrepText(pyx.GetS(preparedPage, "nativeText"), native)
 	if prepText != "" {
 		// Мусорные строки не отдаём модели: только чистый текст + OCR.
@@ -394,7 +392,7 @@ func CachedReadingPage(raw []byte, preparedPage pyx.M, directory string) pyx.M {
 	if ocrPart == nil {
 		ocrPart = pyx.M{}
 	}
-	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise2", hex.EncodeToString(sum[:]), executable, ocrPart})
+	key := DigestValue(pyx.L{PageReadingPolicy, "ledongthuc-20261020+preptext+noise2+lazyocr1", hex.EncodeToString(sum[:]), executable, ocrPart})
 	root := directory
 	if root == "" {
 		root = filepath.Join(os.TempDir(), "inzh-page-reading-v1")

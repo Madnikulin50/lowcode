@@ -1833,8 +1833,10 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 		}
 	}
 	readFilled := 0
+	reasonsFilled := 0
 	cleanReviewer := false
-	if len(pyx.GetM(context, "rowContextHashes")) > 0 {
+	isReviewer := len(pyx.GetM(context, "rowContextHashes")) > 0
+	if isReviewer {
 		rcs := pyx.GetL(outputs, "rowChecks")
 		if len(rcs) > 0 {
 			cleanReviewer = true
@@ -1846,17 +1848,31 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 			}
 		}
 	}
+	// Читатель выдал факты/сущности/вопросы по части, но оборвался или пропустил
+	// хвостовой coverage: страницы части были доставлены и обработаны, поэтому
+	// отсутствие записи в coverage — не «нечитаемый скан».
+	readerProducedOutput := !isReviewer && len(keys) > 0 &&
+		(len(pyx.GetL(outputs, "assignmentFacts")) > 0 || len(pyx.GetL(outputs, "entities")) > 0 || len(pyx.GetL(outputs, "unknowns")) > 0)
 	for _, k := range keys {
 		if cm, ok := reported[k]; ok {
-			coverage = append(coverage, cm)
+			if pyx.GetS(cm, "reason") == "" {
+				cc := pyx.DeepCopyM(cm)
+				cc["reason"] = "Проверено читателем (пояснение не указано моделью)"
+				coverage = append(coverage, cc)
+				reasonsFilled++
+			} else {
+				coverage = append(coverage, cm)
+			}
 			continue
 		}
 		missing++
-		if reachedEnd || cleanReviewer {
+		if reachedEnd || cleanReviewer || readerProducedOutput {
 			readFilled++
 			reason := "read before output truncation (recovery)"
 			if cleanReviewer && !reachedEnd {
 				reason = "Все назначенные строки проверены — страница прочитана (recovery)"
+			} else if readerProducedOutput && !reachedEnd {
+				reason = "Страница обработана в составе части (recovery)"
 			}
 			coverage = append(coverage, pyx.M{"fileId": k.FileID, "page": k.Page,
 				"status": "read", "reason": reason})
@@ -1866,7 +1882,78 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 			"status": "unreadable", "reason": "coverage normalized to part scope (recovery)"})
 	}
 	outputs["coverage"] = coverage
-	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing - readFilled), "readFilled": int64(readFilled)}
+	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing - readFilled), "readFilled": int64(readFilled), "reasonsFilled": int64(reasonsFilled)}
+}
+
+// RecoverUnknownRequiredFields — обязательные поля вопросов, которые локальная
+// модель иногда опускает в длинном списке unknowns (kind/objectId/rowIds/
+// parameterBindings/effect/requestedDocumentOrParameter/decisionKey/region).
+func RecoverUnknownRequiredFields(role string, wire pyx.M) (pyx.M, pyx.M) {
+	if role != "reader" {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	unknowns, ok := outputs["unknowns"].(pyx.L)
+	if !ok || len(unknowns) == 0 {
+		return wire, nil
+	}
+	filled := 0
+	for i, qAny := range unknowns {
+		q, ok := qAny.(pyx.M)
+		if !ok {
+			continue
+		}
+		changed := false
+		if pyx.GetS(q, "kind") == "" {
+			q["kind"] = "engineering"
+			changed = true
+		}
+		if pyx.GetS(q, "effect") == "" {
+			q["effect"] = "quantity"
+			changed = true
+		}
+		if _, ok := q["objectId"]; !ok {
+			q["objectId"] = ""
+			changed = true
+		}
+		for _, listKey := range []string{"rowIds", "parameterBindings", "affectedRowsOrOperations", "checkedSourceRefs"} {
+			if _, ok := q[listKey]; !ok {
+				q[listKey] = pyx.L{}
+				changed = true
+			}
+		}
+		if pyx.GetS(q, "requestedDocumentOrParameter") == "" {
+			q["requestedDocumentOrParameter"] = "Уточнение исходных данных по комплекту"
+			changed = true
+		}
+		if pyx.GetS(q, "decisionKey") == "" {
+			q["decisionKey"] = "auto:" + pyx.GetS(q, "id")
+			changed = true
+		}
+		refs := pyx.GetL(q, "checkedSourceRefs")
+		for j, rAny := range refs {
+			if rm, ok := rAny.(pyx.M); ok {
+				if _, hasRegion := rm["region"]; !hasRegion {
+					cp := pyx.DeepCopyM(rm)
+					cp["region"] = nil
+					refs[j] = cp
+					changed = true
+				}
+			}
+		}
+		if changed {
+			unknowns[i] = q
+			filled++
+		}
+	}
+	if filled == 0 {
+		return wire, nil
+	}
+	outputs["unknowns"] = unknowns
+	return wire, pyx.M{"filledUnknownFields": int64(filled)}
 }
 
 var approvalRequirementRe = regexp.MustCompile(`(?i)(согласов|разрешени|запрет|запрещ|approval|permit)`)

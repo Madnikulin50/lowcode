@@ -108,3 +108,28 @@ func TestRecoverReviewerQuestionEchoes(t *testing.T) {
 		t.Fatalf("kept = %v", kept)
 	}
 }
+
+func TestRecoverReaderTruncatedUnknownsAndCoverage(t *testing.T) {
+	wire := pyx.M{"outputs": pyx.M{
+		"assignmentFacts": pyx.L{pyx.M{"work": "Сваи", "statement": "Сваи — 10 шт"}},
+		"coverage":        pyx.L{pyx.M{"fileId": "f1", "page": int64(1), "status": "read", "reason": ""}},
+		"unknowns": pyx.L{pyx.M{
+			"id": "u40", "missingItem": "Марка сваи", "reason": "Обрыв", "cause": "missing_source",
+			"checkedSourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(26)}},
+		}},
+	}}
+	ctx := pyx.M{"scopePages": pyx.L{pyx.M{"fileId": "f1", "page": int64(1)}, pyx.M{"fileId": "f1", "page": int64(26)}}}
+	out, _ := RecoverUnknownRequiredFields("reader", wire)
+	out, _ = RecoverCoverageToScope(out, ctx)
+	u := pyx.GetL(pyx.GetM(out, "outputs"), "unknowns")[0].(pyx.M)
+	if pyx.GetS(u, "kind") != "engineering" || pyx.GetS(u, "effect") != "quantity" || pyx.GetS(u, "decisionKey") == "" {
+		t.Fatalf("unknown not filled: %v", u)
+	}
+	if _, ok := pyx.GetL(u, "checkedSourceRefs")[0].(pyx.M)["region"]; !ok {
+		t.Fatal("region missing in checkedSourceRefs")
+	}
+	cov := pyx.GetL(pyx.GetM(out, "outputs"), "coverage")
+	if len(cov) != 2 || pyx.GetS(cov[0].(pyx.M), "reason") == "" || pyx.GetS(cov[1].(pyx.M), "status") != "read" {
+		t.Fatalf("coverage = %v, want read with reasons", cov)
+	}
+}

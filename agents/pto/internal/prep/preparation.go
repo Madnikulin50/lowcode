@@ -8,6 +8,7 @@ package prep
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -21,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/ledongthuc/pdf"
 	pdfcpuapi "github.com/pdfcpu/pdfcpu/pkg/api"
@@ -408,6 +410,49 @@ func ocrPage(pngPath string, limits Limits) pyx.M {
 	return pyx.M{"status": status, "text": strings.Join(texts, " "), "words": words, "error": nil, "dpi": 180}
 }
 
+// rasterizePageAndOCR — pdftoppm (poppler) → tesseract rus+eng TSV для сканов
+// без текстового слоя. Вызывается лениво из ExtractReadingPage и кэшируется
+// в CachedReadingPage. На больших форматах (A0/A1) снижает DPI под MaxOcrPixels.
+func rasterizePageAndOCR(pagePDF []byte, limits Limits) pyx.M {
+	ppm, err := exec.LookPath("pdftoppm")
+	if err != nil {
+		return pyx.M{"status": "unavailable", "text": "", "words": pyx.L{}, "error": "pdftoppm_not_installed"}
+	}
+	dpi := 180
+	if w, h := safePageMediaBoxFromBytes(pagePDF); w > 0 && h > 0 && limits.MaxOcrPixels > 0 {
+		for dpi > 96 && (w*float64(dpi)/72)*(h*float64(dpi)/72) > float64(limits.MaxOcrPixels) {
+			dpi -= 12
+		}
+	}
+	tmp, err := os.MkdirTemp("", "pto-ocr-")
+	if err != nil {
+		return pyx.M{"status": "failed", "text": "", "words": pyx.L{}, "error": "ocr_tmp_failed"}
+	}
+	defer os.RemoveAll(tmp)
+	pdfPath := filepath.Join(tmp, "page.pdf")
+	if err := os.WriteFile(pdfPath, pagePDF, 0o600); err != nil {
+		return pyx.M{"status": "failed", "text": "", "words": pyx.L{}, "error": "ocr_tmp_failed"}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	prefix := filepath.Join(tmp, "page")
+	if err := exec.CommandContext(ctx, ppm, "-png", "-r", strconv.Itoa(dpi), "-singlefile", pdfPath, prefix).Run(); err != nil {
+		return pyx.M{"status": "failed", "text": "", "words": pyx.L{}, "error": "raster_failed"}
+	}
+	res := ocrPage(prefix+".png", limits)
+	res["dpi"] = dpi
+	return res
+}
+
+func safePageMediaBoxFromBytes(pagePDF []byte) (w, h float64) {
+	defer func() { _ = recover() }()
+	r, err := pdf.NewReader(bytes.NewReader(pagePDF), int64(len(pagePDF)))
+	if err != nil || r.NumPage() < 1 {
+		return 0, 0
+	}
+	return pageMediaBox(r.Page(1))
+}
+
 func atoi(s string) int {
 	n := 0
 	neg := false
@@ -723,7 +768,9 @@ func Prepare(originals []Original, opts Options) (pyx.M, map[string][]byte, erro
 				status = "disabled"
 			}
 			if ocrRan {
-				status = "recognized"
+				// OCR выполняется лениво в ExtractReadingPage (с дисковым кэшем),
+				// чтобы не растрировать весь том в Prepare.
+				status = "pending"
 			}
 			scan := pyx.M{"status": status, "text": "", "words": pyx.L{}, "error": nil}
 			globalPage := 1
