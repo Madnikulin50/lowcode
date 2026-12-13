@@ -1,13 +1,13 @@
 package rest
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strconv"
-	"encoding/json"
-	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -199,22 +199,13 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// Schema-bound call: one shot on the raw model with grammar-constrained
 		// decoding (no agent tools, no retry loop — the caller journals and
 		// validates replies itself).
-		// Потолок вывода по роли. Реальная ёмкость машины — 33792: KV под
-		// бóльшие окна не влезает в свободную RAM и ollama динамически резала
-		// окно (вечный prompt_truncated); явное значение убирает неопределённость.
-		// Резерв под вывод отнимается от окна: reader 8k → под промпт ~20k
-		// токенов, reviewer/composer 12k → ~17k (композитор 74.5 КБ ≈ 18k).
-		// Окно 45056 (KV ~7 ГБ на одну модель). Рич-выводы читателя ~12k,
-		// ревьюер — вердикты/замечания (2–4k): резерв 8k оставляет под
-		// промпт ревьюера 36864 (>33851 из замеров, иначе llama 400
-		// exceed_context_size_error). Композитор (группы по 6 фактов ≈ 3–4k) —
-		// до 8k: при цикле повторов обрыв вдвое раньше, префикс спасает SalvageTruncatedJSON.
-		outputCap := int64(12288)
-		switch {
-		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer"):
+		// Потолок вывода по роли отнимается от окна OLLAMA_NUM_CTX (45056):
+		// reader/composer 8k → под промпт 36864 токена, reviewer 4k → 40960.
+		// Реальные ответы читателя — 0.7–1.5k токенов; при редком цикле повторов
+		// обрыв на 8k спасает SalvageTruncatedJSON, а вход получает +4k токенов.
+		outputCap := int64(8192)
+		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_reviewer") {
 			outputCap = 4096
-		case strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer"):
-			outputCap = 8192
 		}
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
@@ -234,7 +225,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		// соединения виден сразу, а не через 30 минут молчаливого ожидания.
 		sr, err := cli.Stream(r.Context(), msgs)
 		if err != nil {
-			writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
+			writeAIStructuredError(w, err)
 			return
 		}
 		defer sr.Close()
@@ -245,7 +236,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			if err != nil {
-				writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
+				writeAIStructuredError(w, err)
 				return
 			}
 			if chunk == nil {
@@ -321,6 +312,20 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		"duration_ms":        time.Since(started).Milliseconds(),
 		"incomplete_details": nil,
 	})
+}
+
+// writeAIStructuredError отличает переполнение окна модели (Ollama 0.40 без
+// context-shift возвращает 400) от транзиентных сбоев: повтор того же промпта
+// бессмыслен, вызывающий код должен уменьшить часть, а не жечь backoff-ретраи.
+func writeAIStructuredError(w http.ResponseWriter, err error) {
+	msg := strings.ToLower(err.Error())
+	if strings.Contains(msg, "prompt is longer than the context length") ||
+		strings.Contains(msg, "exceed_context_size_error") ||
+		strings.Contains(msg, "context length currently available") {
+		writeAIResponsesError(w, http.StatusBadRequest, "prompt_context_exceeded", err.Error())
+		return
+	}
+	writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
 }
 
 func writeAIResponsesError(w http.ResponseWriter, status int, code, message string) {

@@ -85,3 +85,36 @@ func TestReadingPipelineBindsTokens(t *testing.T) {
 		t.Fatalf("requests=%d", len(requests))
 	}
 }
+
+func TestReaderPageEvidenceFitsPromptBudget(t *testing.T) {
+	const budget = 80 * 1024
+	old := three.PromptBytesBudget
+	three.PromptBytesBudget = budget
+	defer func() { three.PromptBytesBudget = old }()
+
+	prepared, blobs, size := prepareFixtureData(t)
+	prepared["inputSha256"] = digestOf2(prepared)
+	m := threeManifest(t, prepared, size)
+	m["pageReadingPolicy"] = pyx.DeepCopy(prep.PageReadingPolicy)
+	q := newMemoryQueue(prepared, blobs)
+	var requests []pyx.M
+	transport := syntheticTransport(t, &requests, nil)
+	outcome := three.Execute(q, pyx.M{"id": "job-budget"}, m, prepared, three.ExecuteOptions{Transport: transport})
+	if pyx.GetS(outcome, "status") != "calculated_draft" {
+		t.Fatalf("status=%v issue=%v diagnostic=%v", pyx.GetS(outcome, "status"), pyx.GetS(outcome, "issue"), pyx.Get(outcome, "diagnostic"))
+	}
+	checked := 0
+	for _, packet := range requests {
+		if pyx.GetS(packet, "role") != "reader" {
+			continue
+		}
+		checked++
+		total := len(canonjson.MustCanonical(packet)) + len(three.Instructions("reader")) + 4096
+		if total > budget {
+			t.Fatalf("reader request %s exceeds budget: %d > %d", pyx.GetS(packet, "partId"), total, budget)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no reader requests captured")
+	}
+}

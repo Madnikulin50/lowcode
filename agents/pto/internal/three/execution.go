@@ -36,6 +36,10 @@ var Names = map[string]string{"reader": "Читатель", "composer": "Сос�
 // MaxRequestBytes — порт MAX_REQUEST_BYTES.
 const MaxRequestBytes = 70 * 1024 * 1024
 
+// PromptBytesBudget — целевой потолок полного промпта (system + user) под
+// окно локальной Ollama (по умолчанию 45056 токенов с резервом под вывод).
+var PromptBytesBudget = 88 * 1024
+
 // ThreeRoleMethodology — порт three_role_methodology (engineering rules).
 var methodologyCache pyx.M
 
@@ -708,17 +712,19 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 			// съедают окно (вызов reviewer'а упирался в num_ctx).
 			aids = CompactPageEvidence(aids)
 		}
-		available := 2*1024*1024 - len(canonjson.MustCanonical(context)) - 4096
-		if available > 1024*1024 {
-			available = 1024 * 1024
-		}
-		if len(aids) > 0 && available < len(aids)*2000 {
+		// Окно платформы OLLAMA_NUM_CTX=45056: с резервом 8192 токена под вывод
+		// reader/composer на вход остаётся 36864 токена (~105–115 КБ при замеренных
+		// 3.1 Б/токен). Полный запрос (system + rules + data + pageEvidence)
+		// держим в PromptBytesBudget (88 КБ ≈ 28–31k токенов), иначе Ollama 0.40
+		// без --context-shift отклоняет вызов 400 "prompt is longer than the
+		// context length", а локальная с context-shift молча теряла строки таблиц.
+		available := PromptBytesBudget - len(canonjson.MustCanonical(context)) - len(Instructions(role)) - 4096
+		if len(aids) > 0 && available < len(aids)*512 {
 			panic(processing.NewLimit("executor_context_size_limit", nil, nil, phase))
 		}
-		// Потолок 32 КБ/страницу: композитор работает по тексту (боксы
-		// выкинуты CompactPageEvidence), а вывод ВОР по 30+ строкам требует
-		// до ~16к токенов — в окне 33792 с резервом 16к под промпт остаётся
-		// ~17к токенов (≈66 КБ): base ~36 КБ + evidence 32 КБ влезают целиком.
+		// Потолок 32 КБ/страницу (40 КБ для одиночной), но суммарно pageEvidence
+		// не превышает available: BoundedPage оставляет табличные пары и числовые
+		// строки, а остаток честно учитывает в omittedNativeLines.
 		limit := 32000
 		if len(aids) == 1 {
 			limit = 40000
