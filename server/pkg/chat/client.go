@@ -39,8 +39,10 @@ type (
 	StatusFunc func(status string) error
 
 	Client struct {
-		cm    *ollama.ChatModel
-		model string
+		cm          *ollama.ChatModel
+		model       string
+		releaseFn   func()
+		releaseOnce sync.Once
 	}
 )
 
@@ -227,8 +229,16 @@ func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMess
 	if model == "" {
 		model = DefaultModelName()
 	}
-	baseURL, backendModel := ollamaBackend(model)
-	return newClientOn(model, thinking, format, baseURL, backendModel, maxOutputTokens...)
+	baseURL, backendModel, release := acquireOllamaBackend(model)
+	cli, err := newClientOn(model, thinking, format, baseURL, backendModel, maxOutputTokens...)
+	if err != nil {
+		if release != nil {
+			release()
+		}
+		return nil, err
+	}
+	cli.releaseFn = release
+	return cli, nil
 }
 
 func newClientOn(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage, baseURL, backendModel string, maxOutputTokens ...int64) (*Client, error) {
@@ -290,11 +300,16 @@ func newClientOn(model string, thinking *ollamaapi.ThinkValue, format json.RawMe
 	return &Client{cm: cm, model: backendModel}, nil
 }
 
-// ollamaBackend — пара (baseURL, model) для вызова. Дополнительные бэкенды
-// (OLLAMA_URL_2, OLLAMA_URL_3) чередуются с основным по кругу: конкурентные
-// генерации делятся между машинами, на дополнительных используются свои модели
-// (OLLAMA_MODEL_2, OLLAMA_MODEL_3; по умолчанию — как у основного).
-func ollamaBackend(model string) (string, string) {
+var (
+	ollamaBackendMu sync.Mutex
+	ollamaInFlight  = map[string]int{}
+)
+
+// acquireOllamaBackend выбирает наименее загруженный бэкенд (минимум активных
+// генераций; при равенстве — по кругу) и возвращает release для освобождения
+// слота. Слепой round-robin оставлял быструю GPU простаивать, когда очередной
+// по счёту бэкенд был занят чужой моделью или длинной генерацией на CPU.
+func acquireOllamaBackend(model string) (string, string, func()) {
 	urls := []string{ollamaURL()}
 	models := []string{model}
 	for _, idx := range []string{"2", "3"} {
@@ -310,11 +325,28 @@ func ollamaBackend(model string) (string, string) {
 		models = append(models, m)
 	}
 	if len(urls) == 1 {
-		return urls[0], model
+		return urls[0], model, nil
 	}
+	ollamaBackendMu.Lock()
 	n := atomic.AddInt64(&ollamaURLRoundRobin, 1) - 1
-	i := int(n % int64(len(urls)))
-	return urls[i], models[i]
+	best := int(n % int64(len(urls)))
+	for k := 1; k < len(urls); k++ {
+		i := (best + k) % len(urls)
+		if ollamaInFlight[urls[i]] < ollamaInFlight[urls[best]] {
+			best = i
+		}
+	}
+	u := urls[best]
+	ollamaInFlight[u]++
+	ollamaBackendMu.Unlock()
+	var once sync.Once
+	return u, models[best], func() {
+		once.Do(func() {
+			ollamaBackendMu.Lock()
+			ollamaInFlight[u]--
+			ollamaBackendMu.Unlock()
+		})
+	}
 }
 
 // ollamaHTTPClient bounds hung Ollama calls. Thinking models (qwen3, deepseek-r1)
@@ -776,12 +808,26 @@ func toolsSupportedFromCaps(name string, caps []string, capsOK bool) bool {
 	return toolsAllowlisted(name)
 }
 
+// Close освобождает слот бэкенда, занятый в acquireOllamaBackend. Идемпотентен.
+// Для Stream вызывающий код обязан сделать defer cli.Close() вместе с sr.Close().
+func (c *Client) Close() {
+	if c == nil || c.releaseFn == nil {
+		return
+	}
+	c.releaseOnce.Do(c.releaseFn)
+}
+
 func (c *Client) Generate(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.Message, error) {
+	defer c.Close()
 	return c.cm.Generate(ctx, messages, opts...)
 }
 
 func (c *Client) Stream(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
-	return c.cm.Stream(ctx, messages, opts...)
+	sr, err := c.cm.Stream(ctx, messages, opts...)
+	if err != nil {
+		c.Close()
+	}
+	return sr, err
 }
 
 func (c *Client) IsToolsSupported() bool {
@@ -815,6 +861,7 @@ func EmitToolsCapability(ctx context.Context, enabled bool) {
 }
 
 func (c *Client) Ask(ctx context.Context, system, user string) (string, error) {
+	defer c.Close()
 	msgs := make([]*schema.Message, 0, 2)
 	if system != "" {
 		msgs = append(msgs, schema.SystemMessage(system))
@@ -828,6 +875,7 @@ func (c *Client) Ask(ctx context.Context, system, user string) (string, error) {
 }
 
 func (c *Client) AskWithMessages(ctx context.Context, messages []*schema.Message) (*schema.Message, error) {
+	defer c.Close()
 	return c.cm.Generate(ctx, messages)
 }
 
@@ -841,6 +889,7 @@ func (c *Client) AskStream(ctx context.Context, system, user string, fn StreamFu
 }
 
 func (c *Client) AskStreamWithMessages(ctx context.Context, messages []*schema.Message, fn StreamFunc) error {
+	defer c.Close()
 	stream, err := c.cm.Stream(ctx, messages)
 	if err != nil {
 		return err

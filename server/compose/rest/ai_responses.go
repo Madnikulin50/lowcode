@@ -228,6 +228,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 			writeAIStructuredError(w, err)
 			return
 		}
+		defer cli.Close()
 		defer sr.Close()
 		var sb strings.Builder
 		for {

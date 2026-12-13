@@ -286,6 +286,9 @@ func generateTurn(ctx context.Context, opt Options, messages []*schema.Message, 
 		if err != nil {
 			return llmTurn{}, err
 		}
+		if closer, ok := opt.Client.(interface{ Close() }); ok {
+			defer closer.Close()
+		}
 		raw, reasoning, native, usage, err := pumpStream(ctx, sr, opt.Stream, opt.HideToolXML)
 		if err != nil {
 			return llmTurn{}, err

@@ -274,82 +274,99 @@ func TestIsTimeout(t *testing.T) {
 	}
 }
 
-func TestOllamaBackendRoundRobin(t *testing.T) {
+func resetOllamaBalancer() {
+	ollamaBackendMu.Lock()
+	ollamaInFlight = map[string]int{}
+	ollamaBackendMu.Unlock()
+	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
+}
+
+func TestAcquireOllamaBackendLeastInFlight(t *testing.T) {
 	SetConfigProvider(func() Config { return Config{Enabled: true} })
-	t.Cleanup(func() { SetConfigProvider(nil) })
+	t.Cleanup(func() { SetConfigProvider(nil); resetOllamaBalancer() })
+	resetOllamaBalancer()
 	t.Setenv("OLLAMA_URL", "http://primary:11434")
 	t.Setenv("OLLAMA_URL_2", "")
 	t.Setenv("OLLAMA_MODEL_2", "")
 	t.Setenv("OLLAMA_URL_3", "")
 	t.Setenv("OLLAMA_MODEL_3", "")
 
-	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
-	if u, m := ollamaBackend("qwen3.5"); u != "http://primary:11434" || m != "qwen3.5" {
-		t.Fatalf("single backend = %q, %q", u, m)
+	if u, m, rel := acquireOllamaBackend("qwen3.5"); u != "http://primary:11434" || m != "qwen3.5" || rel != nil {
+		t.Fatalf("single backend = %q, %q, rel=%v", u, m, rel != nil)
 	}
 
 	t.Setenv("OLLAMA_URL_2", "http://192.168.173.78:11434")
 	t.Setenv("OLLAMA_MODEL_2", "qwen3.5:gpu")
-	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
-	want2 := [][2]string{
-		{"http://primary:11434", "qwen3.5"},
-		{"http://192.168.173.78:11434", "qwen3.5:gpu"},
-		{"http://primary:11434", "qwen3.5"},
+	u1, m1, rel1 := acquireOllamaBackend("qwen3.5")
+	u2, m2, rel2 := acquireOllamaBackend("qwen3.5")
+	if u1 != "http://primary:11434" || m1 != "qwen3.5" || u2 != "http://192.168.173.78:11434" || m2 != "qwen3.5:gpu" {
+		t.Fatalf("initial spread = (%q,%q), (%q,%q)", u1, m1, u2, m2)
 	}
-	for i, w := range want2 {
-		if u, m := ollamaBackend("qwen3.5"); u != w[0] || m != w[1] {
-			t.Fatalf("2 backends call %d = %q, %q; want %q, %q", i, u, m, w[0], w[1])
-		}
+	// Оба заняты по одному вызову — следующий уходит по кругу на primary.
+	_, _, rel3 := acquireOllamaBackend("qwen3.5")
+	// Освобождаем GPU (повторный вызов release идемпотентен): primary=2, gpu=0.
+	rel2()
+	rel2()
+	u4, m4, rel4 := acquireOllamaBackend("qwen3.5")
+	if u4 != "http://192.168.173.78:11434" || m4 != "qwen3.5:gpu" {
+		t.Fatalf("least-in-flight picked %q, %q; want idle GPU", u4, m4)
 	}
+	rel1()
+	rel3()
+	rel4()
 
 	t.Setenv("OLLAMA_URL_3", "192.168.173.69:11434")
-	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
-	want3 := [][2]string{
-		{"http://primary:11434", "qwen3.5"},
-		{"http://192.168.173.78:11434", "qwen3.5:gpu"},
-		{"http://192.168.173.69:11434", "qwen3.5"},
-		{"http://primary:11434", "qwen3.5"},
-	}
+	resetOllamaBalancer()
+	want3 := []string{"http://primary:11434", "http://192.168.173.78:11434", "http://192.168.173.69:11434"}
+	var rels []func()
 	for i, w := range want3 {
-		if u, m := ollamaBackend("qwen3.5"); u != w[0] || m != w[1] {
-			t.Fatalf("3 backends call %d = %q, %q; want %q, %q", i, u, m, w[0], w[1])
+		if u, _, rel := acquireOllamaBackend("qwen3.5"); u != w {
+			t.Fatalf("3 backends call %d = %q, want %q", i, u, w)
+		} else {
+			rels = append(rels, rel)
 		}
+	}
+	for _, rel := range rels {
+		rel()
 	}
 }
 
 func TestNewClientStructuredForPromptRouting(t *testing.T) {
 	SetConfigProvider(func() Config { return Config{Enabled: true} })
-	t.Cleanup(func() { SetConfigProvider(nil) })
+	t.Cleanup(func() { SetConfigProvider(nil); resetOllamaBalancer() })
+	resetOllamaBalancer()
 	t.Setenv("OLLAMA_URL", "http://primary:11434")
 	t.Setenv("OLLAMA_URL_2", "http://secondary:11434")
 	t.Setenv("OLLAMA_MODEL_2", "qwen3.5:gpu")
 	t.Setenv("OLLAMA_URL_3", "")
 	t.Setenv("OLLAMA_LARGE_PROMPT_BYTES", "")
 
-	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
 	big := 200 * 1024
 	cli, err := NewClientStructuredForPrompt("qwen3.5", nil, big)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer cli.Close()
 	if cli.Model() != "qwen3.5" {
 		t.Fatalf("default large prompt should pin to primary model, got %q", cli.Model())
 	}
 
 	t.Setenv("OLLAMA_LARGE_PROMPT_BYTES", "0")
-	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
-	cli, err = NewClientStructuredForPrompt("qwen3.5", nil, big)
+	resetOllamaBalancer()
+	cli1, err := NewClientStructuredForPrompt("qwen3.5", nil, big)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cli.Model() != "qwen3.5" {
-		t.Fatalf("first call = %q, want primary qwen3.5", cli.Model())
+	defer cli1.Close()
+	if cli1.Model() != "qwen3.5" {
+		t.Fatalf("first call = %q, want primary qwen3.5", cli1.Model())
 	}
-	cli, err = NewClientStructuredForPrompt("qwen3.5", nil, big)
+	cli2, err := NewClientStructuredForPrompt("qwen3.5", nil, big)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cli.Model() != "qwen3.5:gpu" {
-		t.Fatalf("second large prompt with limit=0 should reach secondary, got %q", cli.Model())
+	defer cli2.Close()
+	if cli2.Model() != "qwen3.5:gpu" {
+		t.Fatalf("second large prompt with limit=0 should reach secondary, got %q", cli2.Model())
 	}
 }
