@@ -281,7 +281,7 @@ func resetOllamaBalancer() {
 	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
 }
 
-func TestAcquireOllamaBackendLeastInFlight(t *testing.T) {
+func TestPickOllamaBackendLeastInFlight(t *testing.T) {
 	SetConfigProvider(func() Config { return Config{Enabled: true} })
 	t.Cleanup(func() { SetConfigProvider(nil); resetOllamaBalancer() })
 	resetOllamaBalancer()
@@ -291,43 +291,59 @@ func TestAcquireOllamaBackendLeastInFlight(t *testing.T) {
 	t.Setenv("OLLAMA_URL_3", "")
 	t.Setenv("OLLAMA_MODEL_3", "")
 
-	if u, m, rel := acquireOllamaBackend("qwen3.5"); u != "http://primary:11434" || m != "qwen3.5" || rel != nil {
-		t.Fatalf("single backend = %q, %q, rel=%v", u, m, rel != nil)
+	if u, m := pickOllamaBackend("qwen3.5"); u != "http://primary:11434" || m != "qwen3.5" {
+		t.Fatalf("single backend = %q, %q", u, m)
 	}
 
 	t.Setenv("OLLAMA_URL_2", "http://192.168.173.78:11434")
 	t.Setenv("OLLAMA_MODEL_2", "qwen3.5:gpu")
-	u1, m1, rel1 := acquireOllamaBackend("qwen3.5")
-	u2, m2, rel2 := acquireOllamaBackend("qwen3.5")
-	if u1 != "http://primary:11434" || m1 != "qwen3.5" || u2 != "http://192.168.173.78:11434" || m2 != "qwen3.5:gpu" {
-		t.Fatalf("initial spread = (%q,%q), (%q,%q)", u1, m1, u2, m2)
+	// Кэшированный клиент без генерации не должен занимать слот.
+	for i := 0; i < 3; i++ {
+		pickOllamaBackend("qwen3.5")
 	}
-	// Оба заняты по одному вызову — следующий уходит по кругу на primary.
-	_, _, rel3 := acquireOllamaBackend("qwen3.5")
-	// Освобождаем GPU (повторный вызов release идемпотентен): primary=2, gpu=0.
-	rel2()
-	rel2()
-	u4, m4, rel4 := acquireOllamaBackend("qwen3.5")
-	if u4 != "http://192.168.173.78:11434" || m4 != "qwen3.5:gpu" {
-		t.Fatalf("least-in-flight picked %q, %q; want idle GPU", u4, m4)
+	resetOllamaBalancer()
+
+	c1 := &Client{baseURL: "http://primary:11434"}
+	c2 := &Client{baseURL: "http://192.168.173.78:11434"}
+	c1.acquire()
+	c2.acquire()
+	if u, _ := pickOllamaBackend("qwen3.5"); u != "http://primary:11434" {
+		t.Fatalf("tie should go round-robin to primary, got %q", u)
 	}
-	rel1()
-	rel3()
-	rel4()
+	c3 := &Client{baseURL: "http://primary:11434"}
+	c3.acquire()
+	// Освобождаем GPU (повторный Close идемпотентен): primary=2, gpu=0.
+	c2.Close()
+	c2.Close()
+	if u, m := pickOllamaBackend("qwen3.5"); u != "http://192.168.173.78:11434" || m != "qwen3.5:gpu" {
+		t.Fatalf("least-in-flight picked %q, %q; want idle GPU", u, m)
+	}
+	c1.Close()
+	c3.Close()
+	unused := &Client{baseURL: "http://192.168.173.78:11434"}
+	unused.Close()
+	ollamaBackendMu.Lock()
+	left := ollamaInFlight["http://192.168.173.78:11434"]
+	ollamaBackendMu.Unlock()
+	if left != 0 {
+		t.Fatalf("unused client Close must not decrement inFlight: %d", left)
+	}
 
 	t.Setenv("OLLAMA_URL_3", "192.168.173.69:11434")
 	resetOllamaBalancer()
 	want3 := []string{"http://primary:11434", "http://192.168.173.78:11434", "http://192.168.173.69:11434"}
-	var rels []func()
+	var clients []*Client
 	for i, w := range want3 {
-		if u, _, rel := acquireOllamaBackend("qwen3.5"); u != w {
+		u, _ := pickOllamaBackend("qwen3.5")
+		if u != w {
 			t.Fatalf("3 backends call %d = %q, want %q", i, u, w)
-		} else {
-			rels = append(rels, rel)
 		}
+		c := &Client{baseURL: u}
+		c.acquire()
+		clients = append(clients, c)
 	}
-	for _, rel := range rels {
-		rel()
+	for _, c := range clients {
+		c.Close()
 	}
 }
 
