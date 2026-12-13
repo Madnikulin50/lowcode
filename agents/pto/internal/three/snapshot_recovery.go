@@ -1885,11 +1885,80 @@ func RecoverCoverageToScope(wire, context pyx.M) (pyx.M, pyx.M) {
 	return wire, pyx.M{"scopePages": int64(len(scope)), "unreadableFilled": int64(missing - readFilled), "readFilled": int64(readFilled), "reasonsFilled": int64(reasonsFilled)}
 }
 
+var (
+	unknownKindEnum   = map[string]bool{"engineering": true, "technical": true}
+	unknownEffectEnum = map[string]bool{"quantity": true, "consumption": true, "release": true, "information": true}
+	unknownCauseEnum  = map[string]bool{
+		"missing_parameter": true, "missing_source": true, "source_conflict": true,
+		"source_unreadable": true, "extraction_error": true, "measurement_not_performed": true,
+		"scope_choice": true, "source_excluded": true, "not_relevant": true, "reference_lookup": true,
+	}
+	degenerateUnknownSuffixRe = regexp.MustCompile(`(?i)(?:_(?:option|opt|variant|varying|var|alt)){4,}`)
+)
+
+func clampDecisionKey(s string) string {
+	r := []rune(s)
+	if len(r) <= 200 {
+		return s
+	}
+	return string(r[:160]) + "_" + Digest(s)[:32]
+}
+
+// RecoverDegenerateUnknowns — локальная модель на шумном OCR иногда впадает
+// в цикл перечисления вариантов одного вопроса (id с хвостом
+// _opt_option_var_alt_varying... и перебором чисел d=0.4, 0.5, …, 14.5).
+// Десятки таких пунктов съедают лимит вывода композитора и провоцируют тот же
+// цикл у него. Оставляем первый вопрос семейства и убираем точные дубликаты.
+func RecoverDegenerateUnknowns(wire pyx.M) (pyx.M, pyx.M) {
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	unknowns, ok := outputs["unknowns"].(pyx.L)
+	if !ok || len(unknowns) < 2 {
+		return wire, nil
+	}
+	kept := make(pyx.L, 0, len(unknowns))
+	seenExact := map[string]bool{}
+	seenFamily := map[string]bool{}
+	dropped := 0
+	for _, qAny := range unknowns {
+		q, ok := qAny.(pyx.M)
+		if !ok {
+			kept = append(kept, qAny)
+			continue
+		}
+		exact := pyx.GetS(q, "objectId") + "\x00" + pyx.GetS(q, "cause") + "\x00" + pyx.GetS(q, "missingItem")
+		if pyx.GetS(q, "missingItem") != "" && seenExact[exact] {
+			dropped++
+			continue
+		}
+		seenExact[exact] = true
+		id, dk := pyx.GetS(q, "id"), pyx.GetS(q, "decisionKey")
+		if degenerateUnknownSuffixRe.MatchString(id) || degenerateUnknownSuffixRe.MatchString(dk) {
+			fam := pyx.GetS(q, "requestedDocumentOrParameter") + "\x00" + pyx.GetS(q, "objectId")
+			if seenFamily[fam] {
+				dropped++
+				continue
+			}
+			seenFamily[fam] = true
+		}
+		kept = append(kept, q)
+	}
+	if dropped == 0 {
+		return wire, nil
+	}
+	outputs["unknowns"] = kept
+	return wire, pyx.M{"droppedDegenerateUnknowns": int64(dropped)}
+}
+
 // RecoverUnknownRequiredFields — обязательные поля вопросов, которые локальная
-// модель иногда опускает в длинном списке unknowns (kind/objectId/rowIds/
-// parameterBindings/effect/requestedDocumentOrParameter/decisionKey/region).
+// модель иногда опускает в длинном списке unknowns (kind/cause/effect/objectId/
+// rowIds/parameterBindings/requestedDocumentOrParameter/decisionKey/region).
+// Применяется и к читателю, и к композитору (после SalvageTruncatedJSON
+// последний элемент unknowns может обрываться на середине объекта).
 func RecoverUnknownRequiredFields(role string, wire pyx.M) (pyx.M, pyx.M) {
-	if role != "reader" {
+	if role != "reader" && role != "composer" {
 		return wire, nil
 	}
 	outputs, ok := wire["outputs"].(pyx.M)
@@ -1907,12 +1976,20 @@ func RecoverUnknownRequiredFields(role string, wire pyx.M) (pyx.M, pyx.M) {
 			continue
 		}
 		changed := false
-		if pyx.GetS(q, "kind") == "" {
+		if !unknownKindEnum[pyx.GetS(q, "kind")] {
 			q["kind"] = "engineering"
 			changed = true
 		}
-		if pyx.GetS(q, "effect") == "" {
+		if !unknownEffectEnum[pyx.GetS(q, "effect")] {
 			q["effect"] = "quantity"
+			changed = true
+		}
+		if !unknownCauseEnum[pyx.GetS(q, "cause")] {
+			q["cause"] = "missing_parameter"
+			changed = true
+		}
+		if pyx.GetS(q, "id") == "" {
+			q["id"] = fmt.Sprintf("auto-%d", i+1)
 			changed = true
 		}
 		if _, ok := q["objectId"]; !ok {
@@ -1929,8 +2006,12 @@ func RecoverUnknownRequiredFields(role string, wire pyx.M) (pyx.M, pyx.M) {
 			q["requestedDocumentOrParameter"] = "Уточнение исходных данных по комплекту"
 			changed = true
 		}
-		if pyx.GetS(q, "decisionKey") == "" {
-			q["decisionKey"] = "auto:" + pyx.GetS(q, "id")
+		dk := pyx.GetS(q, "decisionKey")
+		if dk == "" {
+			dk = "auto:" + pyx.GetS(q, "id")
+		}
+		if clamped := clampDecisionKey(dk); clamped != pyx.GetS(q, "decisionKey") {
+			q["decisionKey"] = clamped
 			changed = true
 		}
 		refs := pyx.GetL(q, "checkedSourceRefs")

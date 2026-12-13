@@ -1,6 +1,7 @@
 package three
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/shopspring/decimal"
@@ -131,5 +132,95 @@ func TestRecoverReaderTruncatedUnknownsAndCoverage(t *testing.T) {
 	cov := pyx.GetL(pyx.GetM(out, "outputs"), "coverage")
 	if len(cov) != 2 || pyx.GetS(cov[0].(pyx.M), "reason") == "" || pyx.GetS(cov[1].(pyx.M), "status") != "read" {
 		t.Fatalf("coverage = %v, want read with reasons", cov)
+	}
+}
+
+func TestRecoverComposerTruncatedUnknowns(t *testing.T) {
+	raw := `{"role":"composer","partId":"global","contractVersion":"INZH-THREE-AGENT-2026.10-30.7","inputSnapshotSha256":"` + strings.Repeat("a", 64) + `","outputs":{"rows":[],"materials":[],"formulaResearch":[],"referencePlan":[],"findings":[],"workSuggestions":[],"ruleChecks":[],"unknowns":[{"id":"u1","kind":"technical","objectId":null,"rowIds":[],"parameterBindings":[],"missingItem":"Марка сваи","reason":"Нет в тексте","affectedRowsOrOperations":[],"checkedSourceRefs":[],"requestedDocumentOrParameter":"ВОР","effect":"quantity","cause":"missing_source","decisionKey":"dk1"},{"affectedRowsOrOperations":["work_scope"],"cause":"extraction_error","checkedSourceRefs":[{"fileId":"f1","page":26,"region":null`
+	salv, ok := SalvageTruncatedJSON(raw)
+	if !ok {
+		t.Fatal("salvage failed")
+	}
+	v, err := parseJSONPreservingNumbers(salv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := v.(pyx.M)
+	if err := validateAgainstSchema(ResponseSchema("composer"), wire); err == nil {
+		t.Fatal("expected schema error before recovery")
+	}
+	longID := "unknown_scan_continuation_clarification_opt_option_var_alt_varying"
+	for i := 0; i < 25; i++ {
+		longID += "_opt_option_var_alt_varying"
+	}
+	outs := pyx.GetM(wire, "outputs")
+	outs["unknowns"] = append(pyx.GetL(outs, "unknowns"), pyx.M{
+		"id": longID, "kind": "bogus", "effect": "wrong", "cause": "unknown",
+		"missingItem": "Диаметр", "reason": "Шум OCR", "decisionKey": longID,
+	})
+	wire, rec := RecoverDegenerateUnknowns(wire)
+	if rec != nil {
+		t.Fatalf("single family member must be kept, rec=%v", rec)
+	}
+	wire, _ = RecoverQuestionRequiredStrings(wire)
+	wire, rec = RecoverUnknownRequiredFields("composer", wire)
+	if rec == nil {
+		t.Fatal("composer recovery did not run")
+	}
+	if err := validateAgainstSchema(ResponseSchema("composer"), wire); err != nil {
+		t.Fatalf("schema invalid after composer recovery: %v", err)
+	}
+	unks := pyx.GetL(pyx.GetM(wire, "outputs"), "unknowns")
+	if got := pyx.GetS(unks[1].(pyx.M), "kind"); got != "engineering" {
+		t.Fatalf("kind = %q", got)
+	}
+	if got := pyx.GetS(unks[2].(pyx.M), "cause"); got != "missing_parameter" {
+		t.Fatalf("cause = %q", got)
+	}
+	if got := len([]rune(pyx.GetS(unks[2].(pyx.M), "decisionKey"))); got > 200 {
+		t.Fatalf("decisionKey len = %d > 200", got)
+	}
+}
+
+func TestRecoverDegenerateUnknowns(t *testing.T) {
+	mk := func(id, missing string) pyx.M {
+		return pyx.M{"id": id, "objectId": "", "cause": "extraction_error",
+			"missingItem": missing, "requestedDocumentOrParameter": "Конкретизация диаметра бетона в опоре"}
+	}
+	wire := pyx.M{"outputs": pyx.M{"unknowns": pyx.L{
+		mk("unknown_scan_continuation_clarification", "Пояснение к параметру d=0.4 м"),
+		mk("unknown_scan_continuation_clarification_alt", "Пояснение к параметру d=0.5 м"),
+		mk("unknown_scan_continuation_clarification_opt_option_var_alt", "Пояснение к параметру d=0.8 м"),
+		mk("unknown_scan_continuation_clarification_opt_option_var_alt_varying_opt", "Пояснение к параметру d=1.0 м"),
+		mk("unknown_scan_continuation_clarification_opt_option_var_alt_varying_opt_opt", "Пояснение к параметру d=1.2 м"),
+		mk("u_other", "Точная марка бетона ростверка"),
+	}}}
+	legit := mk("u_legit", "Пояснение к параметру d=0.4 м")
+	legit["objectId"] = "opora18p"
+	dup := mk("u_dup", "Пояснение к параметру d=0.4 м")
+	dup["objectId"] = "opora18p"
+	wire["outputs"].(pyx.M)["unknowns"] = append(wire["outputs"].(pyx.M)["unknowns"].(pyx.L), legit, dup)
+	out, rec := RecoverDegenerateUnknowns(wire)
+	if rec == nil || pyx.Num(rec["droppedDegenerateUnknowns"]) != 3 {
+		t.Fatalf("rec = %v", rec)
+	}
+	kept := pyx.GetL(pyx.GetM(out, "outputs"), "unknowns")
+	var ids []string
+	for _, k := range kept {
+		ids = append(ids, pyx.GetS(k.(pyx.M), "id"))
+	}
+	want := []string{
+		"unknown_scan_continuation_clarification",
+		"unknown_scan_continuation_clarification_alt",
+		"unknown_scan_continuation_clarification_opt_option_var_alt",
+		"u_other", "u_legit",
+	}
+	if len(ids) != len(want) {
+		t.Fatalf("kept ids = %v, want %v", ids, want)
+	}
+	for i := range want {
+		if ids[i] != want[i] {
+			t.Fatalf("kept ids = %v, want %v", ids, want)
+		}
 	}
 }
