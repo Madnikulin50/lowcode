@@ -316,3 +316,40 @@ func TestOllamaBackendRoundRobin(t *testing.T) {
 		}
 	}
 }
+
+func TestNewClientStructuredForPromptRouting(t *testing.T) {
+	SetConfigProvider(func() Config { return Config{Enabled: true} })
+	t.Cleanup(func() { SetConfigProvider(nil) })
+	t.Setenv("OLLAMA_URL", "http://primary:11434")
+	t.Setenv("OLLAMA_URL_2", "http://secondary:11434")
+	t.Setenv("OLLAMA_MODEL_2", "qwen3.5:gpu")
+	t.Setenv("OLLAMA_URL_3", "")
+	t.Setenv("OLLAMA_LARGE_PROMPT_BYTES", "")
+
+	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
+	big := 200 * 1024
+	cli, err := NewClientStructuredForPrompt("qwen3.5", nil, big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cli.Model() != "qwen3.5" {
+		t.Fatalf("default large prompt should pin to primary model, got %q", cli.Model())
+	}
+
+	t.Setenv("OLLAMA_LARGE_PROMPT_BYTES", "0")
+	atomic.StoreInt64(&ollamaURLRoundRobin, 0)
+	cli, err = NewClientStructuredForPrompt("qwen3.5", nil, big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cli.Model() != "qwen3.5" {
+		t.Fatalf("first call = %q, want primary qwen3.5", cli.Model())
+	}
+	cli, err = NewClientStructuredForPrompt("qwen3.5", nil, big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cli.Model() != "qwen3.5:gpu" {
+		t.Fatalf("second large prompt with limit=0 should reach secondary, got %q", cli.Model())
+	}
+}

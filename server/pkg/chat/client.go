@@ -200,14 +200,21 @@ func NewClientStructured(model string, format json.RawMessage, maxOutputTokens .
 }
 
 // NewClientStructuredForPrompt — то же, с подсказкой о размере промпта:
-// тяжёлые промпты (>largePromptBytes) маршрутизируются только на основной
-// бэкенд — второй может не вместить окно (динамическое урезание контекста
-// под RAM давало prompt_truncated на composer'е ~140 КБ).
-const largePromptBytes = 100 * 1024
+// по умолчанию тяжёлые промпты (>OLLAMA_LARGE_PROMPT_BYTES, 100 КБ) идут
+// только на основной бэкенд — дополнительный может не вместить окно.
+// Если все машины одинаковы (одна модель и OLLAMA_NUM_CTX), порог отключается
+// через OLLAMA_LARGE_PROMPT_BYTES=0, чтобы GPU не простаивала на больших частях.
+const defaultLargePromptBytes = 100 * 1024
 
 func NewClientStructuredForPrompt(model string, format json.RawMessage, promptBytes int, maxOutputTokens ...int64) (*Client, error) {
 	thinking := ollamaapi.ThinkValue{Value: false}
-	if promptBytes > largePromptBytes {
+	limit := defaultLargePromptBytes
+	if raw := strings.TrimSpace(os.Getenv("OLLAMA_LARGE_PROMPT_BYTES")); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil {
+			limit = v
+		}
+	}
+	if limit > 0 && promptBytes > limit {
 		if model == "" {
 			model = DefaultModelName()
 		}
