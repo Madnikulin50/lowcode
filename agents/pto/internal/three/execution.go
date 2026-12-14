@@ -4,6 +4,7 @@ package three
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"log"
 	"regexp"
 	"sort"
@@ -733,8 +734,19 @@ func (e *RoleExecutor) Call(role, partID string, scopePages pyx.L, originalPages
 		// Полный запрос (system + rules + data + pageEvidence) держим в ролевом
 		// бюджете, иначе Ollama 0.40 без --context-shift отклоняет вызов 400
 		// "prompt is longer than the context length".
-		available := promptBytesBudget(role) - len(canonjson.MustCanonical(context)) - len(Instructions(role)) - 4096
+		ctxBytes := len(canonjson.MustCanonical(context))
+		available := promptBytesBudget(role) - ctxBytes - len(Instructions(role)) - 4096
 		if len(aids) > 0 && available < len(aids)*512 {
+			dataSizes := []string{}
+			if dm, ok := context["data"].(pyx.M); ok {
+				for k, v := range dm {
+					dataSizes = append(dataSizes, fmt.Sprintf("%s=%d", k, len(canonjson.MustCanonical(v))))
+				}
+			}
+			sort.Strings(dataSizes)
+			log.Printf("context_size_limit role=%s part=%s budget=%d ctx=%d rules=%d data=%d instr=%d available=%d aids=%d keys=%s",
+				role, partID, promptBytesBudget(role), ctxBytes, len(canonjson.MustCanonical(context["rules"])),
+				len(canonjson.MustCanonical(context["data"])), len(Instructions(role)), available, len(aids), strings.Join(dataSizes, ","))
 			panic(processing.NewLimit("executor_context_size_limit", nil, nil, phase))
 		}
 		// Потолок 32 КБ/страницу (40 КБ для одиночной), но суммарно pageEvidence

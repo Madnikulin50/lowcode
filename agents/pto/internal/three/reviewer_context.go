@@ -992,6 +992,44 @@ type ReviewerPacket struct {
 	PartID string
 }
 
+// maxReviewerOriginalPages — потолок страниц оригиналов в одном вызове ревьюера.
+// Вспомогательные блоки (engineeringEvidencePlan, coordinationAuxiliary, сущности)
+// на больших ПД добавляли 24–100 страниц, и даже 512 Б/страницу превышало остаток
+// окна. Приоритет — страницы самого пакета (scope), затем ссылки строк.
+var maxReviewerOriginalPages = 5
+
+func capReviewerOriginals(originals, scope pyx.L, maxPages int) pyx.L {
+	if len(scope) > maxPages {
+		maxPages = len(scope)
+	}
+	if len(originals) <= maxPages {
+		return originals
+	}
+	inScope := reviewerPages(scope)
+	seen := map[pyx.RefKey]bool{}
+	out := pyx.L{}
+	add := func(wantScope bool) {
+		for _, rAny := range originals {
+			if len(out) >= maxPages {
+				return
+			}
+			rm, ok := rAny.(pyx.M)
+			if !ok {
+				continue
+			}
+			k := pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(rm["page"])}
+			if seen[k] || inScope[k] != wantScope {
+				continue
+			}
+			seen[k] = true
+			out = append(out, rAny)
+		}
+	}
+	add(true)
+	add(false)
+	return out
+}
+
 // SplitPacket — порт split_packet: каждая строка/страница — ровно один владелец.
 func SplitPacket(rows []pyx.M, scope pyx.L, partID string) []ReviewerPacket {
 	if len(rows) > 1 {

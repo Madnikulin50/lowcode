@@ -1768,6 +1768,7 @@ func reviewPackets(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, runner *R
 				}
 				data["autonomousMeasurements"] = measurements
 			}
+			originals = capReviewerOriginals(originals, scope, maxReviewerOriginalPages)
 			if packed {
 				if rData, rScope, rOriginals := RestorePacket(existing, data, scope, originals); rData != nil {
 					data, scope, originals = rData, rScope, rOriginals
@@ -1783,7 +1784,7 @@ func reviewPackets(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, runner *R
 					for _, c := range pyx.GetL(data, "constraints") {
 						extra = append(extra, pyx.GetL(c.(pyx.M), "sourceRefs")...)
 					}
-					originals = uniqueRefs(append(originals, extra...))
+					originals = capReviewerOriginals(uniqueRefs(append(originals, extra...)), scope, maxReviewerOriginalPages)
 					pyx.GetM(data, "contextPacking")["originalPages"] = sortedPagePairs(reviewerPages(originals))
 				}
 			}
@@ -1843,6 +1844,7 @@ func reviewPackets(q Queue, job pyx.M, manifest pyx.M, prepared pyx.M, runner *R
 		panic(&PreviewComplete{})
 	}
 	if len(pendingLimits) > 0 {
+		log.Printf("reviewer_packet_size_limit packets=%s", canonjson.MustCanonical(pendingLimits))
 		err := processing.NewLimit("executor_context_size_limit", nil, nil, "reviewer")
 		err.Diagnostic = pyx.M{"role": "reviewer", "code": "reviewer_packet_size_limit",
 			"packets": pendingLimits, "newCallStarted": false,

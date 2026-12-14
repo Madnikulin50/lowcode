@@ -236,3 +236,22 @@ func TestPackedDataTrimsOversizedGlobalContext(t *testing.T) {
 		t.Fatal("expected trimmedToBudget marker")
 	}
 }
+
+func TestCapReviewerOriginals(t *testing.T) {
+	originals := pyx.L{}
+	for p := int64(1); p <= 24; p++ {
+		originals = append(originals, reviewerRef(p))
+	}
+	scope := pyx.L{reviewerRef(20), reviewerRef(21)}
+	got := capReviewerOriginals(originals, scope, 5)
+	if len(got) != 5 {
+		t.Fatalf("got %d pages, want 5", len(got))
+	}
+	if pyx.Num(got[0].(pyx.M)["page"]) != 20 || pyx.Num(got[1].(pyx.M)["page"]) != 21 {
+		t.Fatalf("scope pages not prioritized: %v", got)
+	}
+	seen := reviewerPages(got)
+	if !seen[pyx.RefKey{FileID: "f", Page: 20}] || !seen[pyx.RefKey{FileID: "f", Page: 21}] {
+		t.Fatal("missing scope page")
+	}
+}
