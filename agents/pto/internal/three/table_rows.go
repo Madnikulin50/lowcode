@@ -14,7 +14,89 @@ import (
 	"github.com/madnikulin50/lowcode/agents/pto/internal/pyx"
 )
 
-var facadeRe = regexp.MustCompile(`(?i)фасад[а-яё]*\s+в\s+ос[яь]х\s+([а-яёa-z0-9]+(?:\s*[-–—]\s*[а-яёa-z0-9]+)?)`)
+var (
+	facadeRe       = regexp.MustCompile(`(?i)фасад[а-яё]*\s+в\s+ос[яь]х\s+([а-яёa-z0-9]+(?:\s*[-–—]\s*[а-яёa-z0-9]+)?)`)
+	docSHA256Re    = regexp.MustCompile(`^[a-fA-F0-9]{64}$`)
+	dimParameterRe = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(ширина|шириной|ширину|ширине|высота|высотой|высоту|высоте|толщина|толщиной|толщину|толщине|длина|длиной|длину|длине|диаметр|диаметром|диаметре|радиус|радиусом|радиусе|размер|размеры|размером|размере|схема|схемы|схеме|схему|габарит|габарита|габарите|габариты|траектория|траектории)(?:$|[^\p{L}])`)
+	snakeCaseTagRe = regexp.MustCompile(`^[a-z0-9]+(?:_[a-z0-9]+)+$`)
+)
+
+func cleanFactObject(obj string) string {
+	obj = strings.TrimSpace(obj)
+	if docSHA256Re.MatchString(obj) {
+		return ""
+	}
+	return obj
+}
+
+func isDesignParameterLabel(stmtName, work string) bool {
+	if dimParameterRe.MatchString(stmtName) {
+		return true
+	}
+	w := strings.TrimSpace(work)
+	if snakeCaseTagRe.MatchString(w) && !factMatchesWorkLabel(stmtName, w) {
+		return true
+	}
+	return false
+}
+
+func stemFactWords(s string) string {
+	words := strings.Fields(normalizeFactName(s))
+	for i, w := range words {
+		r := []rune(w)
+		if len(r) > 5 {
+			words[i] = string(r[:len(r)-2])
+		}
+	}
+	return strings.Join(words, " ")
+}
+
+// factMatchesWorkLabel — мягкое сравнение подписи количества с названием работы:
+// читатель может склонять последнее слово («точки подключений» vs «точки подключения»).
+func factMatchesWorkLabel(stmtName, work string) bool {
+	if factMatchesRowName(stmtName, work) {
+		return true
+	}
+	sn, wn := stemFactWords(stmtName), stemFactWords(work)
+	if sn == "" || wn == "" {
+		return false
+	}
+	return sn == wn || (len([]rune(sn)) >= 15 && strings.HasPrefix(wn, sn)) ||
+		(len([]rune(wn)) >= 15 && strings.HasPrefix(sn, wn))
+}
+
+// parameterFactIsWorkVolume — факты kind=parameter обычно описывают геометрию
+// («Ширина габарита: 12,3 м», «сваи диаметром 1,2 м», «опоры № … 19л»), а не объём
+// ВОР. Оставляем только те, где число относится к самой работе/дефекту
+// («Промывка цоколя … — 93,00 м²», «деформация кладки 5,73 м²»).
+func parameterFactIsWorkVolume(fm pyx.M, stmtName string) bool {
+	if pyx.GetB(fm, "numberedTable") {
+		return true
+	}
+	if isDesignParameterLabel(stmtName, pyx.GetS(fm, "work")) {
+		return false
+	}
+	work := strings.TrimSpace(pyx.GetS(fm, "work"))
+	if work == "" {
+		return true
+	}
+	return factMatchesWorkLabel(stmtName, work)
+}
+
+func factDedupKey(f quantityFact) string {
+	var pages []string
+	for r := range pagesOf(f.refs) {
+		pages = append(pages, fmt.Sprintf("%s:%d", r.FileID, r.Page))
+	}
+	obj := f.object
+	if m := factObjectMarkerRe.FindStringSubmatch(obj); m != nil {
+		obj = strings.ToLower(m[1])
+	}
+	return strings.Join([]string{
+		normalizeFactName(f.name), normalizeUnit(f.unit), decimalString(f.val),
+		f.facade, obj, strings.Join(pages, ","),
+	}, "|")
+}
 
 func normalizeFacade(s string) string {
 	m := facadeRe.FindStringSubmatch(s)
@@ -91,15 +173,17 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 		}
 	}
 	out := []quantityFact{}
+	seen := map[string]bool{}
 	for idx, fAny := range pyx.GetL(state, "assignmentFacts") {
 		fm, ok := fAny.(pyx.M)
-		if !ok || pyx.GetS(fm, "kind") == "material" {
+		if !ok || pyx.GetS(fm, "kind") == "material" || isComposerNoiseFact(fm) {
 			continue
 		}
 		stmt := pyx.GetS(fm, "statement")
 		if strings.Contains(stmt, "Колористическое решение") {
 			continue
 		}
+		isParam := strings.EqualFold(pyx.GetS(fm, "kind"), "parameter")
 		segs := splitFactStatements(stmt)
 		multi := len(segs) > 1
 		for _, seg := range segs {
@@ -112,6 +196,9 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			}
 			prefix := strings.TrimSpace(seg[:sepIdx])
 			stmtName := strings.TrimSpace(sectionPrefixRe.ReplaceAllString(prefix, ""))
+			if isParam && !parameterFactIsWorkVolume(fm, stmtName) {
+				continue
+			}
 			name := ""
 			if multi {
 				// В составном факте каждая работа имеет собственное наименование
@@ -123,8 +210,9 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			if normalizeFactName(name) == "" {
 				name = stmtName
 			}
+			obj := cleanFactObject(pyx.GetS(fm, "object"))
 			if normalizeFactName(name) == "" {
-				name = strings.TrimSpace(pyx.GetS(fm, "object"))
+				name = obj
 			}
 			if normalizeFactName(name) == "" {
 				continue
@@ -146,11 +234,17 @@ func parseQuantityFacts(state pyx.M, prepared ...pyx.M) []quantityFact {
 			if onDrawing && !pyx.GetB(fm, "numberedTable") && prep.IsMaterialName(name) {
 				continue
 			}
-			out = append(out, quantityFact{
+			qf := quantityFact{
 				index: idx, name: name, stmtName: stmtName, unit: strings.TrimSpace(rawUnit), val: val,
-				object: pyx.GetS(fm, "object"), facade: resolveFactFacade(pyx.GetS(fm, "object"), seg, refs, pageFacade),
+				object: obj, facade: resolveFactFacade(obj, seg, refs, pageFacade),
 				section: section, refs: refs, numberedTable: pyx.GetB(fm, "numberedTable"),
-			})
+			}
+			dk := factDedupKey(qf)
+			if seen[dk] {
+				continue
+			}
+			seen[dk] = true
+			out = append(out, qf)
 		}
 	}
 	return out
@@ -241,12 +335,14 @@ func factQuantityOnPages(fact quantityFact, prepared []pyx.M) bool {
 }
 
 func fallbackFactObjectID(state pyx.M, fact quantityFact) string {
-	if fact.object != "" {
-		return fact.object
+	if obj := cleanFactObject(fact.object); obj != "" {
+		return obj
 	}
-	for _, eAny := range pyx.GetL(state, "entities") {
-		if em, ok := eAny.(pyx.M); ok && pyx.GetS(em, "kind") == "object_info" && pyx.GetS(em, "name") != "" {
-			return pyx.GetS(em, "name")
+	for _, kind := range []string{"object", "object_info"} {
+		for _, eAny := range pyx.GetL(state, "entities") {
+			if em, ok := eAny.(pyx.M); ok && pyx.GetS(em, "kind") == kind && pyx.GetS(em, "name") != "" {
+				return pyx.GetS(em, "name")
+			}
 		}
 	}
 	if guessWorkZone(fact.name) == "фасад" {

@@ -27,7 +27,7 @@ var (
 	factQtyRe       = regexp.MustCompile(`(?:—|–|-|:)\s*(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*([^\s(]+)`)
 	tableColQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|кг|л)\s*\((?:столбец|строка)\s`)
 	trailingQtyRe   = regexp.MustCompile(`(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт|компл\.?|смен[аы]?|кг|л|м)\s*$`)
-	unitFirstQtyRe  = regexp.MustCompile(`(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт\.?|компл\.?|смен[аы]?|кг|л|м)\s+(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*$`)
+	unitFirstQtyRe  = regexp.MustCompile(`(?:^|[^\p{L}])(м²|м2|m2|м³|м3|m3|п\.м\.?|м\.п\.?|мп|шт\.?|компл\.?|смен[аы]?|кг|л|м)\s+(\d[\d\s\x{00A0}]*(?:[.,]\d+)?)\s*$`)
 	sectionPrefixRe = regexp.MustCompile(`^[A-Za-zА-Яа-яЁё\s]{3,}:\s*`)
 )
 
@@ -83,6 +83,26 @@ func isMoneyUnit(u string) bool {
 	return false
 }
 
+var objectListSuffixRe = regexp.MustCompile(`(?i)^[\d\s,]*(?:[а-яёa-z]\s*(?:,|и)\s*[\d\s,]*)*$`)
+
+// isObjectListNumber — «… на опорах № 1, 4, 7, 10, 13, 16, 18п и 19л»: «19л» —
+// номер опоры, а не 19 литров. Явный разделитель «— 5 шт» сюда не попадает.
+func isObjectListNumber(stmt string, numStart int) bool {
+	if numStart <= 0 || numStart > len(stmt) {
+		return false
+	}
+	before := stmt[:numStart]
+	idx := strings.LastIndex(before, "№")
+	if idx < 0 {
+		return false
+	}
+	tail := before[idx+len("№"):]
+	if !strings.ContainsAny(tail, "0123456789") {
+		return false
+	}
+	return objectListSuffixRe.MatchString(tail)
+}
+
 // parseFactQuantity — извлекает количество и единицу из конца statement.
 // Поиск с конца не цепляет дефисы/тире внутри названия («СВАО-3М», «1–2 атм»).
 func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bool) {
@@ -126,7 +146,7 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 	// мм/см в список не входят, чтобы ширина дефекта не стала объёмом работ.
 	if loc := trailingQtyRe.FindStringSubmatchIndex(stmt); loc != nil && loc[0] > 0 {
 		rawUnit := stmt[loc[4]:loc[5]]
-		if !validFactUnit(rawUnit) {
+		if !validFactUnit(rawUnit) || isObjectListNumber(stmt, loc[2]) {
 			return 0, "", 0, false
 		}
 		rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[2]:loc[3]])
@@ -137,7 +157,7 @@ func parseFactQuantity(stmt string) (val float64, unit string, sepIdx int, ok bo
 	// Формат таблиц «Ед. изм. | Кол-во» в одну строку: «… I группы шт. 50», «… м3 65,12».
 	if loc := unitFirstQtyRe.FindStringSubmatchIndex(stmt); loc != nil && loc[0] > 0 {
 		rawUnit := stmt[loc[2]:loc[3]]
-		if validFactUnit(rawUnit) {
+		if validFactUnit(rawUnit) && !isObjectListNumber(stmt, loc[4]) {
 			rawNum := strings.NewReplacer(" ", "", "\u00a0", "", ",", ".").Replace(stmt[loc[4]:loc[5]])
 			if f, err := strconv.ParseFloat(rawNum, 64); err == nil && f >= 0 {
 				return f, rawUnit, loc[0], true
@@ -248,14 +268,15 @@ func hydrateEntityQuantities(state pyx.M, output pyx.M, prepared ...pyx.M) int {
 			if stripped := sectionPrefixRe.ReplaceAllString(prefix, ""); stripped != prefix {
 				addName(stripped)
 			}
+			obj := cleanFactObject(pyx.GetS(fm, "object"))
 			addName(prefix)
 			addName(pyx.GetS(fm, "work"))
-			addName(pyx.GetS(fm, "object"))
+			addName(obj)
 			if len(names) == 0 {
 				continue
 			}
 			typed = append(typed, typedFact{names: names, unit: normalizeUnit(unit), val: f, refs: refs,
-				facade: resolveFactFacade(pyx.GetS(fm, "object"), seg, refs, pageFacade), object: pyx.GetS(fm, "object")})
+				facade: resolveFactFacade(obj, seg, refs, pageFacade), object: obj})
 		}
 	}
 	if len(typed) == 0 {

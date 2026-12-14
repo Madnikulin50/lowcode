@@ -226,3 +226,95 @@ func TestMultiWorkUnitFirstFactsHydration(t *testing.T) {
 		t.Fatalf("missing rows: %v", want)
 	}
 }
+
+func TestParameterFactsFilterDesignDimensions(t *testing.T) {
+	sha := "33d40403023ede6177184a1a5d99aeadd64bc7a64b044d218d9eef6f03d180ab"
+	state := pyx.M{
+		"entities": pyx.L{pyx.M{"id": "p0001:obj", "kind": "object", "name": "Путепровод на съезде С-6"}},
+		"assignmentFacts": pyx.L{
+			pyx.M{"kind": "parameter", "work": "Создание путепровода", "object": sha,
+				"statement": "Ширина габарита путепровода: 12,3 м", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(64)}}},
+			pyx.M{"kind": "parameter", "work": "Создание путепровода", "object": sha,
+				"statement": "Радиус горизонтальной кривой в плане: R=60 м", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(64)}}},
+			pyx.M{"kind": "parameter", "work": "Строительство путепровода", "object": "Габарит сооружения (ширина)",
+				"statement": "Ширина габарита: 7,5 м.", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(125)}}},
+			pyx.M{"kind": "parameter", "work": "PS_piles", "object": "pile_diameter",
+				"statement": "бурокасательные сваи диаметром 1,2м", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(238)}}},
+			pyx.M{"kind": "parameter", "work": "09.15.02 Подвижные опоры", "object": "Резинометаллические опоры (РОЧ)",
+				"statement":  "Из резины марки НО-68-1, индивидуальные под деформационные швы на опорах № 1, 4, 7, 10, 13, 16, 18п и 19л",
+				"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(262)}}},
+			pyx.M{"kind": "parameter", "work": "Пролётные строения путепровода", "object": "",
+				"statement":  "Пролётные строения путепровода – балочные преднапряженные железобетонные разрез-ные. Схема по осям опирания балок в составе четырехпролетного путетепровода – 11,4 +27,2+27,2м+11,4 (высота балок составляет: при L=28 м – 1,23 м; L=12 м – 0,93 м).",
+				"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(105)}}},
+		},
+	}
+	output := pyx.M{"rows": pyx.L{}}
+	added, _ := ensureQuantityFactRows(state, output)
+	if added != 0 || len(pyx.GetL(output, "rows")) != 0 {
+		t.Fatalf("design parameters must not become VOR rows: added=%d rows=%v", added, output["rows"])
+	}
+}
+
+func TestParameterFactsKeepRealWorkVolumes(t *testing.T) {
+	state := pyx.M{
+		"entities": pyx.L{},
+		"assignmentFacts": pyx.L{
+			pyx.M{"kind": "parameter", "work": "Промывка цоколя из пилёного известняка", "object": "21",
+				"statement": "Промывка цоколя из пилёного известняка — 93,00 м² (1 500 ₽)", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(1)}}},
+			pyx.M{"kind": "parameter", "work": "Устройство строительной площадки (бытовой городок, склад, точки подключения)", "object": "1",
+				"statement":  "ПОДГОТОВИТЕЛЬНЫЕ РАБОТЫ: Устройство строительной площадки (бытовой городок, склад, точки подключений) — 1,00 компл. (115 000 ₽)",
+				"sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(1)}}},
+			pyx.M{"kind": "parameter", "numberedTable": true, "work": "Ширина проезжей части", "object": "Путепровод",
+				"statement": "Ширина проезжей части: 12,3 м", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(10)}}},
+		},
+	}
+	output := pyx.M{"rows": pyx.L{}}
+	added, _ := ensureQuantityFactRows(state, output)
+	if added != 3 {
+		t.Fatalf("added = %d, want 3 (real КП rows + numberedTable): %v", added, output["rows"])
+	}
+}
+
+func TestQuantityFactsDeduplicateAndBindObject(t *testing.T) {
+	sha := "33d40403023ede6177184a1a5d99aeadd64bc7a64b044d218d9eef6f03d180ab"
+	mk := func() pyx.M {
+		return pyx.M{"kind": "work", "work": "Устройство переходных плит", "object": sha,
+			"statement": "Устройство переходных плит — 24,00 м²", "sourceRefs": pyx.L{pyx.M{"fileId": "f1", "page": int64(130)}}}
+	}
+	state := pyx.M{
+		"entities":        pyx.L{pyx.M{"id": "p0001:obj", "kind": "object", "name": "Путепровод на съезде С-6"}},
+		"assignmentFacts": pyx.L{mk(), mk()},
+	}
+	prepared := pyx.M{"pages": pyx.L{
+		pyx.M{"fileId": "f1", "page": int64(130), "nativeText": "Устройство переходных плит — 24,00 м²"},
+	}}
+	output := pyx.M{"rows": pyx.L{}}
+	added, _ := ensureQuantityFactRows(state, output, prepared)
+	if added != 1 {
+		t.Fatalf("duplicate facts must collapse to 1 row, got added=%d rows=%v", added, output["rows"])
+	}
+	hydrateEntityQuantities(state, output, prepared)
+	row := pyx.GetL(output, "rows")[0].(pyx.M)
+	if got := pyx.GetS(row, "objectId"); got != "Путепровод на съезде С-6" {
+		t.Fatalf("objectId = %q, want real object name instead of document SHA256", got)
+	}
+	if len(parseQuantityFacts(state, prepared)) != 1 {
+		t.Fatalf("parseQuantityFacts must stay consistent for hydrateEntityQuantities indexing")
+	}
+}
+
+func TestParseFactQuantityObjectListNotLitres(t *testing.T) {
+	if _, _, _, ok := parseFactQuantity("Деформационные швы на опорах № 1, 4, 7, 10, 13, 16, 18п и 19л"); ok {
+		t.Fatal("опора 19л must not be parsed as 19 litres")
+	}
+	if _, _, _, ok := parseFactQuantity("Выполнение работ по разделу ПЗ11: Том 3.10"); ok {
+		t.Fatal("«Том 3.10» must not be parsed as 3.1 м")
+	}
+	if isDesignParameterLabel("Ремонт высотных конструкций", "Ремонт высотных конструкций") {
+		t.Fatal("«высотных» is an adjective, not a dimension label")
+	}
+	v, u, _, ok := parseFactQuantity("Установка опоры №19л — 5 шт")
+	if !ok || v != 5 || normalizeUnit(u) != "шт" {
+		t.Fatalf("explicit quantity after object number must parse: v=%v u=%q ok=%v", v, u, ok)
+	}
+}
