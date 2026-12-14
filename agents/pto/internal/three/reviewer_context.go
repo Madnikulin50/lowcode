@@ -692,6 +692,21 @@ func trimPackedDataToBudget(result pyx.M, budget int) pyx.M {
 		}
 		note("trimmedAuxiliaryBlocks", auxDropped)
 	}
+
+	// 6. Факты читателя на тех же страницах: при переполнении ревьюер сверяет
+	// строки напрямую с pageEvidence, без дублирующего списка фактов.
+	if size() > budget {
+		n = dropFromList("assignmentFacts", func(pyx.M) bool { return true })
+		note("trimmedAssignmentFacts", n)
+	}
+
+	// 7. Ограничения со ссылками на страницы пакета, не привязанные к constraintRefs.
+	if size() > budget {
+		n = dropFromList("constraints", func(c pyx.M) bool {
+			return !constraintRefs[pyx.GetS(c, "id")]
+		})
+		note("trimmedPageConstraints", n)
+	}
 	return result
 }
 
