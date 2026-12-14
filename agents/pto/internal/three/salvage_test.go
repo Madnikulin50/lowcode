@@ -39,6 +39,28 @@ func TestRecoverSpacedFileIDs(t *testing.T) {
 	}
 }
 
+func TestRecoverRowCheckCoverageForeignOriginal(t *testing.T) {
+	wire := pyx.M{"outputs": pyx.M{
+		"rowChecks": pyx.L{pyx.M{"rowId": "r1", "verdict": "pass", "checkedSourceRefs": pyx.L{}}},
+	}}
+	ctx := pyx.M{
+		"rowContextHashes": pyx.M{"r1": "hash1"},
+		"originalPages":    pyx.L{pyx.M{"fileId": "f1", "page": int64(120)}},
+		"rows": pyx.L{pyx.M{"id": "r1", "entityIds": pyx.L{}, "sourceRefs": pyx.L{
+			pyx.M{"fileId": "f1", "page": int64(64), "region": nil},
+		}}},
+	}
+	got, _ := RecoverRowCheckCoverage(wire, ctx)
+	checks := pyx.GetL(pyx.GetM(got, "outputs"), "rowChecks")
+	if len(checks) != 1 {
+		t.Fatalf("checks=%v", checks)
+	}
+	cm := checks[0].(pyx.M)
+	if pyx.GetS(cm, "verdict") != "needs_review" || len(pyx.GetL(cm, "checkedSourceRefs")) != 0 {
+		t.Fatalf("expected needs_review without foreign refs, got %v", cm)
+	}
+}
+
 func TestSalvageTruncatedJSON(t *testing.T) {
 	cases := []struct {
 		name string

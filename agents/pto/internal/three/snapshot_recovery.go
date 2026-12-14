@@ -1171,8 +1171,20 @@ func RecoverRowCheckCoverage(wire, context pyx.M) (pyx.M, pyx.M) {
 			if len(refs) == 0 {
 				refs = rowRefs[id]
 			}
+			if originals := pagesOf(pyx.GetL(context, "originalPages")); len(originals) > 0 {
+				kept := pyx.L{}
+				for _, rAny := range refs {
+					if rm, ok := rAny.(pyx.M); ok && originals[pyx.RefKey{FileID: pyx.GetS(rm, "fileId"), Page: pyx.Num(rm["page"])}] {
+						kept = append(kept, rm)
+					}
+				}
+				refs = kept
+			}
 			if len(refs) > 0 {
 				cm["checkedSourceRefs"] = pyx.DeepCopy(refs)
+			} else {
+				cm["verdict"] = "needs_review"
+				cm["reason"] = "Источник строки вне доставленных страниц пакета — требуется сверка."
 			}
 		}
 		if prev, seen := byID[id]; seen {

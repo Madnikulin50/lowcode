@@ -512,7 +512,7 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 
 // packedDataByteBudget — потолок data пакета ревьюера: сверху ещё rules (~43 КБ),
 // Instructions и резерв под вывод внутри ReaderReviewerPromptBytesBudget (104 КБ).
-var packedDataByteBudget = 52 * 1024
+var packedDataByteBudget = 44 * 1024
 
 // trimPackedDataToBudget — на больших ПД (200+ страниц) глобальные вопросы без
 // привязок, ограничения и relatedObjectRows одного объекта могут превысить 100 КБ
@@ -706,6 +706,24 @@ func trimPackedDataToBudget(result pyx.M, budget int) pyx.M {
 			return !constraintRefs[pyx.GetS(c, "id")]
 		})
 		note("trimmedPageConstraints", n)
+	}
+
+	// 8. Реестр документов накапливает sourceRefs со всех прочитанных частей
+	// (до 100 ссылок на документ); ревьюеру достаточно идентификатора и пары ссылок.
+	if size() > budget {
+		slimmed := 0
+		for _, dAny := range pyx.GetL(result, "documents") {
+			if size() <= budget {
+				break
+			}
+			if d, ok := dAny.(pyx.M); ok {
+				if refs := pyx.GetL(d, "sourceRefs"); len(refs) > 2 {
+					d["sourceRefs"] = refs[:2]
+					slimmed++
+				}
+			}
+		}
+		note("slimmedDocumentRefs", slimmed)
 	}
 	return result
 }
