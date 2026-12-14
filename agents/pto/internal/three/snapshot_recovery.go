@@ -2464,6 +2464,45 @@ func RecoverEntityChecks(wire pyx.M, context pyx.M) (pyx.M, pyx.M) {
 	return wire, pyx.M{"droppedEmptyChecks": int64(dropped)}
 }
 
+// RecoverSpacedFileIDs — модель на плотных страницах иногда вставляет пробелы
+// внутрь короткого идентификатора файла (" f 1 ", "f 1"). Валидные fileId
+// (f1, f2, sha256) пробелов не содержат, поэтому удаляем их рекурсивно во всех
+// ссылках outputs до фильтров и проверки source_page_unknown.
+func RecoverSpacedFileIDs(wire pyx.M) (pyx.M, pyx.M) {
+	if wire == nil {
+		return wire, nil
+	}
+	outputs, ok := wire["outputs"].(pyx.M)
+	if !ok {
+		return wire, nil
+	}
+	fixed := 0
+	var walk func(v any)
+	walk = func(v any) {
+		switch t := v.(type) {
+		case pyx.M:
+			if raw, ok := t["fileId"].(string); ok {
+				if clean := strings.Join(strings.Fields(raw), ""); clean != raw {
+					t["fileId"] = clean
+					fixed++
+				}
+			}
+			for _, child := range t {
+				walk(child)
+			}
+		case pyx.L:
+			for _, child := range t {
+				walk(child)
+			}
+		}
+	}
+	walk(outputs)
+	if fixed == 0 {
+		return wire, nil
+	}
+	return wire, pyx.M{"normalizedFileIds": int64(fixed)}
+}
+
 // RecoverReaderEnvelope — восстановление служебной оболочки и неполных хвостовых
 // записей ответа читателя после обрыва генерации (num_predict) или плейсхолдеров
 // модели: role/partId/contractVersion/inputSnapshotSha256 из контекста запроса,

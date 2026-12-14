@@ -1246,6 +1246,10 @@ func NormalizeWire(role string, wire, validationContext, compactSources, data, m
 	if recovery != nil {
 		metrics["partIdEchoRecovery"] = recovery
 	}
+	wire, recovery = RecoverSpacedFileIDs(wire)
+	if recovery != nil {
+		metrics["spacedFileIdsRecovery"] = recovery
+	}
 	wire, recovery = RecoverReaderEnvelope(role, wire, validationContext, data)
 	if recovery != nil {
 		metrics["readerEnvelopeRecovery"] = recovery
