@@ -270,7 +270,7 @@ func dependenciesV2(value any) map[string]bool {
 // PackedData — порт packed_data (v1–v4).
 func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 	if version == ReviewerContextVersionV1 {
-		return packedDataV1(data, scope, originals)
+		return trimPackedDataToBudget(packedDataV1(data, scope, originals), packedDataByteBudget)
 	}
 	if version != ReviewerContextVersionV2 && version != ReviewerContextVersionV3 && version != ReviewerContextVersion {
 		panic(rb("reviewer_context_version_unknown"))
@@ -506,6 +506,191 @@ func PackedData(data pyx.M, scope, originals pyx.L, version string) pyx.M {
 		"sourceEntityCount":            int64(len(pyx.GetL(data, "entities"))),
 		"projectRequirementsPreserved": true,
 		"sourceFactsChanged":           false,
+	}
+	return trimPackedDataToBudget(result, packedDataByteBudget)
+}
+
+// packedDataByteBudget — потолок data пакета ревьюера: сверху ещё rules (~43 КБ),
+// Instructions и резерв под вывод внутри ReaderReviewerPromptBytesBudget (104 КБ).
+var packedDataByteBudget = 52 * 1024
+
+// trimPackedDataToBudget — на больших ПД (200+ страниц) глобальные вопросы без
+// привязок, ограничения и relatedObjectRows одного объекта могут превысить 100 КБ
+// ещё до добавления страниц. Сами вопросы и ограничения остаются в итоговом
+// результате; из промпта ревьюера убираем только избыточный контекст по приоритету.
+func trimPackedDataToBudget(result pyx.M, budget int) pyx.M {
+	size := func() int { return len(canonjson.MustCanonical(result)) }
+	if size() <= budget {
+		return result
+	}
+	note := func(k string, n int) {
+		if n == 0 {
+			return
+		}
+		if cp, ok := result["contextPacking"].(pyx.M); ok {
+			cp[k] = int64(n)
+			cp["trimmedToBudget"] = true
+		}
+	}
+	dropFromList := func(key string, pred func(pyx.M) bool) int {
+		list := pyx.GetL(result, key)
+		if len(list) == 0 {
+			return 0
+		}
+		type item struct {
+			m pyx.M
+			n int
+		}
+		items := make([]item, 0, len(list))
+		for _, v := range list {
+			if m, ok := v.(pyx.M); ok {
+				items = append(items, item{m, len(canonjson.MustCanonical(m))})
+			}
+		}
+		sort.SliceStable(items, func(i, j int) bool { return items[i].n > items[j].n })
+		drop := map[string]bool{}
+		dropped := 0
+		for _, it := range items {
+			if size() <= budget {
+				break
+			}
+			id := pyx.GetS(it.m, "id")
+			if id != "" && drop[id] {
+				continue
+			}
+			if pred(it.m) {
+				if id != "" {
+					drop[id] = true
+				} else {
+					drop["\x00"+canonjson.MustCanonical(it.m)] = true
+				}
+				dropped++
+			}
+		}
+		if dropped == 0 {
+			return 0
+		}
+		kept := pyx.L{}
+		for _, v := range list {
+			m, _ := v.(pyx.M)
+			id := pyx.GetS(m, "id")
+			if id != "" && drop[id] {
+				continue
+			}
+			if id == "" && drop["\x00"+canonjson.MustCanonical(m)] {
+				continue
+			}
+			kept = append(kept, v)
+		}
+		result[key] = kept
+		return dropped
+	}
+
+	// 1. Глобальные вопросы без страниц, строк и параметров — не несут доказательств
+	// для конкретного пакета (остаются в итоговых вопросах комплекта).
+	n := dropFromList("unknowns", func(q pyx.M) bool {
+		return len(pyx.GetL(q, "rowIds")) == 0 && len(pyx.GetL(q, "parameterBindings")) == 0 &&
+			len(pyx.GetL(q, "checkedSourceRefs")) == 0 && len(pyx.GetL(q, "affectedRowsOrOperations")) == 0
+	})
+	note("trimmedGlobalUnknowns", n)
+
+	// 2. Вторичные строки соседних работ того же объекта.
+	if size() > budget {
+		related := len(pyx.GetL(result, "relatedObjectRows")) + len(pyx.GetL(result, "coordinationRows"))
+		result["relatedObjectRows"] = pyx.L{}
+		result["coordinationRows"] = pyx.L{}
+		note("trimmedRelatedRows", related)
+		scopeIDs := map[string]bool{}
+		entityIDs := map[string]bool{}
+		for _, r := range pyx.GetL(result, "rows") {
+			if rm, ok := r.(pyx.M); ok {
+				scopeIDs[pyx.GetS(rm, "id")] = true
+				for _, id := range pyx.GetL(rm, "entityIds") {
+					entityIDs[pyx.Str(id)] = true
+				}
+			}
+		}
+		keptU := pyx.L{}
+		for _, qAny := range pyx.GetL(result, "unknowns") {
+			if q, ok := qAny.(pyx.M); ok {
+				for _, rid := range pyx.GetL(q, "rowIds") {
+					if scopeIDs[pyx.Str(rid)] {
+						keptU = append(keptU, q)
+						break
+					}
+				}
+			}
+		}
+		note("trimmedRelatedUnknowns", len(pyx.GetL(result, "unknowns"))-len(keptU))
+		result["unknowns"] = keptU
+		keptFR := pyx.L{}
+		for _, fAny := range pyx.GetL(result, "formulaResearch") {
+			if f, ok := fAny.(pyx.M); ok && scopeIDs[pyx.GetS(f, "rowId")] {
+				keptFR = append(keptFR, f)
+			}
+		}
+		result["formulaResearch"] = keptFR
+		keptE := pyx.L{}
+		for _, eAny := range pyx.GetL(result, "entities") {
+			if e, ok := eAny.(pyx.M); ok && entityIDs[pyx.GetS(e, "id")] {
+				keptE = append(keptE, e)
+			}
+		}
+		note("trimmedRelatedEntities", len(pyx.GetL(result, "entities"))-len(keptE))
+		result["entities"] = keptE
+		for _, key := range []string{"numericSourceReview", "sourceNameReview"} {
+			if rep, ok := result[key].(pyx.M); ok {
+				if checks, ok := rep["checks"].(pyx.L); ok {
+					kc := pyx.L{}
+					for _, cAny := range checks {
+						if c, ok := cAny.(pyx.M); ok && entityIDs[pyx.GetS(c, "entityId")] {
+							kc = append(kc, c)
+						}
+					}
+					rep["checks"] = kc
+				}
+			}
+		}
+	}
+
+	// 3. Общие комментарии без источника и не привязанные к remarkIds строк.
+	remarks := map[string]bool{}
+	constraintRefs := map[string]bool{}
+	for _, rAny := range pyx.GetL(result, "rows") {
+		if r, ok := rAny.(pyx.M); ok {
+			for _, id := range pyx.GetL(r, "remarkIds") {
+				remarks[pyx.Str(id)] = true
+			}
+			for _, id := range pyx.GetL(r, "constraintRefs") {
+				constraintRefs[pyx.Str(id)] = true
+			}
+		}
+	}
+	if size() > budget {
+		n = dropFromList("pdComments", func(c pyx.M) bool {
+			return !remarks[pyx.GetS(c, "id")] && len(pyx.GetL(c, "sourceRefs")) == 0
+		})
+		note("trimmedGlobalComments", n)
+	}
+
+	// 4. Ограничения без источника, не указанные в constraintRefs строк пакета.
+	if size() > budget {
+		n = dropFromList("constraints", func(c pyx.M) bool {
+			return !constraintRefs[pyx.GetS(c, "id")] && len(pyx.GetL(c, "sourceRefs")) == 0
+		})
+		note("trimmedGlobalConstraints", n)
+	}
+
+	// 5. Вспомогательные блоки планирования доказательств.
+	if size() > budget {
+		auxDropped := 0
+		for _, key := range []string{"engineeringEvidencePlan", "coordinationAuxiliary", "quantityAccountingContext", "projectQuantityDecisionContext"} {
+			if pyx.Has(result, key) {
+				delete(result, key)
+				auxDropped++
+			}
+		}
+		note("trimmedAuxiliaryBlocks", auxDropped)
 	}
 	return result
 }

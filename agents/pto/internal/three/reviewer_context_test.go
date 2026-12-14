@@ -3,6 +3,7 @@
 package three
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/madnikulin50/lowcode/agents/pto/internal/canonjson"
@@ -198,4 +199,40 @@ func TestReviewerImagesOnlyBudget(t *testing.T) {
 	}
 }
 
-var _ = canonjson.MustCanonical
+func TestPackedDataTrimsOversizedGlobalContext(t *testing.T) {
+	padding := strings.Repeat("длинное описание общего вопроса без привязки к страницам ", 30)
+	unknowns := pyx.L{}
+	for i := 0; i < 40; i++ {
+		unknowns = append(unknowns, pyx.M{
+			"id": "g" + itoa2(i), "kind": "technical", "effect": "quantity",
+			"rowIds": pyx.L{}, "parameterBindings": pyx.L{}, "checkedSourceRefs": pyx.L{},
+			"missingItem": padding,
+		})
+	}
+	row := pyx.M{"id": "r1", "objectId": "obj", "entityIds": pyx.L{"e1"}, "inputs": pyx.L{},
+		"constraintRefs": pyx.L{}, "remarkIds": pyx.L{}}
+	data := pyx.M{
+		"rows": pyx.L{row}, "relatedObjectRows": pyx.L{},
+		"entities":             pyx.L{pyx.M{"id": "e1", "values": pyx.M{"quantity": "50"}}},
+		"unknowns":             unknowns,
+		"constraints":          pyx.L{},
+		"pdComments":           pyx.L{},
+		"calculationTemplates": pyx.M{"bundleSha256": "pinned"},
+	}
+	if len(canonjson.MustCanonical(data)) <= packedDataByteBudget {
+		t.Fatal("fixture must exceed packedDataByteBudget")
+	}
+	got := PackedData(data, pyx.L{reviewerRef(1)}, pyx.L{reviewerRef(1)}, ReviewerContextVersion)
+	if sz := len(canonjson.MustCanonical(got)); sz > packedDataByteBudget {
+		t.Fatalf("packed data still %d > %d", sz, packedDataByteBudget)
+	}
+	if len(pyx.GetL(got, "rows")) != 1 || pyx.GetS(pyx.GetL(got, "rows")[0].(pyx.M), "id") != "r1" {
+		t.Fatal("scoped row lost")
+	}
+	if pyx.GetM(got, "calculationTemplates") == nil {
+		t.Fatal("calculationTemplates lost")
+	}
+	if !pyx.GetB(pyx.GetM(got, "contextPacking"), "trimmedToBudget") {
+		t.Fatal("expected trimmedToBudget marker")
+	}
+}
