@@ -36,5 +36,7 @@ const (
 	VaultItemResourceType                 = "corteza::system:vault-item"
 	VaultShareResourceType                = "corteza::system:vault-share"
 	VaultItemVersionResourceType          = "corteza::system:vault-item-version"
+	LlmServerResourceType                 = "corteza::system:llm-server"
+	LlmModelResourceType                  = "corteza::system:llm-model"
 	ComponentResourceType                 = "corteza::system"
 )

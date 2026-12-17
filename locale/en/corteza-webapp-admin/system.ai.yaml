@@ -8,7 +8,7 @@ editor:
   enabledHelp: When disabled, model pickers return an empty list. Role defaults still apply on the server until you clear them.
   ollamaURL: Ollama URL
   ollamaURLPlaceholder: http://127.0.0.1:11434
-  ollamaURLHelp: Leave empty to use OLLAMA_URL, then OLLAMA_HOST, then localhost.
+  ollamaURLHelp: Used as the initial pool server when the registry is empty (and for RAG embeddings). Leave empty to use OLLAMA_URL → OLLAMA_HOST → localhost. Manage servers in the “LLM server pool” section below.
   ollamaURLEffective: "Currently using {url} (from {source})"
   save: Save changes
   saved: Saved
@@ -91,3 +91,73 @@ editor:
     sourceEnv: env
     sourceSettings: database
 
+
+  pool:
+    title: LLM server pool
+    summary: "Healthy: {healthy}/{enabled} · In-flight: {inFlight} · Calls: {calls} · Errors: {errors} · Failovers: {failovers}"
+    refresh: Refresh
+    add: Add server
+    empty: No servers registered. On startup an empty registry is seeded from ai.ollama-url / OLLAMA_URL.
+    test: Test
+    edit: Edit
+    remove: Delete
+    save: Save
+    cancel: Cancel
+    saved: Server saved
+    testConnection: Test connection
+    noModels: No models discovered yet — click “Test”
+    addModelHint: Add model manually
+    addModelPrompt: "Model name on server “{server}”:"
+    modelEditHint: Click to configure model capabilities and fallback
+    callsErrors: "calls: {calls}, errors: {errors}"
+    confirmDelete: "Remove server “{name}” from the pool? In-flight calls will finish; no new calls will be routed to it."
+    probeOk: "Connection OK ({ms} ms), models found: {count}"
+    probeFail: "Server unreachable: {error}"
+    columns:
+      status: Status
+      server: Server
+      backend: Backend
+      priority: Priority
+      load: Load
+      models: Models (S — structured, T — tools, V — vision)
+      actions: Actions
+    health:
+      unknown: Checking
+      healthy: Healthy
+      unhealthy: Unhealthy
+      disabled: Disabled
+    form:
+      handle: Handle
+      name: Name
+      backend: Backend type
+      url: Server URL
+      secret: Bearer token
+      secretOptional: Optional if the server requires no authentication
+      clearSecret: Remove saved token
+      priority: Priority (lower = higher)
+      maxInFlight: Max concurrent calls (0 = unlimited)
+      maxPromptBytes: Max prompt size, bytes (0 = unlimited)
+      numCtx: Context window (num_ctx, 0 = env)
+      enabled: Server enabled for routing
+    modal:
+      createTitle: Add LLM server
+      editTitle: LLM server settings
+    modelModal:
+      title: Model {name}
+      help: Manual settings are preserved during automatic discovery (manualCaps).
+      enabled: Model enabled for routing
+      structured: Supports structured output (JSON Schema / grammar)
+      tools: Supports native tool calling
+      vision: Supports image input (vision)
+      contextWindow: Maximum context window, tokens (0 = unknown)
+      fallback: Fallback model
+      fallbackPlaceholder: Model name to use when this one is unavailable
+    events:
+      title: Routing log (recent events)
+      time: Time
+      model: Model
+      server: Server
+      attempt: Attempt
+      outcome: Outcome
+      duration: Duration
+      ok: ok

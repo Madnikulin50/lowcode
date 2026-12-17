@@ -383,6 +383,66 @@ func VaultItemRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for LlmServer by calling LlmServerRbacResource fn
+//
+// RBAC resource is in the corteza::system:llm-server/... format
+//
+// This function is auto-generated
+func (r LlmServer) RbacResource() string {
+	return LlmServerRbacResource(r.ID)
+}
+
+// LlmServerRbacResource returns string representation of RBAC resource for LlmServer
+//
+// RBAC resource is in the corteza::system:llm-server/... format
+//
+// This function is auto-generated
+func LlmServerRbacResource(id uint64) string {
+	cpts := []interface{}{LlmServerResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(LlmServerRbacResourceTpl(), cpts...)
+
+}
+
+func LlmServerRbacResourceTpl() string {
+	return "%s/%s"
+}
+
+// RbacResource returns string representation of RBAC resource for LlmModel by calling LlmModelRbacResource fn
+//
+// RBAC resource is in the corteza::system:llm-model/... format
+//
+// This function is auto-generated
+func (r LlmModel) RbacResource() string {
+	return LlmModelRbacResource(r.ID)
+}
+
+// LlmModelRbacResource returns string representation of RBAC resource for LlmModel
+//
+// RBAC resource is in the corteza::system:llm-model/... format
+//
+// This function is auto-generated
+func LlmModelRbacResource(id uint64) string {
+	cpts := []interface{}{LlmModelResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(LlmModelRbacResourceTpl(), cpts...)
+
+}
+
+func LlmModelRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Component by calling ComponentRbacResource fn
 //
 // RBAC resource is in the corteza::system/... format

@@ -42,3 +42,50 @@ func (svc accessControl) CanShareVaultItem(ctx context.Context, r *types.VaultIt
 func (svc accessControl) CanRotateVaultKeys(ctx context.Context) bool {
 	return svc.can(ctx, "keys.rotate", rbac.NewResource(types.VaultItemRbacResource(0)))
 }
+
+// LLM pool access checks. Following Corteza RBAC conventions, collection-level
+// operations (search/create/test-draft) live on the system Component resource
+// so rules never mark the intermediate llm-server node as a leaf in ruleIndex;
+// per-item operations live on corteza::system:llm-server/<id> (or /*).
+
+func (svc accessControl) CanSearchLlmServers(ctx context.Context) bool {
+	return svc.can(ctx, "llm-servers.search", &types.Component{})
+}
+
+func (svc accessControl) CanReadLlmServer(ctx context.Context, r *types.LlmServer) bool {
+	if r == nil || r.ID == 0 {
+		return svc.CanSearchLlmServers(ctx)
+	}
+	return svc.can(ctx, "read", r)
+}
+
+func (svc accessControl) CanCreateLlmServer(ctx context.Context) bool {
+	return svc.can(ctx, "llm-server.create", &types.Component{})
+}
+
+func (svc accessControl) CanUpdateLlmServer(ctx context.Context, r *types.LlmServer) bool {
+	return svc.can(ctx, "update", r)
+}
+
+func (svc accessControl) CanDeleteLlmServer(ctx context.Context, r *types.LlmServer) bool {
+	return svc.can(ctx, "delete", r)
+}
+
+func (svc accessControl) CanTestLlmServer(ctx context.Context, r *types.LlmServer) bool {
+	if r == nil || r.ID == 0 {
+		return svc.can(ctx, "llm-server.test", &types.Component{})
+	}
+	return svc.can(ctx, "test", r)
+}
+
+func (svc accessControl) CanReadLlmModel(ctx context.Context, r *types.LlmModel) bool {
+	if r == nil || r.ID == 0 {
+		return svc.can(ctx, "llm-models.search", &types.Component{}) ||
+			svc.can(ctx, "create", rbac.NewResource("corteza::automation:workflow"))
+	}
+	return svc.can(ctx, "read", r)
+}
+
+func (svc accessControl) CanUpdateLlmModel(ctx context.Context, r *types.LlmModel) bool {
+	return svc.can(ctx, "update", r)
+}

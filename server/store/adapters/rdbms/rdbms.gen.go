@@ -60,6 +60,8 @@ var (
 	_ store.FederationSharedModules    = &Store{}
 	_ store.Flags                      = &Store{}
 	_ store.Labels                     = &Store{}
+	_ store.LlmModels                  = &Store{}
+	_ store.LlmServers                 = &Store{}
 	_ store.Notifications              = &Store{}
 	_ store.Queues                     = &Store{}
 	_ store.QueueMessages              = &Store{}

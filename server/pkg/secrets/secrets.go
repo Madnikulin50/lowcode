@@ -172,6 +172,22 @@ func DecryptVault(itemID uint64, value string) (string, error) {
 	return decryptWithAAD(VaultAAD(itemID), value)
 }
 
+// LlmServerAAD связывает шифротекст токена LLM-сервера с конкретной записью
+// реестра: токен нельзя перенести на другой сервер даже с тем же ключом.
+func LlmServerAAD(serverID uint64) []byte {
+	return []byte("corteza:llm-server:" + strconv.FormatUint(serverID, 10))
+}
+
+// EncryptLlmServer шифрует токен доступа к LLM-серверу (AAD — serverID).
+func EncryptLlmServer(serverID uint64, plaintext string) (string, error) {
+	return encryptWithAAD(LlmServerAAD(serverID), plaintext)
+}
+
+// DecryptLlmServer расшифровывает токен доступа к LLM-серверу.
+func DecryptLlmServer(serverID uint64, value string) (string, error) {
+	return decryptWithAAD(LlmServerAAD(serverID), value)
+}
+
 func encryptWithAAD(aadValue []byte, plaintext string) (string, error) {
 	if plaintext == "" {
 		return "", nil

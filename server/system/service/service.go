@@ -236,6 +236,14 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultSink = Sink()
 	DefaultStatistics = Statistics()
 	DefaultVault = Vault()
+	DefaultLlmPool = LlmPool()
+	if DefaultStore != nil {
+		DefaultLlmPool.Pool().SetHealthHook(DefaultLlmPool.HealthHook)
+		if err := DefaultLlmPool.SeedFromEnvIfEmpty(ctx); err != nil && DefaultLogger != nil {
+			DefaultLogger.Warn("llm pool: initial snapshot failed", zap.Error(err))
+		}
+		DefaultLlmPool.StartHealthMonitor(ctx)
+	}
 	DefaultQueue = Queue()
 	DefaultApigwRoute = Route()
 	DefaultApigwProfiler = Profiler()

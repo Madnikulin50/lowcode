@@ -8,6 +8,10 @@
       :success="save.success"
       @submit="onSubmit"
     />
+    <c-llm-pool-editor
+      class="mt-3"
+      :can-manage="canManage"
+    />
     <c-ai-toolkits-editor
       class="mt-3"
       :can-manage="canManage"
@@ -27,6 +31,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { cloneDeep } from 'lodash'
 import CAiModelsEditor from '../../../components/Settings/System/CAIModelsEditor.vue'
+import CLlmPoolEditor from '../../../components/Settings/System/CLlmPoolEditor.vue'
 import CAiToolkitsEditor from '../../../components/Settings/System/CAIToolkitsEditor.vue'
 import CAiAgentsEditor from '../../../components/Settings/System/CAIAgentsEditor.vue'
 

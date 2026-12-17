@@ -581,6 +581,56 @@ func (svc accessControl) List() (out []map[string]string) {
 			"any":  types.VaultItemRbacResource(0),
 			"op":   "keys.rotate",
 		},
+		{
+			"type": types.LlmServerResourceType,
+			"any":  types.LlmServerRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.LlmServerResourceType,
+			"any":  types.LlmServerRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.LlmServerResourceType,
+			"any":  types.LlmServerRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.LlmServerResourceType,
+			"any":  types.LlmServerRbacResource(0),
+			"op":   "test",
+		},
+		{
+			"type": types.LlmModelResourceType,
+			"any":  types.LlmModelRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.LlmModelResourceType,
+			"any":  types.LlmModelRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "llm-servers.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "llm-server.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "llm-server.test",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "llm-models.search",
+		},
 	}
 
 	func(svc interface{}) {
@@ -1471,6 +1521,18 @@ func rbacResourceOperations(r string) map[string]bool {
 			"delete":            true,
 			"dal-config.manage": true,
 		}
+	case types.LlmServerResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+			"test":   true,
+		}
+	case types.LlmModelResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+		}
 	case types.ComponentResourceType:
 		return map[string]bool{
 			"grant":                         true,
@@ -1506,6 +1568,10 @@ func rbacResourceOperations(r string) map[string]bool {
 			"data-privacy-request.create":   true,
 			"data-privacy-requests.search":  true,
 			"notification.assign":           true,
+			"llm-servers.search":            true,
+			"llm-server.create":             true,
+			"llm-server.test":               true,
+			"llm-models.search":             true,
 		}
 	}
 

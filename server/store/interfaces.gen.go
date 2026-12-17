@@ -85,6 +85,8 @@ type (
 		FederationSharedModules
 		Flags
 		Labels
+		LlmModels
+		LlmServers
 		Notifications
 		Queues
 		QueueMessages
@@ -615,6 +617,33 @@ type (
 		TruncateLabels(ctx context.Context) error
 		LookupLabelByKindResourceIDName(ctx context.Context, kind string, resourceID uint64, name string) (*labelsType.Label, error)
 		DeleteExtraLabels(ctx context.Context, kind string, resourceId uint64, name ...string) error
+	}
+
+	LlmModels interface {
+		SearchLlmModels(ctx context.Context, f systemType.LlmModelFilter) (systemType.LlmModelSet, systemType.LlmModelFilter, error)
+		CreateLlmModel(ctx context.Context, rr ...*systemType.LlmModel) error
+		UpdateLlmModel(ctx context.Context, rr ...*systemType.LlmModel) error
+		UpsertLlmModel(ctx context.Context, rr ...*systemType.LlmModel) error
+		DeleteLlmModel(ctx context.Context, rr ...*systemType.LlmModel) error
+
+		DeleteLlmModelByID(ctx context.Context, id uint64) error
+		TruncateLlmModels(ctx context.Context) error
+		LookupLlmModelByID(ctx context.Context, id uint64) (*systemType.LlmModel, error)
+		DeleteLLMModelsByServerID(ctx context.Context, serverID uint64) error
+	}
+
+	LlmServers interface {
+		SearchLlmServers(ctx context.Context, f systemType.LlmServerFilter) (systemType.LlmServerSet, systemType.LlmServerFilter, error)
+		CreateLlmServer(ctx context.Context, rr ...*systemType.LlmServer) error
+		UpdateLlmServer(ctx context.Context, rr ...*systemType.LlmServer) error
+		UpsertLlmServer(ctx context.Context, rr ...*systemType.LlmServer) error
+		DeleteLlmServer(ctx context.Context, rr ...*systemType.LlmServer) error
+
+		DeleteLlmServerByID(ctx context.Context, id uint64) error
+		TruncateLlmServers(ctx context.Context) error
+		LookupLlmServerByID(ctx context.Context, id uint64) (*systemType.LlmServer, error)
+		LookupLlmServerByHandle(ctx context.Context, handle string) (*systemType.LlmServer, error)
+		LookupLlmServerByURL(ctx context.Context, url string) (*systemType.LlmServer, error)
 	}
 
 	Notifications interface {
@@ -3367,6 +3396,139 @@ func LookupLabelByKindResourceIDName(ctx context.Context, s Labels, kind string,
 // This function is auto-generated
 func DeleteExtraLabels(ctx context.Context, s Labels, kind string, resourceId uint64, name ...string) error {
 	return s.DeleteExtraLabels(ctx, kind, resourceId, name...)
+}
+
+// SearchLlmModels returns all matching LlmModels from store
+//
+// This function is auto-generated
+func SearchLlmModels(ctx context.Context, s LlmModels, f systemType.LlmModelFilter) (systemType.LlmModelSet, systemType.LlmModelFilter, error) {
+	return s.SearchLlmModels(ctx, f)
+}
+
+// CreateLlmModel creates one or more LlmModels in store
+//
+// This function is auto-generated
+func CreateLlmModel(ctx context.Context, s LlmModels, rr ...*systemType.LlmModel) error {
+	return s.CreateLlmModel(ctx, rr...)
+}
+
+// UpdateLlmModel updates one or more (existing) LlmModels in store
+//
+// This function is auto-generated
+func UpdateLlmModel(ctx context.Context, s LlmModels, rr ...*systemType.LlmModel) error {
+	return s.UpdateLlmModel(ctx, rr...)
+}
+
+// UpsertLlmModel creates new or updates existing one or more LlmModels in store
+//
+// This function is auto-generated
+func UpsertLlmModel(ctx context.Context, s LlmModels, rr ...*systemType.LlmModel) error {
+	return s.UpsertLlmModel(ctx, rr...)
+}
+
+// DeleteLlmModel deletes one or more LlmModels from store
+//
+// This function is auto-generated
+func DeleteLlmModel(ctx context.Context, s LlmModels, rr ...*systemType.LlmModel) error {
+	return s.DeleteLlmModel(ctx, rr...)
+}
+
+// DeleteLlmModelByID deletes one or more LlmModels from store
+//
+// This function is auto-generated
+func DeleteLlmModelByID(ctx context.Context, s LlmModels, id uint64) error {
+	return s.DeleteLlmModelByID(ctx, id)
+}
+
+// TruncateLlmModels Deletes all LlmModels from store
+//
+// This function is auto-generated
+func TruncateLlmModels(ctx context.Context, s LlmModels) error {
+	return s.TruncateLlmModels(ctx)
+}
+
+// LookupLlmModelByID searches for an LLM model by ID
+//
+// This function is auto-generated
+func LookupLlmModelByID(ctx context.Context, s LlmModels, id uint64) (*systemType.LlmModel, error) {
+	return s.LookupLlmModelByID(ctx, id)
+}
+
+// DeleteLLMModelsByServerID
+//
+// This function is auto-generated
+func DeleteLLMModelsByServerID(ctx context.Context, s LlmModels, serverID uint64) error {
+	return s.DeleteLLMModelsByServerID(ctx, serverID)
+}
+
+// SearchLlmServers returns all matching LlmServers from store
+//
+// This function is auto-generated
+func SearchLlmServers(ctx context.Context, s LlmServers, f systemType.LlmServerFilter) (systemType.LlmServerSet, systemType.LlmServerFilter, error) {
+	return s.SearchLlmServers(ctx, f)
+}
+
+// CreateLlmServer creates one or more LlmServers in store
+//
+// This function is auto-generated
+func CreateLlmServer(ctx context.Context, s LlmServers, rr ...*systemType.LlmServer) error {
+	return s.CreateLlmServer(ctx, rr...)
+}
+
+// UpdateLlmServer updates one or more (existing) LlmServers in store
+//
+// This function is auto-generated
+func UpdateLlmServer(ctx context.Context, s LlmServers, rr ...*systemType.LlmServer) error {
+	return s.UpdateLlmServer(ctx, rr...)
+}
+
+// UpsertLlmServer creates new or updates existing one or more LlmServers in store
+//
+// This function is auto-generated
+func UpsertLlmServer(ctx context.Context, s LlmServers, rr ...*systemType.LlmServer) error {
+	return s.UpsertLlmServer(ctx, rr...)
+}
+
+// DeleteLlmServer deletes one or more LlmServers from store
+//
+// This function is auto-generated
+func DeleteLlmServer(ctx context.Context, s LlmServers, rr ...*systemType.LlmServer) error {
+	return s.DeleteLlmServer(ctx, rr...)
+}
+
+// DeleteLlmServerByID deletes one or more LlmServers from store
+//
+// This function is auto-generated
+func DeleteLlmServerByID(ctx context.Context, s LlmServers, id uint64) error {
+	return s.DeleteLlmServerByID(ctx, id)
+}
+
+// TruncateLlmServers Deletes all LlmServers from store
+//
+// This function is auto-generated
+func TruncateLlmServers(ctx context.Context, s LlmServers) error {
+	return s.TruncateLlmServers(ctx)
+}
+
+// LookupLlmServerByID searches for an LLM server by ID
+//
+// This function is auto-generated
+func LookupLlmServerByID(ctx context.Context, s LlmServers, id uint64) (*systemType.LlmServer, error) {
+	return s.LookupLlmServerByID(ctx, id)
+}
+
+// LookupLlmServerByHandle searches for an LLM server by handle
+//
+// This function is auto-generated
+func LookupLlmServerByHandle(ctx context.Context, s LlmServers, handle string) (*systemType.LlmServer, error) {
+	return s.LookupLlmServerByHandle(ctx, handle)
+}
+
+// LookupLlmServerByURL searches for an LLM server by URL
+//
+// This function is auto-generated
+func LookupLlmServerByURL(ctx context.Context, s LlmServers, url string) (*systemType.LlmServer, error) {
+	return s.LookupLlmServerByURL(ctx, url)
 }
 
 // SearchNotifications returns all matching Notifications from store

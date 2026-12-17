@@ -1133,5 +1133,92 @@ var System = Component{
 				},
 			},
 		}},
+
+		{Handle: "llm-server", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_llm_servers",
+				Attributes:       AttributesFromStruct(systemtypes.LlmServer{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"unique_handle": {
+						Fields:    []IndexField{{Attribute: "handle", Modifiers: []string{"LOWERCASE"}}},
+						Predicate: "handle != '' AND deleted_at IS NULL",
+					},
+					"unique_url": {
+						Fields:    []IndexField{{Attribute: "url", Modifiers: []string{"LOWERCASE"}}},
+						Predicate: "url != '' AND deleted_at IS NULL",
+					},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"server_id": {GoType: "[]uint64", Ident: "serverID", StoreIdent: "id"},
+					"handle":    {},
+					"backend":   {},
+					"deleted":   {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				Query:      []string{"handle", "name"},
+				ByValue:    []string{"server_id", "handle", "backend"},
+				ByNilState: []string{"deleted"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":   {Description: "Read LLM server"},
+				"create": {Description: "Create LLM server"},
+				"update": {Description: "Update LLM server"},
+				"delete": {Description: "Delete LLM server"},
+				"test":   {Description: "Test LLM server connection"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an LLM server by ID"},
+					{Fields: []string{"handle"}, NullConstraint: []string{"deleted_at"}, Description: "searches for an LLM server by handle"},
+					{Fields: []string{"url"}, NullConstraint: []string{"deleted_at"}, Description: "searches for an LLM server by URL"},
+				},
+			},
+		}},
+
+		{Handle: "llm-model", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_llm_models",
+				Attributes:       AttributesFromStruct(systemtypes.LlmModel{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"unique_server_model": {
+						Fields: []IndexField{
+							{Attribute: "server_id"},
+							{Attribute: "name", Modifiers: []string{"LOWERCASE"}},
+						},
+						Predicate: "deleted_at IS NULL",
+					},
+					"by_name": {Attribute: "name"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"model_id":  {GoType: "[]uint64", Ident: "modelID", StoreIdent: "id"},
+					"server_id": {GoType: "uint64", Ident: "serverID", StoreIdent: "rel_server"},
+					"name":      {},
+					"deleted":   {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				ByValue:    []string{"model_id", "server_id", "name"},
+				ByNilState: []string{"deleted"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":   {Description: "Read LLM model"},
+				"update": {Description: "Update LLM model"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an LLM model by ID"},
+				},
+				Functions: []StoreFunction{
+					{ExpIdent: "DeleteLLMModelsByServerID", Args: []StoreFunctionArg{{Ident: "serverID", GoType: "uint64"}}},
+				},
+			},
+		}},
 	},
 }

@@ -621,6 +621,48 @@ type (
 		Value      labelsType.LabelValue `db:"value"`
 	}
 
+	// auxLlmModel is an auxiliary structure used for transporting to/from RDBMS store
+	auxLlmModel struct {
+		ID            uint64     `db:"id"`
+		ServerID      uint64     `db:"server_id"`
+		Name          string     `db:"name"`
+		Enabled       bool       `db:"enabled"`
+		Structured    bool       `db:"structured"`
+		Tools         bool       `db:"tools"`
+		Vision        bool       `db:"vision"`
+		Embedding     bool       `db:"embedding"`
+		ContextWindow int        `db:"context_window"`
+		FallbackModel string     `db:"fallback_model"`
+		ManualCaps    bool       `db:"manual_caps"`
+		Discovered    bool       `db:"discovered"`
+		LastSeenAt    *time.Time `db:"last_seen_at"`
+		CreatedAt     time.Time  `db:"created_at"`
+		UpdatedAt     *time.Time `db:"updated_at"`
+		DeletedAt     *time.Time `db:"deleted_at"`
+	}
+
+	// auxLlmServer is an auxiliary structure used for transporting to/from RDBMS store
+	auxLlmServer struct {
+		ID             uint64     `db:"id"`
+		Handle         string     `db:"handle"`
+		Name           string     `db:"name"`
+		Backend        string     `db:"backend"`
+		URL            string     `db:"url"`
+		Secret         string     `db:"secret"`
+		Priority       int        `db:"priority"`
+		Enabled        bool       `db:"enabled"`
+		MaxInFlight    int        `db:"max_in_flight"`
+		MaxPromptBytes int        `db:"max_prompt_bytes"`
+		NumCtx         int        `db:"num_ctx"`
+		LastCheckedAt  *time.Time `db:"last_checked_at"`
+		LastError      string     `db:"last_error"`
+		CreatedAt      time.Time  `db:"created_at"`
+		UpdatedAt      *time.Time `db:"updated_at"`
+		DeletedAt      *time.Time `db:"deleted_at"`
+		CreatedBy      uint64     `db:"created_by"`
+		UpdatedBy      uint64     `db:"updated_by"`
+	}
+
 	// auxNotification is an auxiliary structure used for transporting to/from RDBMS store
 	auxNotification struct {
 		ID        uint64                        `db:"id"`
@@ -3064,6 +3106,154 @@ func (aux *auxLabel) scan(row scanner) error {
 		&aux.ResourceID,
 		&aux.Name,
 		&aux.Value,
+	)
+}
+
+// encodes LlmModel to auxLlmModel
+//
+// This function is auto-generated
+func (aux *auxLlmModel) encode(res *systemType.LlmModel) (_ error) {
+	aux.ID = res.ID
+	aux.ServerID = res.ServerID
+	aux.Name = res.Name
+	aux.Enabled = res.Enabled
+	aux.Structured = res.Structured
+	aux.Tools = res.Tools
+	aux.Vision = res.Vision
+	aux.Embedding = res.Embedding
+	aux.ContextWindow = res.ContextWindow
+	aux.FallbackModel = res.FallbackModel
+	aux.ManualCaps = res.ManualCaps
+	aux.Discovered = res.Discovered
+	aux.LastSeenAt = res.LastSeenAt
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	return
+}
+
+// decodes LlmModel from auxLlmModel
+//
+// This function is auto-generated
+func (aux auxLlmModel) decode() (res *systemType.LlmModel, _ error) {
+	res = new(systemType.LlmModel)
+	res.ID = aux.ID
+	res.ServerID = aux.ServerID
+	res.Name = aux.Name
+	res.Enabled = aux.Enabled
+	res.Structured = aux.Structured
+	res.Tools = aux.Tools
+	res.Vision = aux.Vision
+	res.Embedding = aux.Embedding
+	res.ContextWindow = aux.ContextWindow
+	res.FallbackModel = aux.FallbackModel
+	res.ManualCaps = aux.ManualCaps
+	res.Discovered = aux.Discovered
+	res.LastSeenAt = aux.LastSeenAt
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	return
+}
+
+// scans row and fills auxLlmModel fields
+//
+// This function is auto-generated
+func (aux *auxLlmModel) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ServerID,
+		&aux.Name,
+		&aux.Enabled,
+		&aux.Structured,
+		&aux.Tools,
+		&aux.Vision,
+		&aux.Embedding,
+		&aux.ContextWindow,
+		&aux.FallbackModel,
+		&aux.ManualCaps,
+		&aux.Discovered,
+		&aux.LastSeenAt,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+	)
+}
+
+// encodes LlmServer to auxLlmServer
+//
+// This function is auto-generated
+func (aux *auxLlmServer) encode(res *systemType.LlmServer) (_ error) {
+	aux.ID = res.ID
+	aux.Handle = res.Handle
+	aux.Name = res.Name
+	aux.Backend = res.Backend
+	aux.URL = res.URL
+	aux.Secret = res.Secret
+	aux.Priority = res.Priority
+	aux.Enabled = res.Enabled
+	aux.MaxInFlight = res.MaxInFlight
+	aux.MaxPromptBytes = res.MaxPromptBytes
+	aux.NumCtx = res.NumCtx
+	aux.LastCheckedAt = res.LastCheckedAt
+	aux.LastError = res.LastError
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	return
+}
+
+// decodes LlmServer from auxLlmServer
+//
+// This function is auto-generated
+func (aux auxLlmServer) decode() (res *systemType.LlmServer, _ error) {
+	res = new(systemType.LlmServer)
+	res.ID = aux.ID
+	res.Handle = aux.Handle
+	res.Name = aux.Name
+	res.Backend = aux.Backend
+	res.URL = aux.URL
+	res.Secret = aux.Secret
+	res.Priority = aux.Priority
+	res.Enabled = aux.Enabled
+	res.MaxInFlight = aux.MaxInFlight
+	res.MaxPromptBytes = aux.MaxPromptBytes
+	res.NumCtx = aux.NumCtx
+	res.LastCheckedAt = aux.LastCheckedAt
+	res.LastError = aux.LastError
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	return
+}
+
+// scans row and fills auxLlmServer fields
+//
+// This function is auto-generated
+func (aux *auxLlmServer) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.Handle,
+		&aux.Name,
+		&aux.Backend,
+		&aux.URL,
+		&aux.Secret,
+		&aux.Priority,
+		&aux.Enabled,
+		&aux.MaxInFlight,
+		&aux.MaxPromptBytes,
+		&aux.NumCtx,
+		&aux.LastCheckedAt,
+		&aux.LastError,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
 	)
 }
 

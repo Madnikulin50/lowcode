@@ -8,7 +8,7 @@ editor:
   enabledHelp: Если выключено, пикеры моделей будут пустыми. Назначения ролей на сервере продолжают действовать, пока их не очистить.
   ollamaURL: URL Ollama
   ollamaURLPlaceholder: http://127.0.0.1:11434
-  ollamaURLHelp: Пусто = OLLAMA_URL, затем OLLAMA_HOST, затем localhost.
+  ollamaURLHelp: Используется как начальный сервер пула при пустом реестре (и для RAG-эмбеддингов). Пусто = OLLAMA_URL → OLLAMA_HOST → localhost. Управление серверами — в блоке «Пул LLM-серверов» ниже.
   ollamaURLEffective: "Сейчас используется {url} (из {source})"
   save: Сохранить
   saved: Сохранено
@@ -91,3 +91,73 @@ editor:
     sourceEnv: env
     sourceSettings: БД
 
+
+  pool:
+    title: Пул LLM-серверов
+    summary: "Доступно: {healthy}/{enabled} · Активных вызовов: {inFlight} · Всего: {calls} · Ошибок: {errors} · Переключений: {failovers}"
+    refresh: Обновить
+    add: Добавить сервер
+    empty: Серверы не зарегистрированы. При перезапуске пустой реестр заполняется из ai.ollama-url / OLLAMA_URL.
+    test: Проверить
+    edit: Изменить
+    remove: Удалить
+    save: Сохранить
+    cancel: Отмена
+    saved: Сервер сохранён
+    testConnection: Проверить соединение
+    noModels: Модели ещё не обнаружены — нажмите «Проверить»
+    addModelHint: Добавить модель вручную
+    addModelPrompt: "Имя модели на сервере «{server}»:"
+    modelEditHint: Нажмите, чтобы настроить возможности и fallback модели
+    callsErrors: "вызовов: {calls}, ошибок: {errors}"
+    confirmDelete: "Удалить сервер «{name}» из пула? Активные вызовы завершатся, новые назначаться не будут."
+    probeOk: "Соединение успешно ({ms} мс), моделей: {count}"
+    probeFail: "Сервер недоступен: {error}"
+    columns:
+      status: Статус
+      server: Сервер
+      backend: Тип
+      priority: Приоритет
+      load: Нагрузка
+      models: Модели (S — structured, T — tools, V — vision)
+      actions: Действия
+    health:
+      unknown: Проверяется
+      healthy: Доступен
+      unhealthy: Недоступен
+      disabled: Отключён
+    form:
+      handle: Handle
+      name: Название
+      backend: Тип бэкенда
+      url: URL сервера
+      secret: Bearer-токен
+      secretOptional: Необязателен, если сервер без авторизации
+      clearSecret: Удалить сохранённый токен
+      priority: Приоритет (меньше = выше)
+      maxInFlight: Макс. активных вызовов (0 = без лимита)
+      maxPromptBytes: Макс. размер промпта, байт (0 = без лимита)
+      numCtx: Контекст (num_ctx, 0 = env)
+      enabled: Сервер включён в маршрутизацию
+    modal:
+      createTitle: Добавить LLM-сервер
+      editTitle: Настройки LLM-сервера
+    modelModal:
+      title: Модель {name}
+      help: Ручные настройки сохраняются при автоматическом обнаружении моделей (manualCaps).
+      enabled: Модель доступна для маршрутизации
+      structured: Поддерживает structured output (JSON Schema / grammar)
+      tools: Поддерживает вызов инструментов (tools)
+      vision: Поддерживает входные изображения (vision)
+      contextWindow: Максимальное окно контекста, токенов (0 = неизвестно)
+      fallback: Резервная модель (fallback)
+      fallbackPlaceholder: Имя модели при недоступности этой
+    events:
+      title: Журнал маршрутизации (последние события)
+      time: Время
+      model: Модель
+      server: Сервер
+      attempt: Попытка
+      outcome: Результат
+      duration: Длительность
+      ok: успешно

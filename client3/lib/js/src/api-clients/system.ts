@@ -7802,4 +7802,118 @@ export default class System {
     return `/vault/items/${(a as KV)?.vaultItemID}`
   }
 
+  // --- LLM Pool (hand-written; see server/system/rest/llm_pool.go) ---------
+
+  async llmPoolServers (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/llm/servers',
+      params: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerCreate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/llm/servers',
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerRead (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.llmPoolServerEndpoint(a),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerUpdate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { id, serverID, ...data } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.llmPoolServerEndpoint({ id: id || serverID }),
+      data,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerDelete (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.llmPoolServerEndpoint(a),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerTest (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: `${this.llmPoolServerEndpoint(a)}/test`,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolServerTestDraft (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/llm/servers/test-draft',
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolModelAdd (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { id, serverID, name } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: `${this.llmPoolServerEndpoint({ id: id || serverID })}/models`,
+      data: { name },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolModels (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/llm/models',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolModelUpdate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { id, modelID, ...data } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: `/llm/models/${id || modelID}`,
+      data,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async llmPoolStatus (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/llm/status',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  llmPoolServerEndpoint (a: KV): string {
+    return `/llm/servers/${(a as KV)?.id || (a as KV)?.serverID}`
+  }
+
 }

@@ -57,6 +57,9 @@ func MountRoutes() func(r chi.Router) {
 
 			// Vault (hand-written REST, see vault.go)
 			MountVaultRoutes(r)
+
+			// LLM server pool (hand-written REST, see llm_pool.go)
+			MountLLMPoolRoutes(r)
 		})
 	}
 }

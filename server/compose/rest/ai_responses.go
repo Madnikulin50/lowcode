@@ -18,6 +18,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/aiagent"
 	"github.com/madnikulin50/lowcode/server/pkg/auth"
 	"github.com/madnikulin50/lowcode/server/pkg/chat"
+	"github.com/madnikulin50/lowcode/server/pkg/llmpool"
 )
 
 // AI Responses gateway: a minimal OpenAI Responses-API-shaped endpoint so
@@ -109,12 +110,29 @@ func aiResponsesSchema(req *aiResponsesRequest) string {
 // aiResponsesSem — семафор конкурентности генераций: локальная модель на
 // CPU не переживает 3–4 одновременных запроса (вызовы ползут и рвутся по
 // таймауту у всех). Лишние запросы ждут в очереди, а не падают.
-var aiResponsesSem = make(chan struct{}, aiResponsesConcurrency())
+var aiResponsesSem = newAIResponsesSem()
+
+func newAIResponsesSem() chan struct{} {
+	return make(chan struct{}, aiResponsesConcurrency())
+}
 
 func aiResponsesConcurrency() int {
 	if v := strings.TrimSpace(os.Getenv("AI_RESPONSES_CONCURRENCY")); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			return n
+		}
+	}
+	// When the pool defines per-server concurrency caps, size the process-wide
+	// semaphore to the sum of healthy servers' MaxInFlight (minimum 2).
+	if llmpool.Default.HasEnabledServers() {
+		sum := 0
+		for _, s := range llmpool.Default.Status().Servers {
+			if s.Enabled && s.Health != llmpool.HealthUnhealthy && s.MaxInFlight > 0 {
+				sum += s.MaxInFlight
+			}
+		}
+		if sum > 2 {
+			return sum
 		}
 	}
 	return 2
@@ -139,6 +157,7 @@ func aiStatusHandler(w http.ResponseWriter, r *http.Request) {
 			"capacity": cap(aiResponsesSem),
 			"inUse":    len(aiResponsesSem),
 		},
+		"pool": llmpool.Default.Status(),
 	}
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, chat.EffectiveOllamaURL()+"/api/ps", nil)
 	if err == nil {
@@ -192,7 +211,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		writeAIResponsesError(w, http.StatusGatewayTimeout, "ai_queue_timeout", "очередь генераций не освободилась")
 		return
 	}
-	var text, usedModel string
+	var text, usedModel, usedServer string
 	var promptTokens, completionTokens int
 
 	if schemaRaw := aiResponsesSchema(&req); schemaRaw != "" {
@@ -252,6 +271,7 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		text = sb.String()
 		usedModel = cli.Model()
+		usedServer = cli.LastServerHandle()
 	} else {
 		registry := aiagent.DefaultRegistry()
 		if registry == nil {
@@ -293,10 +313,11 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		usedModel = req.Model
 	}
 	writeJSONResponse(w, http.StatusOK, map[string]any{
-		"id":     fmt.Sprintf("resp_%d", time.Now().UnixNano()),
-		"object": "response",
-		"status": "completed",
-		"model":  usedModel,
+		"id":         fmt.Sprintf("resp_%d", time.Now().UnixNano()),
+		"object":     "response",
+		"status":     "completed",
+		"model":      usedModel,
+		"llm_server": usedServer,
 		"output": []map[string]any{{
 			"type": "message",
 			"role": "assistant",
@@ -320,14 +341,26 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 // context-shift возвращает 400) от транзиентных сбоев: повтор того же промпта
 // бессмыслен, вызывающий код должен уменьшить часть, а не жечь backoff-ретраи.
 func writeAIStructuredError(w http.ResponseWriter, err error) {
-	msg := strings.ToLower(err.Error())
-	if strings.Contains(msg, "prompt is longer than the context length") ||
-		strings.Contains(msg, "exceed_context_size_error") ||
-		strings.Contains(msg, "context length currently available") {
+	var capErr *llmpool.CapabilityError
+	switch {
+	case errors.Is(err, llmpool.ErrPromptContextExceeded):
 		writeAIResponsesError(w, http.StatusBadRequest, "prompt_context_exceeded", err.Error())
-		return
+	case errors.As(err, &capErr):
+		writeAIResponsesError(w, http.StatusBadRequest, "model_capability_mismatch", err.Error())
+	case errors.Is(err, llmpool.ErrModelNotInPool):
+		writeAIResponsesError(w, http.StatusServiceUnavailable, "model_unavailable", err.Error())
+	case errors.Is(err, llmpool.ErrNoHealthyServer):
+		writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_pool_exhausted", err.Error())
+	default:
+		msg := strings.ToLower(err.Error())
+		if strings.Contains(msg, "prompt is longer than the context length") ||
+			strings.Contains(msg, "exceed_context_size_error") ||
+			strings.Contains(msg, "context length currently available") {
+			writeAIResponsesError(w, http.StatusBadRequest, "prompt_context_exceeded", err.Error())
+			return
+		}
+		writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
 	}
-	writeAIResponsesError(w, http.StatusBadGateway, "ai_call_failed", err.Error())
 }
 
 func writeAIResponsesError(w http.ResponseWriter, status int, code, message string) {

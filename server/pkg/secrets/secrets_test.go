@@ -48,6 +48,30 @@ func TestEncryptDecryptRoundtrip(t *testing.T) {
 	}
 }
 
+func TestLlmServerAADBinding(t *testing.T) {
+	if err := SetKeysForTest([]string{testKey(t, 3)}); err != nil {
+		t.Fatal(err)
+	}
+	defer SetKeysForTest(nil)
+
+	enc, err := EncryptLlmServer(11, "sk-ollama-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := DecryptLlmServer(11, enc); err != nil || got != "sk-ollama-token" {
+		t.Fatalf("roundtrip = %q, %v", got, err)
+	}
+	if _, err := DecryptLlmServer(12, enc); err == nil {
+		t.Fatal("ciphertext must not decrypt for another server ID")
+	}
+	if _, err := DecryptVault(11, enc); err == nil {
+		t.Fatal("ciphertext must not decrypt in vault scope")
+	}
+	if _, err := EncryptLlmServer(11, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRotationOldKeyDecrypts(t *testing.T) {
 	oldK := testKey(t, 7)
 	if err := SetKeysForTest([]string{oldK}); err != nil {

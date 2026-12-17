@@ -151,6 +151,12 @@ type (
 		// optional label filter function called after the generated function
 		Label func(*Store, labelsType.LabelFilter) ([]goqu.Expression, labelsType.LabelFilter, error)
 
+		// optional llmModel filter function called after the generated function
+		LlmModel func(*Store, systemType.LlmModelFilter) ([]goqu.Expression, systemType.LlmModelFilter, error)
+
+		// optional llmServer filter function called after the generated function
+		LlmServer func(*Store, systemType.LlmServerFilter) ([]goqu.Expression, systemType.LlmServerFilter, error)
+
 		// optional notification filter function called after the generated function
 		Notification func(*Store, systemType.NotificationFilter) ([]goqu.Expression, systemType.NotificationFilter, error)
 
@@ -1350,6 +1356,69 @@ func LabelFilter(d drivers.Dialect, f labelsType.LabelFilter) (ee []goqu.Express
 
 	if len(f.ResourceID) > 0 {
 		ee = append(ee, goqu.C("rel_resource").In(f.ResourceID))
+	}
+
+	return ee, f, err
+}
+
+// LlmModelFilter returns logical expressions
+//
+// This function is called from Store.QueryLlmModels() and can be extended
+// by setting Store.Filters.LlmModel. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LlmModelFilter(d drivers.Dialect, f systemType.LlmModelFilter) (ee []goqu.Expression, _ systemType.LlmModelFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ModelID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ModelID))
+	}
+
+	if f.ServerID > 0 {
+		ee = append(ee, goqu.C("rel_server").Eq(f.ServerID))
+	}
+
+	if val := strings.TrimSpace(f.Name); len(val) > 0 {
+		ee = append(ee, goqu.C("name").Eq(f.Name))
+	}
+
+	return ee, f, err
+}
+
+// LlmServerFilter returns logical expressions
+//
+// This function is called from Store.QueryLlmServers() and can be extended
+// by setting Store.Filters.LlmServer. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LlmServerFilter(d drivers.Dialect, f systemType.LlmServerFilter) (ee []goqu.Expression, _ systemType.LlmServerFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ServerID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ServerID))
+	}
+
+	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
+		ee = append(ee, goqu.C("handle").Eq(f.Handle))
+	}
+
+	if val := strings.TrimSpace(f.Backend); len(val) > 0 {
+		ee = append(ee, goqu.C("backend").Eq(f.Backend))
+	}
+
+	if f.Query != "" {
+		ee = append(ee, goqu.Or(
+			goqu.C("handle").ILike("%"+f.Query+"%"),
+			goqu.C("name").ILike("%"+f.Query+"%"),
+		))
 	}
 
 	return ee, f, err

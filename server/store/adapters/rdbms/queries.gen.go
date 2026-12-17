@@ -4488,6 +4488,278 @@ var (
 		}
 	}
 
+	// llmModelTable represents llmModels store table
+	//
+	// This value is auto-generated
+	llmModelTable = goqu.T("system_llm_models")
+
+	// llmModelSelectQuery assembles select query for fetching llmModels
+	//
+	// This function is auto-generated
+	llmModelSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_server",
+			"name",
+			"enabled",
+			"structured",
+			"tools",
+			"vision",
+			"embedding",
+			"context_window",
+			"fallback_model",
+			"manual_caps",
+			"discovered",
+			"last_seen_at",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+		).From(llmModelTable)
+	}
+
+	// llmModelInsertQuery assembles query inserting llmModels
+	//
+	// This function is auto-generated
+	llmModelInsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmModel) *goqu.InsertDataset {
+		return d.Insert(llmModelTable).
+			Rows(goqu.Record{
+				"id":             res.ID,
+				"rel_server":     res.ServerID,
+				"name":           res.Name,
+				"enabled":        res.Enabled,
+				"structured":     res.Structured,
+				"tools":          res.Tools,
+				"vision":         res.Vision,
+				"embedding":      res.Embedding,
+				"context_window": res.ContextWindow,
+				"fallback_model": res.FallbackModel,
+				"manual_caps":    res.ManualCaps,
+				"discovered":     res.Discovered,
+				"last_seen_at":   res.LastSeenAt,
+				"created_at":     res.CreatedAt,
+				"updated_at":     res.UpdatedAt,
+				"deleted_at":     res.DeletedAt,
+			})
+	}
+
+	// llmModelUpsertQuery assembles (insert+on-conflict) query for replacing llmModels
+	//
+	// This function is auto-generated
+	llmModelUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmModel) *goqu.InsertDataset {
+		var target = `,id`
+
+		return llmModelInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_server":     res.ServerID,
+						"name":           res.Name,
+						"enabled":        res.Enabled,
+						"structured":     res.Structured,
+						"tools":          res.Tools,
+						"vision":         res.Vision,
+						"embedding":      res.Embedding,
+						"context_window": res.ContextWindow,
+						"fallback_model": res.FallbackModel,
+						"manual_caps":    res.ManualCaps,
+						"discovered":     res.Discovered,
+						"last_seen_at":   res.LastSeenAt,
+						"created_at":     res.CreatedAt,
+						"updated_at":     res.UpdatedAt,
+						"deleted_at":     res.DeletedAt,
+					},
+				),
+			)
+	}
+
+	// llmModelUpdateQuery assembles query for updating llmModels
+	//
+	// This function is auto-generated
+	llmModelUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LlmModel) *goqu.UpdateDataset {
+		return d.Update(llmModelTable).
+			Set(goqu.Record{
+				"rel_server":     res.ServerID,
+				"name":           res.Name,
+				"enabled":        res.Enabled,
+				"structured":     res.Structured,
+				"tools":          res.Tools,
+				"vision":         res.Vision,
+				"embedding":      res.Embedding,
+				"context_window": res.ContextWindow,
+				"fallback_model": res.FallbackModel,
+				"manual_caps":    res.ManualCaps,
+				"discovered":     res.Discovered,
+				"last_seen_at":   res.LastSeenAt,
+				"created_at":     res.CreatedAt,
+				"updated_at":     res.UpdatedAt,
+				"deleted_at":     res.DeletedAt,
+			}).
+			Where(llmModelPrimaryKeys(res))
+	}
+
+	// llmModelDeleteQuery assembles delete query for removing llmModels
+	//
+	// This function is auto-generated
+	llmModelDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(llmModelTable).Where(ee...)
+	}
+
+	// llmModelDeleteQuery assembles delete query for removing llmModels
+	//
+	// This function is auto-generated
+	llmModelTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(llmModelTable)
+	}
+
+	// llmModelPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	llmModelPrimaryKeys = func(res *systemType.LlmModel) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// llmServerTable represents llmServers store table
+	//
+	// This value is auto-generated
+	llmServerTable = goqu.T("system_llm_servers")
+
+	// llmServerSelectQuery assembles select query for fetching llmServers
+	//
+	// This function is auto-generated
+	llmServerSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"handle",
+			"name",
+			"backend",
+			"url",
+			"secret",
+			"priority",
+			"enabled",
+			"max_in_flight",
+			"max_prompt_bytes",
+			"num_ctx",
+			"last_checked_at",
+			"last_error",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+		).From(llmServerTable)
+	}
+
+	// llmServerInsertQuery assembles query inserting llmServers
+	//
+	// This function is auto-generated
+	llmServerInsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmServer) *goqu.InsertDataset {
+		return d.Insert(llmServerTable).
+			Rows(goqu.Record{
+				"id":               res.ID,
+				"handle":           res.Handle,
+				"name":             res.Name,
+				"backend":          res.Backend,
+				"url":              res.URL,
+				"secret":           res.Secret,
+				"priority":         res.Priority,
+				"enabled":          res.Enabled,
+				"max_in_flight":    res.MaxInFlight,
+				"max_prompt_bytes": res.MaxPromptBytes,
+				"num_ctx":          res.NumCtx,
+				"last_checked_at":  res.LastCheckedAt,
+				"last_error":       res.LastError,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+				"updated_by":       res.UpdatedBy,
+			})
+	}
+
+	// llmServerUpsertQuery assembles (insert+on-conflict) query for replacing llmServers
+	//
+	// This function is auto-generated
+	llmServerUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LlmServer) *goqu.InsertDataset {
+		var target = `,id`
+
+		return llmServerInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"handle":           res.Handle,
+						"name":             res.Name,
+						"backend":          res.Backend,
+						"url":              res.URL,
+						"secret":           res.Secret,
+						"priority":         res.Priority,
+						"enabled":          res.Enabled,
+						"max_in_flight":    res.MaxInFlight,
+						"max_prompt_bytes": res.MaxPromptBytes,
+						"num_ctx":          res.NumCtx,
+						"last_checked_at":  res.LastCheckedAt,
+						"last_error":       res.LastError,
+						"created_at":       res.CreatedAt,
+						"updated_at":       res.UpdatedAt,
+						"deleted_at":       res.DeletedAt,
+						"created_by":       res.CreatedBy,
+						"updated_by":       res.UpdatedBy,
+					},
+				),
+			)
+	}
+
+	// llmServerUpdateQuery assembles query for updating llmServers
+	//
+	// This function is auto-generated
+	llmServerUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LlmServer) *goqu.UpdateDataset {
+		return d.Update(llmServerTable).
+			Set(goqu.Record{
+				"handle":           res.Handle,
+				"name":             res.Name,
+				"backend":          res.Backend,
+				"url":              res.URL,
+				"secret":           res.Secret,
+				"priority":         res.Priority,
+				"enabled":          res.Enabled,
+				"max_in_flight":    res.MaxInFlight,
+				"max_prompt_bytes": res.MaxPromptBytes,
+				"num_ctx":          res.NumCtx,
+				"last_checked_at":  res.LastCheckedAt,
+				"last_error":       res.LastError,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+				"updated_by":       res.UpdatedBy,
+			}).
+			Where(llmServerPrimaryKeys(res))
+	}
+
+	// llmServerDeleteQuery assembles delete query for removing llmServers
+	//
+	// This function is auto-generated
+	llmServerDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(llmServerTable).Where(ee...)
+	}
+
+	// llmServerDeleteQuery assembles delete query for removing llmServers
+	//
+	// This function is auto-generated
+	llmServerTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(llmServerTable)
+	}
+
+	// llmServerPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	llmServerPrimaryKeys = func(res *systemType.LlmServer) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// notificationTable represents notifications store table
 	//
 	// This value is auto-generated

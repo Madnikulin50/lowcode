@@ -23,6 +23,8 @@ import (
 	"github.com/cloudwego/eino/schema"
 	ollamaapi "github.com/eino-contrib/ollama/api"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/madnikulin50/lowcode/server/pkg/llmpool"
 )
 
 const (
@@ -45,6 +47,23 @@ type (
 		acquireOnce sync.Once
 		releaseOnce sync.Once
 		acquired    bool
+
+		// Pooled proxy state: when llmpool.Default has enabled servers, each
+		// call acquires a backend lease instead of pinning cm at construction.
+		pooled        bool
+		thinking      *ollamaapi.ThinkValue
+		format        json.RawMessage
+		numPredict    int
+		repeatPenalty float32
+		numCtx        int
+		promptBytes   int
+
+		backendsMu sync.Mutex
+		backends   map[string]llmpool.ChatBackend
+
+		lastMu      sync.RWMutex
+		lastBaseURL string
+		lastHandle  string
 	}
 )
 
@@ -212,6 +231,13 @@ const defaultLargePromptBytes = 100 * 1024
 
 func NewClientStructuredForPrompt(model string, format json.RawMessage, promptBytes int, maxOutputTokens ...int64) (*Client, error) {
 	thinking := ollamaapi.ThinkValue{Value: false}
+	if llmpool.Default.HasEnabledServers() {
+		cli, err := newPooledClient(model, &thinking, format, maxOutputTokens...)
+		if cli != nil {
+			cli.promptBytes = promptBytes
+		}
+		return cli, err
+	}
 	limit := defaultLargePromptBytes
 	if raw := strings.TrimSpace(os.Getenv("OLLAMA_LARGE_PROMPT_BYTES")); raw != "" {
 		if v, err := strconv.Atoi(raw); err == nil {
@@ -228,6 +254,9 @@ func NewClientStructuredForPrompt(model string, format json.RawMessage, promptBy
 }
 
 func newClient(model string, thinking *ollamaapi.ThinkValue, format json.RawMessage, maxOutputTokens ...int64) (*Client, error) {
+	if llmpool.Default.HasEnabledServers() {
+		return newPooledClient(model, thinking, format, maxOutputTokens...)
+	}
 	if model == "" {
 		model = DefaultModelName()
 	}
@@ -388,6 +417,13 @@ func (c *Client) Model() string {
 	return c.model
 }
 
+// LastServerHandle returns the pool server handle used by the most recent call.
+func (c *Client) LastServerHandle() string {
+	c.lastMu.RLock()
+	defer c.lastMu.RUnlock()
+	return c.lastHandle
+}
+
 // IsModelLoaded reports whether Ollama currently has the model in memory.
 func IsModelLoaded(model string) bool {
 	if model == "" {
@@ -469,8 +505,6 @@ func EnsureWarm(ctx context.Context, model string) error {
 }
 
 func warmUpOnce(model string) error {
-	// Empty prompt = load weights only (Ollama skips generation). think:false
-	// is a safety net if a given Ollama build still evaluates the template.
 	payload, _ := json.Marshal(map[string]any{
 		"model":      model,
 		"prompt":     "",
@@ -478,15 +512,58 @@ func warmUpOnce(model string) error {
 		"keep_alive": "30m",
 		"think":      false,
 	})
-	client := &http.Client{Timeout: WarmUpTimeout}
-	resp, err := client.Post(ollamaURL()+"/api/generate", "application/json", bytes.NewReader(payload))
+	if llmpool.Default.HasEnabledServers() {
+		var errs []string
+		warmed := 0
+		for _, s := range llmpool.Default.Snapshot().Servers {
+			if !s.Enabled || s.Backend != llmpool.BackendOllama {
+				continue
+			}
+			has := false
+			for _, m := range s.Models {
+				if strings.EqualFold(m.Name, model) && m.Enabled {
+					has = true
+					break
+				}
+			}
+			if !has {
+				continue
+			}
+			if err := warmUpOnURL(s.URL, s.Secret, payload); err != nil {
+				errs = append(errs, s.Handle+": "+err.Error())
+			} else {
+				warmed++
+			}
+		}
+		if warmed > 0 {
+			return nil
+		}
+		if len(errs) > 0 {
+			return fmt.Errorf("failed to warm up model %s: %s", model, strings.Join(errs, "; "))
+		}
+		return nil
+	}
+	return warmUpOnURL(ollamaURL(), "", payload)
+}
+
+func warmUpOnURL(baseURL, secret string, payload []byte) error {
+	req, err := http.NewRequest(http.MethodPost, llmpool.NormalizeBaseURL(baseURL, llmpool.BackendOllama)+"/api/generate", bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("failed to warm up model %s: %w", model, err)
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if secret != "" {
+		req.Header.Set("Authorization", "Bearer "+secret)
+	}
+	client := &http.Client{Timeout: WarmUpTimeout}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("failed to warm up model %s: status %d: %s", model, resp.StatusCode, strings.TrimSpace(string(body)))
+		return fmt.Errorf("status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	return nil
 }
@@ -519,9 +596,26 @@ func AvailableModels() ([]string, error) {
 	return out, nil
 }
 
-// DiscoverModels lists chat-capable models from Ollama /api/tags.
-// Uses tag metadata only (no per-model /api/show) so the admin UI stays fast.
+// DiscoverModels lists chat-capable models from the LLM pool (or directly
+// from Ollama /api/tags when the pool is not initialized).
 func DiscoverModels() ([]string, error) {
+	if llmpool.Default.HasEnabledServers() {
+		seen := map[string]bool{}
+		var names []string
+		for _, s := range llmpool.Default.Snapshot().Servers {
+			if !s.Enabled {
+				continue
+			}
+			for _, m := range s.Models {
+				if !m.Enabled || m.Capabilities.Embedding || seen[m.Name] {
+					continue
+				}
+				seen[m.Name] = true
+				names = append(names, m.Name)
+			}
+		}
+		return preferDefaultModel(names), nil
+	}
 	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Get(ollamaURL() + "/api/tags")
 	if err != nil {
@@ -759,6 +853,26 @@ func ModelSupportsTools(name string) bool {
 		return false
 	}
 
+	if llmpool.Default.HasEnabledServers() {
+		found := false
+		for _, s := range llmpool.Default.Snapshot().Servers {
+			if !s.Enabled {
+				continue
+			}
+			for _, m := range s.Models {
+				if strings.EqualFold(m.Name, name) && m.Enabled {
+					found = true
+					if m.Capabilities.Tools {
+						return true
+					}
+				}
+			}
+		}
+		if found {
+			return false
+		}
+	}
+
 	toolsCapMu.RLock()
 	if v, ok := toolsCapCache[name]; ok {
 		toolsCapMu.RUnlock()
@@ -823,12 +937,18 @@ func (c *Client) Close() {
 }
 
 func (c *Client) Generate(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.Message, error) {
+	if c.pooled {
+		return c.pooledGenerate(ctx, messages, opts...)
+	}
 	c.acquire()
 	defer c.Close()
 	return c.cm.Generate(ctx, messages, opts...)
 }
 
 func (c *Client) Stream(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
+	if c.pooled {
+		return c.pooledStream(ctx, messages, opts...)
+	}
 	c.acquire()
 	sr, err := c.cm.Stream(ctx, messages, opts...)
 	if err != nil {
@@ -868,14 +988,12 @@ func EmitToolsCapability(ctx context.Context, enabled bool) {
 }
 
 func (c *Client) Ask(ctx context.Context, system, user string) (string, error) {
-	c.acquire()
-	defer c.Close()
 	msgs := make([]*schema.Message, 0, 2)
 	if system != "" {
 		msgs = append(msgs, schema.SystemMessage(system))
 	}
 	msgs = append(msgs, schema.UserMessage(user))
-	resp, err := c.cm.Generate(ctx, msgs)
+	resp, err := c.Generate(ctx, msgs)
 	if err != nil {
 		return "", err
 	}
@@ -883,9 +1001,7 @@ func (c *Client) Ask(ctx context.Context, system, user string) (string, error) {
 }
 
 func (c *Client) AskWithMessages(ctx context.Context, messages []*schema.Message) (*schema.Message, error) {
-	c.acquire()
-	defer c.Close()
-	return c.cm.Generate(ctx, messages)
+	return c.Generate(ctx, messages)
 }
 
 func (c *Client) AskStream(ctx context.Context, system, user string, fn StreamFunc) error {
@@ -898,6 +1014,26 @@ func (c *Client) AskStream(ctx context.Context, system, user string, fn StreamFu
 }
 
 func (c *Client) AskStreamWithMessages(ctx context.Context, messages []*schema.Message, fn StreamFunc) error {
+	if c.pooled {
+		stream, err := c.pooledStream(ctx, messages)
+		if err != nil {
+			return err
+		}
+		defer stream.Close()
+
+		for {
+			chunk, err := stream.Recv()
+			if err != nil {
+				if err == io.EOF {
+					return fn("", "", true)
+				}
+				return err
+			}
+			if err := fn(chunk.Content, chunk.ReasoningContent, chunk.ResponseMeta != nil && chunk.ResponseMeta.FinishReason != ""); err != nil {
+				return err
+			}
+		}
+	}
 	c.acquire()
 	defer c.Close()
 	stream, err := c.cm.Stream(ctx, messages)
