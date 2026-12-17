@@ -37,6 +37,10 @@ type (
 		Severity string  `json:"severity" schema:"col=severity,dal,sortable"`
 		Status   string  `json:"status" schema:"col=status,dal,sortable"`
 
+		// SubjectKey scopes windowed stream findings (e.g. "global",
+		// "severity:error", "process:sshd"). Empty for point-in-time findings.
+		SubjectKey string `json:"subjectKey,omitempty" schema:"col=subject_key,dal=text:255,sortable"`
+
 		// Human-readable breakdown of why this record was flagged (field
 		// value, baseline mean/stddev, detector) - rendered as-is by the
 		// record-list badge tooltip and the Anomaly Center drill-down, so
@@ -53,6 +57,7 @@ type (
 		RecordID    uint64 `json:"recordID,string"`
 		Status      string `json:"status"`
 		Severity    string `json:"severity"`
+		SubjectKey  string `json:"subjectKey"`
 
 		Check func(*Finding) (bool, error) `json:"-"`
 

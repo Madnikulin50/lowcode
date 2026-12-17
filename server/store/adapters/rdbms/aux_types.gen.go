@@ -61,6 +61,7 @@ type (
 		Score       float64                        `db:"score"`
 		Severity    string                         `db:"severity"`
 		Status      string                         `db:"status"`
+		SubjectKey  string                         `db:"subject_key"`
 		Explanation anomalyType.FindingExplanation `db:"explanation"`
 		CreatedAt   time.Time                      `db:"created_at"`
 		UpdatedAt   *time.Time                     `db:"updated_at"`
@@ -950,6 +951,7 @@ func (aux *auxAnomalyFinding) encode(res *anomalyType.Finding) (_ error) {
 	aux.Score = res.Score
 	aux.Severity = res.Severity
 	aux.Status = res.Status
+	aux.SubjectKey = res.SubjectKey
 	aux.Explanation = res.Explanation
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -969,6 +971,7 @@ func (aux auxAnomalyFinding) decode() (res *anomalyType.Finding, _ error) {
 	res.Score = aux.Score
 	res.Severity = aux.Severity
 	res.Status = aux.Status
+	res.SubjectKey = aux.SubjectKey
 	res.Explanation = aux.Explanation
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -988,6 +991,7 @@ func (aux *auxAnomalyFinding) scan(row scanner) error {
 		&aux.Score,
 		&aux.Severity,
 		&aux.Status,
+		&aux.SubjectKey,
 		&aux.Explanation,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

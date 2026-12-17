@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/madnikulin50/lowcode/server/pkg/gvalfnc"
 	"github.com/madnikulin50/lowcode/server/store/adapters/rdbms/ql"
@@ -190,8 +191,19 @@ var (
 		},
 
 		"interval": {
-			Handler: func(args ...exp.Expression) exp.Expression {
-				return exp.NewLiteralExpression("INTERVAL (? || ' ' || ?)", args[1], args[0])
+			HandlerE: func(args ...exp.Expression) (exp.Expression, error) {
+				_, aa, err := goqu.Select(args[0]).ToSQL()
+				if err != nil || len(aa) == 0 {
+					return nil, fmt.Errorf("clickhouse: invalid interval unit")
+				}
+				unit, _ := aa[0].(string)
+				switch strings.ToUpper(strings.TrimSpace(unit)) {
+				case "SECOND", "MINUTE", "HOUR", "DAY", "WEEK", "MONTH", "QUARTER", "YEAR":
+					fn := "toInterval" + strings.ToUpper(unit[:1]) + strings.ToLower(unit[1:])
+					return exp.NewSQLFunctionExpression(fn, args[1]), nil
+				default:
+					return nil, fmt.Errorf("clickhouse: unsupported interval unit %q", unit)
+				}
 			},
 		},
 

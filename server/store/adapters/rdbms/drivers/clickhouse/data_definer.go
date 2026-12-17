@@ -3,6 +3,7 @@ package clickhouse
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/jmoiron/sqlx"
 	"github.com/madnikulin50/lowcode/server/pkg/dal"
@@ -23,7 +24,23 @@ type (
 		Column  string
 		Type    *ddl.ColumnType
 	}
+
+	addColumn struct {
+		Dialect *clickhouseDialect
+		Table   string
+		Column  *ddl.Column
+	}
 )
+
+func clickhouseColumnType(t *ddl.ColumnType) string {
+	if t != nil && t.Null && !strings.HasPrefix(t.Name, "Nullable(") {
+		return fmt.Sprintf("Nullable(%s)", t.Name)
+	}
+	if t == nil {
+		return ""
+	}
+	return t.Name
+}
 
 var (
 	_ ddl.DataDefiner = new(dataDefiner)
@@ -126,11 +143,24 @@ func (dd *dataDefiner) TableLookup(ctx context.Context, t string) (*ddl.Table, e
 }
 
 func (dd *dataDefiner) ColumnAdd(ctx context.Context, t string, c *ddl.Column) error {
-	return ddl.Exec(ctx, dd.conn, &ddl.AddColumn{
+	return ddl.Exec(ctx, dd.conn, &addColumn{
 		Dialect: dd.d,
 		Table:   t,
 		Column:  c,
 	})
+}
+
+func (c *addColumn) ToSQL() (sql string, aa []interface{}, err error) {
+	sql = fmt.Sprintf(
+		`ALTER TABLE %s ADD COLUMN %s %s`,
+		c.Dialect.QuoteIdent(c.Table),
+		c.Dialect.QuoteIdent(c.Column.Ident),
+		clickhouseColumnType(c.Column.Type),
+	)
+	if len(c.Column.Default) > 0 {
+		sql += " DEFAULT " + c.Column.Default
+	}
+	return
 }
 
 func (dd *dataDefiner) ColumnDrop(ctx context.Context, t, col string) error {
@@ -191,7 +221,7 @@ func (c *reTypeColumn) ToSQL() (sql string, aa []interface{}, err error) {
 		`ALTER TABLE %s MODIFY COLUMN %s %s`,
 		c.Dialect.QuoteIdent(c.Table),
 		c.Dialect.QuoteIdent(c.Column),
-		c.Type.Name,
+		clickhouseColumnType(c.Type),
 	), nil, nil
 }
 

@@ -289,6 +289,10 @@ func AnomalyFindingFilter(d drivers.Dialect, f anomalyType.FindingFilter) (ee []
 		ee = append(ee, goqu.C("severity").Eq(f.Severity))
 	}
 
+	if val := strings.TrimSpace(f.SubjectKey); len(val) > 0 {
+		ee = append(ee, goqu.C("subject_key").Eq(f.SubjectKey))
+	}
+
 	return ee, f, err
 }
 

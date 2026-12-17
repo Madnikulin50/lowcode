@@ -54,6 +54,13 @@ func (def *Datasource) Attributes() [][]AttributeMapping {
 }
 
 func (def *Datasource) Analyze(ctx context.Context) (err error) {
+	if def.connection == nil || def.connection.connection == nil {
+		return fmt.Errorf("cannot analyze datasource %q: connection not available", def.Ident)
+	}
+	if def.model == nil {
+		return fmt.Errorf("cannot analyze datasource %q: model not set", def.Ident)
+	}
+
 	a, err := def.connection.connection.Analyze(ctx, def.model)
 	if err != nil {
 		return
@@ -91,8 +98,8 @@ func (def *Datasource) init(ctx context.Context) (err error) {
 	if def.model == nil {
 		return fmt.Errorf("cannot initialize datasource: model not set")
 	}
-	if def.connection == nil {
-		return fmt.Errorf("cannot initialize datasource: connection not set")
+	if def.connection == nil || def.connection.connection == nil {
+		return fmt.Errorf("cannot initialize datasource: connection not available")
 	}
 
 	if def.Filter != nil {

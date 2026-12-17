@@ -163,6 +163,12 @@ var Finding = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "SubjectKey", Sortable: true,
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "subject_key"},
+		},
+
+		&dal.Attribute{
 			Ident: "Explanation",
 			Type: &dal.TypeJSON{
 				DefaultValue: "{}",
@@ -197,6 +203,21 @@ var Finding = &dal.Model{
 
 				{
 					AttributeIdent: "RecordID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "anomaly_findings_idxRuleSubject",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "RuleID",
+				},
+
+				{
+					AttributeIdent: "SubjectKey",
 				},
 			},
 		},

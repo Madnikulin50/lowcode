@@ -195,7 +195,7 @@ import BlockHelpButton from './Shared/BlockHelpButton.vue'
 import ChartComponent from '../Chart'
 import { NoID, compose } from 'corteza-lib/js/dist'
 import { debounce } from 'lodash'
-import { evalPrefilterOrSkip, isFieldInFilter } from 'corteza-webapp-compose/src/lib/record-filter'
+import { evalPrefilterOrSkip, escapeQlString, isFieldInFilter } from 'corteza-webapp-compose/src/lib/record-filter'
 import { chartHelpDocs, hydrateChartDocs } from '../../help/appDocs'
 
 const props = defineProps({
@@ -355,7 +355,9 @@ function reporter (r = {}) {
     filter.value.filter = f
   }
   const { namespaceID } = props.namespace
-  return $ComposeAPI.recordReport({ namespaceID, ...r, filter: f }).then(data => {
+  const reportLimit = options.value.reportLimit > 0 ? options.value.reportLimit : undefined
+  const reportSort = options.value.reportSort || undefined
+  return $ComposeAPI.recordReport({ namespaceID, ...r, filter: f, limit: reportLimit, sort: reportSort }).then(data => {
     chartData.value = data
     return data
   })
@@ -390,30 +392,37 @@ function updateChart () {
   if (chart.value) { chart.value.config.noAnimation = true; key.value++ }
 }
 
-function drillDown ({ trueName, value }) {
+function drillDown ({ trueName, value } = {}) {
   const { chartID, drillDown: dd } = options.value
-  if (!dd.enabled) return
+  if (!dd?.enabled || !filter.value) return
   const report = chart.value.config.reports[0] || {}
   const { yAxis = {} } = report
   let drillDownValue = trueName
-  if (!trueName) drillDownValue = yAxis.horizontal ? value[1] : value[0]
-  let { moduleID, dimensions, filter: f, field } = filter.value
+  if (!trueName) drillDownValue = Array.isArray(value) ? (yAxis.horizontal ? value[1] : value[0]) : value
+  if (drillDownValue === undefined || drillDownValue === null) return
+  drillDownValue = String(drillDownValue)
+  const { moduleID, dimensions, filter: f, field } = filter.value
   const { name, label } = field || {}
-  const dimensionFilter = dimensions ? `(${dimensions} = '${drillDownValue}')` : ''
+  const dimensionFilter = dimensions ? `(${dimensions} = '${escapeQlString(drillDownValue)}')` : ''
   if (dd.blockID) {
     const { pageID = NoID } = props.page
     const { recordID = NoID } = props.record || {}
     const recordListUniqueID = [pageID, recordID, dd.blockID, false].map(v => v || NoID).join('-')
     window.dispatchEvent(new CustomEvent(`drill-down-recordList:${recordListUniqueID}`, { detail: { prefilter: dimensionFilter, name: name || label || dimensions, value: drillDownValue } }))
   } else {
-    f = f ? `(${f})` : ''
-    const prefilter = [dimensionFilter, f].filter(f => f).join(' AND ')
+    const filterExpr = f ? `(${f})` : ''
+    const prefilter = [dimensionFilter, filterExpr].filter(Boolean).join(' AND ')
     const { title: t } = props.block
-    const { fields = [] } = dd.recordListOptions || {}
+    const chartModule = store.module.getByID(moduleID)
+    const available = new Set((chartModule?.fields || []).map(fld => fld.name))
+    const defaultFields = ['timestamp', 'hostname', 'process', 'severityLabel', 'message']
+      .filter(fn => available.has(fn))
+      .map(fn => ({ name: fn }))
+    const { fields = defaultFields, presort = available.has('timestamp') ? 'timestamp DESC' : '', ...restOptions } = dd.recordListOptions || {}
     const block = new compose.PageBlockRecordList({
       title: t ? `${t} - "${drillDownValue}"` : drillDownValue,
       blockID: `drillDown-${chartID}`,
-      options: { moduleID, fields, prefilter, presort: '', hideRecordReminderButton: true, hideRecordViewButton: false, hideConfigureFieldsButton: false, hideImportButton: true, enableRecordPageNavigation: true, selectable: true, allowExport: true, perPage: 14, showTotalCount: true, recordDisplayOption: 'modal' },
+      options: { moduleID, fields, prefilter, presort, perPage: 25, hideRecordReminderButton: true, hideRecordViewButton: false, hideConfigureFieldsButton: false, hideAddButton: true, hideImportButton: true, enableRecordPageNavigation: true, selectable: true, allowExport: true, showTotalCount: true, recordDisplayOption: 'modal', ...restOptions },
     })
     window.dispatchEvent(new CustomEvent('magnify-page-block', { detail: { block } }))
   }

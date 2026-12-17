@@ -388,6 +388,10 @@ anomaly:
   status: Status
   detected: Detected
   viewRecord: View record
+  viewSourceEvents: Show source events
+  subject: Subject
+  window: Window
+  currentVsBaseline: 'Current: {current} (baseline: {baseline})'
   acknowledge: Acknowledge
   resolve: Resolve
   falsePositive: False positive

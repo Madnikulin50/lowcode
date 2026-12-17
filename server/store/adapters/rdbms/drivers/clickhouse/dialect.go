@@ -256,6 +256,8 @@ func (clickhouseDialect) ColumnFits(target, assert *ddl.Column) bool {
 			"int64":   true,
 			"int32":   true,
 			"float64": true,
+			"uint8":   true,
+			"uint32":  true,
 		},
 		"int64": {
 			"string": true,
@@ -265,6 +267,14 @@ func (clickhouseDialect) ColumnFits(target, assert *ddl.Column) bool {
 		"float64": {
 			"string":  true,
 			"decimal": true,
+			"uint8":   true,
+			"uint16":  true,
+			"uint32":  true,
+			"uint64":  true,
+			"int8":    true,
+			"int16":   true,
+			"int32":   true,
+			"int64":   true,
 		},
 		"decimal": {
 			"string":  true,
@@ -285,7 +295,12 @@ func (clickhouseDialect) ColumnFits(target, assert *ddl.Column) bool {
 			"string": true,
 		},
 		"uint8": {
-			"uint64": true,
+			"uint64":  true,
+			"float64": true,
+		},
+		"uint32": {
+			"uint64":  true,
+			"float64": true,
 		},
 		"uuid": {
 			"string": true,

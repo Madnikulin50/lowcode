@@ -81,9 +81,11 @@ anomaly:
   nothingToShow: Nothing to show - enable the summary or the list in block settings.
   module: Module
   field: Field
+  subject: Subject
   severity: Severity
   status: Status
   resolve: Resolve
+  viewSourceEvents: Events
   openCenter: Open Anomaly Center
   severityLow: Low
   severityMedium: Medium
@@ -645,6 +647,9 @@ record:
 recordList:
   noModule: No module selected
   addRecord: Add
+  urlFilter:
+    label: Filter from link
+    clear: Clear filter
   chrome:
     more: More actions
     search: Search

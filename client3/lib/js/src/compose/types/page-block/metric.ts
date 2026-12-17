@@ -150,12 +150,16 @@ interface Options {
   hideEmptyMetrics: boolean;
   showEmptyPlaceholder: boolean;
   sections: MetricSection[];
+  reportLimit: number;
+  reportSort: string;
 }
 
 const defaults: Readonly<Options> = Object.freeze({
   metrics: [],
   refreshRate: 0,
   showRefresh: false,
+  reportLimit: 0,
+  reportSort: '',
   likeRecordList: true,
   recordFieldLayoutOption: 'default',
   horizontalFieldLayoutEnabled: false,
@@ -193,9 +197,9 @@ export class PageBlockMetric extends PageBlock {
 
   applyOptions (o?: Partial<Options>): void {
     if (!o) return
-    Apply(this.options, o, Number, 'refreshRate')
+    Apply(this.options, o, Number, 'refreshRate', 'reportLimit')
     Apply(this.options, o, Boolean, 'showRefresh', 'horizontalFieldLayoutEnabled', 'likeRecordList', 'hideEmptyMetrics', 'showEmptyPlaceholder')
-    Apply(this.options, o, String, 'recordFieldLayoutOption', 'magnifyOption', 'density')
+    Apply(this.options, o, String, 'recordFieldLayoutOption', 'magnifyOption', 'density', 'reportSort')
 
     this.options.itemsPerRow = normalizeItemsPerRow(
       (o as any).itemsPerRow,

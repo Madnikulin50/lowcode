@@ -12,6 +12,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
 	"github.com/madnikulin50/lowcode/server/pkg/handle"
 	"github.com/madnikulin50/lowcode/server/pkg/id"
+	"github.com/madnikulin50/lowcode/server/pkg/secrets"
 	"github.com/madnikulin50/lowcode/server/system/rest/request"
 	"github.com/madnikulin50/lowcode/server/system/service"
 	"github.com/madnikulin50/lowcode/server/system/types"
@@ -169,6 +170,23 @@ func (ctrl DalConnection) makeFilterPayload(ctx context.Context, connections typ
 //
 // An explicit call to /params
 func (ctrl DalConnection) makePayload(ctx context.Context, c *types.DalConnection) *connectionPayload {
+	if c != nil && c.Config.DAL != nil && c.Config.DAL.Params != nil {
+		if dsn, ok := c.Config.DAL.Params["dsn"].(string); ok && dsn != "" {
+			cp := *c
+			cfg := c.Config
+			dalCfg := *cfg.DAL
+			params := make(map[string]any, len(dalCfg.Params))
+			for k, v := range dalCfg.Params {
+				params[k] = v
+			}
+			params["dsn"] = secrets.MaskDalConnectionDSN(dsn)
+			dalCfg.Params = params
+			cfg.DAL = &dalCfg
+			cp.Config = cfg
+			c = &cp
+		}
+	}
+
 	return &connectionPayload{
 		DalConnection: c,
 

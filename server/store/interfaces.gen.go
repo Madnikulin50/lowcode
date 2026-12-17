@@ -139,6 +139,7 @@ type (
 		TruncateAnomalyFindings(ctx context.Context) error
 		LookupAnomalyFindingByID(ctx context.Context, id uint64) (*anomalyType.Finding, error)
 		LookupAnomalyFindingByRuleIDRecordID(ctx context.Context, ruleID uint64, recordID uint64) (*anomalyType.Finding, error)
+		LookupAnomalyFindingByRuleIDSubjectKey(ctx context.Context, ruleID uint64, subjectKey string) (*anomalyType.Finding, error)
 	}
 
 	AnomalyRules interface {
@@ -1011,6 +1012,15 @@ func LookupAnomalyFindingByID(ctx context.Context, s AnomalyFindings, id uint64)
 // This function is auto-generated
 func LookupAnomalyFindingByRuleIDRecordID(ctx context.Context, s AnomalyFindings, ruleID uint64, recordID uint64) (*anomalyType.Finding, error) {
 	return s.LookupAnomalyFindingByRuleIDRecordID(ctx, ruleID, recordID)
+}
+
+// LookupAnomalyFindingByRuleIDSubjectKey searches for an active windowed finding by rule and subject key
+//
+// # It returns anomaly finding
+//
+// This function is auto-generated
+func LookupAnomalyFindingByRuleIDSubjectKey(ctx context.Context, s AnomalyFindings, ruleID uint64, subjectKey string) (*anomalyType.Finding, error) {
+	return s.LookupAnomalyFindingByRuleIDSubjectKey(ctx, ruleID, subjectKey)
 }
 
 // SearchAnomalyRules returns all matching AnomalyRules from store

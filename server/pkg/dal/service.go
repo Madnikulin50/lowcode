@@ -394,6 +394,25 @@ func (svc *service) ReplaceConnection(ctx context.Context, conn *ConnectionWrap,
 
 	svc.addConnection(conn)
 	log.Debug("added")
+
+	// A replaced driver starts with an empty model cache. Warm it for models
+	// whose tables already exist so queries keep working even while schema
+	// alterations are pending (ReplaceModel skips UpdateModel in that case).
+	if oldConn != nil && conn.connection != nil {
+		for _, m := range svc.models[ID] {
+			pending, assertErr := conn.connection.AssertSchemaAlterations(ctx, m)
+			if assertErr != nil {
+				issues.addConnectionIssue(ID, Issue{err: assertErr})
+				continue
+			}
+			if len(pending) > 0 && pending[0].ModelAdd != nil {
+				continue
+			}
+			if err = conn.connection.CreateModel(ctx, m); err != nil {
+				issues.addConnectionIssue(ID, Issue{err: err})
+			}
+		}
+	}
 	return nil
 }
 
@@ -1057,7 +1076,7 @@ func (svc *service) validateModel(issues *issueHelper, c *ConnectionWrap, model,
 		issues.addModelIssue(model.ResourceID, Issue{
 			err: errModelCreateMissingSensitivityLevel(model.ConnectionID, model.ResourceID, model.SensitivityLevelID),
 		})
-	} else {
+	} else if c != nil {
 		// Only check if it is present
 		if !svc.sensitivityLevels.isSubset(model.SensitivityLevelID, c.Config.SensitivityLevelID) {
 			issues.addModelIssue(model.ResourceID, Issue{
@@ -1196,8 +1215,8 @@ func (svc *service) getConnection(connectionID uint64, oo ...Operation) (cw *Con
 	err = func() error {
 		// get the requested connection
 		cw = svc.GetConnectionByID(connectionID)
-		if cw == nil {
-			return errConnectionNotFound(connectionID)
+		if cw == nil || cw.connection == nil {
+			return svc.connectionUnavailableErr(connectionID)
 		}
 
 		// check if connection supports requested operations
@@ -1249,7 +1268,11 @@ func (svc *service) validateNewSensitivityLevels(levels *sensitivityLevelIndex) 
 				if !levels.includes(m.SensitivityLevelID) {
 					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
 				}
-				if !levels.isSubset(m.SensitivityLevelID, cIndex[m.ConnectionID].Config.SensitivityLevelID) {
+				cw := cIndex[m.ConnectionID]
+				if cw == nil {
+					return fmt.Errorf("model %d references missing connection %d", m.ResourceID, m.ConnectionID)
+				}
+				if !levels.isSubset(m.SensitivityLevelID, cw.Config.SensitivityLevelID) {
 					return fmt.Errorf("model sensitivity level missing %d", m.SensitivityLevelID)
 				}
 
@@ -1327,12 +1350,27 @@ func (svc *service) bindDatasourceConnections(ctx context.Context, pp Pipeline) 
 		}
 
 		ds.connection = svc.GetConnectionByID(ds.model.ConnectionID)
-		if ds.connection == nil {
-			return fmt.Errorf("connection %d does not exist", ds.model.ConnectionID)
+		if ds.connection == nil || ds.connection.connection == nil {
+			return svc.connectionUnavailableErr(ds.model.ConnectionID)
 		}
 	}
 
 	return nil
+}
+
+// connectionUnavailableErr explains why a registered connection cannot be used:
+// ReplaceConnection keeps unreachable external connections in the registry (with
+// a nil driver) so their issues stay visible in the API.
+func (svc *service) connectionUnavailableErr(connectionID uint64) error {
+	for _, i := range svc.SearchConnectionIssues(connectionID) {
+		if i.err != nil {
+			return errConnectionUnavailable(connectionID, i.err.Error())
+		}
+		if i.Issue != "" {
+			return errConnectionUnavailable(connectionID, i.Issue)
+		}
+	}
+	return errConnectionNotFound(connectionID)
 }
 
 // analyzePipeline runs analysis over each step in the pipeline

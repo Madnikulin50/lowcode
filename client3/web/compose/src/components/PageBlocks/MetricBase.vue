@@ -477,7 +477,9 @@ async function refresh () {
     const rtr = []
     const namespaceID = props.namespace.namespaceID
     const reporter = r => {
-      const { response, cancel } = $ComposeAPI.recordReportCancellable({ ...r, namespaceID })
+      const reportLimit = options.value.reportLimit > 0 ? options.value.reportLimit : undefined
+      const reportSort = options.value.reportSort || undefined
+      const { response, cancel } = $ComposeAPI.recordReportCancellable({ ...r, namespaceID, limit: reportLimit, sort: reportSort })
       abortableRequests.value.push(cancel)
       return response()
     }
@@ -544,11 +546,16 @@ function drillDown ({ label: name = '', filter, moduleID, drillDown }, metricInd
   } else {
     const metricID = `${props.block.blockID}-${name.replace(/\s+/g, '-').toLowerCase()}-${moduleID}-${metricIndex}`
     const { title } = props.block
-    const { fields = [] } = options.value.metrics[metricIndex].drillDown.recordListOptions || {}
+    const chartModule = store.module.getByID(moduleID)
+    const available = new Set((chartModule?.fields || []).map(fld => fld.name))
+    const defaultFields = ['timestamp', 'hostname', 'process', 'severityLabel', 'message']
+      .filter(fn => available.has(fn))
+      .map(fn => ({ name: fn }))
+    const { fields = defaultFields, presort = available.has('timestamp') ? 'timestamp DESC' : '', ...restOptions } = options.value.metrics[metricIndex].drillDown.recordListOptions || {}
     const block = new compose.PageBlockRecordList({
       title: name || title || 'Metric drill-down',
       blockID: `drillDown-${metricID}`,
-      options: { moduleID, fields, prefilter: filter, presort: '', hideRecordReminderButton: true, hideRecordViewButton: false, hideConfigureFieldsButton: false, hideImportButton: true, enableRecordPageNavigation: true, selectable: true, allowExport: true, perPage: 14, showTotalCount: true, recordDisplayOption: 'modal' },
+      options: { moduleID, fields, prefilter: filter, presort, perPage: 25, hideRecordReminderButton: true, hideRecordViewButton: false, hideConfigureFieldsButton: false, hideAddButton: true, hideImportButton: true, enableRecordPageNavigation: true, selectable: true, allowExport: true, showTotalCount: true, recordDisplayOption: 'modal', ...restOptions },
     })
     window.dispatchEvent(new CustomEvent('magnify-page-block', { detail: { block } }))
   }

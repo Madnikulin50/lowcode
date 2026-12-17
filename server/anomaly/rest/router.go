@@ -14,6 +14,7 @@ func MountRoutes() func(r chi.Router) {
 
 			handlers.NewRule(Rule{}.New()).MountRoutes(r)
 			handlers.NewFinding(Finding{}.New()).MountRoutes(r)
+			scanWindowRoutes(r)
 		})
 	}
 }

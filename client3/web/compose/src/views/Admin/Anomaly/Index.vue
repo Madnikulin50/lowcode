@@ -138,7 +138,19 @@
       </template>
 
       <template #field="{ item }">
-        {{ item.explanation?.field || '-' }}
+        <div>{{ item.subjectKey || item.explanation?.field || '-' }}</div>
+        <div
+          v-if="item.explanation?.currentValue !== undefined"
+          class="small text-muted"
+        >
+          {{ $t('anomaly.currentVsBaseline', { current: item.explanation.currentValue, baseline: item.explanation.baselineValue }) }}
+        </div>
+        <div
+          v-if="item.explanation?.windowStart"
+          class="small text-muted"
+        >
+          {{ item.explanation.windowStart }} — {{ item.explanation.windowEnd }}
+        </div>
       </template>
 
       <template #score="{ item }">
@@ -179,6 +191,14 @@
                 {{ $t('anomaly.viewRecord') }}
               </router-link>
             </li>
+            <li v-if="!isAdminContext && sourceRoutes[item.findingID]">
+              <router-link
+                :to="sourceRoutes[item.findingID]"
+                class="dropdown-item"
+              >
+                {{ $t('anomaly.viewSourceEvents') }}
+              </router-link>
+            </li>
             <li v-if="item.status !== 'acknowledged'">
               <button
                 class="dropdown-item"
@@ -214,14 +234,34 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { usePageStore } from '../../../store/page'
 
 const { t: $t } = useI18n({ useScope: 'global' })
 const route = useRoute()
+const pageStore = usePageStore()
 
 // This view is shared between the admin panel (admin.anomaly) and the
 // published-pages navigation (namespace.anomaly) - only the admin route can
 // deep-link into the module editor's record view.
 const isAdminContext = computed(() => route.name?.startsWith('admin.'))
+
+const sourceRoutes = computed(() => {
+  const slug = props.namespace?.slug || route.params.slug || route.params.namespaceID
+  const out = {}
+  for (const f of findings.value) {
+    const sourceFilter = f.explanation?.sourceFilter
+    if (!sourceFilter) continue
+    const page = pageStore.set.find(p => !p.deletedAt && String(p.moduleID) === String(f.moduleID) && p.handle === 'events')
+      || pageStore.set.find(p => !p.deletedAt && String(p.moduleID) === String(f.moduleID))
+    if (!page) continue
+    out[f.findingID] = {
+      name: 'page',
+      params: { slug, pageID: page.pageID },
+      query: { filter: sourceFilter },
+    }
+  }
+  return out
+})
 
 // Registered in main.js via CortezaAPI('anomaly', ...).
 const $AnomalyAPI = window.__anomalyAPI

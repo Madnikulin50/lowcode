@@ -19,6 +19,8 @@ interface Options {
   magnifyOption: string;
   drillDown: DrillDown;
   liveFilterEnabled: boolean;
+  reportLimit: number;
+  reportSort: string;
 }
 
 const defaults: Readonly<Options> = Object.freeze({
@@ -27,6 +29,8 @@ const defaults: Readonly<Options> = Object.freeze({
   showRefresh: false,
   magnifyOption: '',
   liveFilterEnabled: false,
+  reportLimit: 0,
+  reportSort: '',
   drillDown: {
     enabled: false,
     blockID: '',
@@ -51,8 +55,8 @@ export class PageBlockChart extends PageBlock {
 
     o.chartID = o.chartID === NoID ? '' : o.chartID
 
-    Apply(this.options, o, String, 'chartID', 'magnifyOption')
-    Apply(this.options, o, Number, 'refreshRate')
+    Apply(this.options, o, String, 'chartID', 'magnifyOption', 'reportSort')
+    Apply(this.options, o, Number, 'refreshRate', 'reportLimit')
     Apply(this.options, o, Boolean, 'showRefresh', 'liveFilterEnabled')
 
     if (o.drillDown) {

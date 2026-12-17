@@ -290,4 +290,22 @@ export default class Anomaly {
     const { namespaceID, findingID } = a || {}
     return `/namespace/${namespaceID}/anomaly/${findingID}/status`
   }
+
+  // Hand-written: trigger the windowed stream anomaly scanner on demand
+  async scanWindow (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { namespaceID, moduleID } = (a as KV) || {}
+    if (!namespaceID) {
+      throw Error('field namespaceID is empty')
+    }
+    if (!moduleID) {
+      throw Error('field moduleID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: `/namespace/${namespaceID}/anomaly/scan-window`,
+      data: { moduleID: String(moduleID) },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
 }

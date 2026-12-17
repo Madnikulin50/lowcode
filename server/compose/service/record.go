@@ -52,6 +52,8 @@ type (
 		Metrics     string
 		Dimensions  string
 		Filter      string
+		Limit       uint
+		Sort        string
 	}
 
 	record struct {
@@ -528,8 +530,16 @@ func (svc record) bumpRecordCache(moduleID uint64) {
 
 // Report generates report for a given module using metrics, dimensions and filter
 // @note will eventually be removed in favor of the system report endpoints
-func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string) (_ any, err error) {
-	if cached, ok := svc.reportCache.Get(reportCacheKey{namespaceID, moduleID, metrics, dimensions, f}); ok {
+func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string) (any, error) {
+	return svc.ReportWithOptions(ctx, namespaceID, moduleID, metrics, dimensions, f, 0, "")
+}
+
+func (svc record) ReportWithOptions(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string, limit uint, sortBy string) (_ any, err error) {
+	if limit > 1000 {
+		return nil, fmt.Errorf("report limit %d exceeds maximum 1000", limit)
+	}
+	cacheKey := reportCacheKey{namespaceID, moduleID, metrics, dimensions, f, limit, sortBy}
+	if cached, ok := svc.reportCache.Get(cacheKey); ok {
 		return cached, nil
 	}
 	var (
@@ -622,7 +632,7 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 
 					var agg *dal.Aggregate
 
-					agg, err = recordReportToAggPipelineStep(m, metrics, dimensions, f)
+					agg, err = recordReportToAggPipelineStep(m, metrics, dimensions, f, 0, "")
 					if err != nil {
 						return
 					}
@@ -679,7 +689,7 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 					err = func() (err error) {
 						var agg *dal.Aggregate
 
-						agg, err = recordReportToAggPipelineStep(m, metrics, dimensions, f)
+						agg, err = recordReportToAggPipelineStep(m, metrics, dimensions, f, 0, "")
 						if err != nil {
 							return
 						}
@@ -743,7 +753,7 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 				return nil
 			}
 
-			pp, agg, err := recordReportToDalPipeline(m, metrics, dimensions, f)
+			pp, agg, err := recordReportToDalPipeline(m, metrics, dimensions, f, limit, sortBy)
 			if err != nil {
 				return err
 			}
@@ -772,7 +782,7 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 	}()
 
 	if err == nil && !reportCountUnknown(reportItems) {
-		svc.reportCache.Set(reportCacheKey{namespaceID, moduleID, metrics, dimensions, f}, reportItems)
+		svc.reportCache.Set(cacheKey, reportItems)
 	}
 
 	return reportItems, svc.recordAction(ctx, aProps, RecordActionReport, err)
@@ -3290,10 +3300,44 @@ func fieldNameFromDimension(dim string) string {
 	return d[:i]
 }
 
-func recordReportToAggPipelineStep(m *types.Module, metrics, dimensions, f string) (agg *dal.Aggregate, err error) {
+func parseReportSort(sortBy string, allowed map[string]bool) (filter.SortExprSet, error) {
+	sortBy = strings.TrimSpace(sortBy)
+	if sortBy == "" {
+		return nil, nil
+	}
+	parts := strings.Fields(sortBy)
+	if len(parts) > 2 {
+		return nil, fmt.Errorf("invalid report sort %q", sortBy)
+	}
+	col := parts[0]
+	if !allowed[col] {
+		return nil, fmt.Errorf("unknown report sort column %q", col)
+	}
+	desc := false
+	if len(parts) == 2 {
+		switch strings.ToUpper(parts[1]) {
+		case "ASC":
+			desc = false
+		case "DESC":
+			desc = true
+		default:
+			return nil, fmt.Errorf("invalid report sort direction %q", parts[1])
+		}
+	}
+	return filter.SortExprSet{&filter.SortExpr{Column: col, Descending: desc}}, nil
+}
+
+func recordReportToAggPipelineStep(m *types.Module, metrics, dimensions, f string, limit uint, sortBy string) (agg *dal.Aggregate, err error) {
 
 	dim := []dal.AggregateAttr{}
 	oo := filter.SortExprSet{}
+	allowedSort := map[string]bool{"count": true}
+	for _, rawMetric := range strings.Split(metrics, ",") {
+		pts := strings.Split(strings.TrimSpace(rawMetric), " AS ")
+		if len(pts) == 2 {
+			allowedSort[strings.TrimSpace(pts[1])] = true
+		}
+	}
 
 	// Support up to 2 dimensions (separated with ';' by the client)
 	// @note dimensions expressions may contain commas (eg. DATE_FORMAT(field, '%Y-%m-01'))
@@ -3377,13 +3421,22 @@ func recordReportToAggPipelineStep(m *types.Module, metrics, dimensions, f strin
 		Group:         dim,
 		OutAttributes: mms,
 	}
-	if len(oo) > 0 || len(f) > 0 {
+	if sortBy != "" {
+		oo, err = parseReportSort(sortBy, allowedSort)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if len(oo) > 0 || len(f) > 0 || limit > 0 {
 		if m.Config.Type != "datasource" {
 			agg.Filter = filter.Generic(
-				filter.WithOrderBy(oo))
+				filter.WithOrderBy(oo),
+				filter.WithLimit(limit))
 		} else {
 			agg.Filter = filter.Generic(
 				filter.WithOrderBy(oo),
+				filter.WithLimit(limit),
 				filter.WithExpression(f))
 		}
 
@@ -3392,10 +3445,10 @@ func recordReportToAggPipelineStep(m *types.Module, metrics, dimensions, f strin
 	return agg, nil
 }
 
-func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string) (pp dal.Pipeline, _ *dal.Aggregate, err error) {
+func recordReportToDalPipeline(m *types.Module, metrics, dimensions, f string, limit uint, sortBy string) (pp dal.Pipeline, _ *dal.Aggregate, err error) {
 	// Map dimension to the aggregate group
 	// @note we only ever used a single dimension so this is ok
-	agg, err := recordReportToAggPipelineStep(m, metrics, dimensions, f)
+	agg, err := recordReportToAggPipelineStep(m, metrics, dimensions, f, limit, sortBy)
 	if err != nil {
 		return nil, nil, err
 	}

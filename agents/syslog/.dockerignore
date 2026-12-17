@@ -1,0 +1,9 @@
+target/
+.git/
+.env
+.env.*
+*.log
+tests/
+compose/
+.idea/
+.vscode/

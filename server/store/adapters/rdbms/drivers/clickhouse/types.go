@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"fmt"
+	"time"
 
 	"github.com/madnikulin50/lowcode/server/pkg/dal"
 	"github.com/madnikulin50/lowcode/server/store/adapters/rdbms/drivers"
@@ -30,7 +31,36 @@ func (t *TypeTimestamp) Decode(raw any) (any, bool, error) {
 }
 
 func (t *TypeTimestamp) Encode(val any) (driver.Value, error) {
-	return val, nil
+	switch v := val.(type) {
+	case nil:
+		return nil, nil
+	case time.Time:
+		return v.UTC(), nil
+	case *time.Time:
+		if v == nil {
+			return nil, nil
+		}
+		return v.UTC(), nil
+	case string:
+		if v == "" {
+			return nil, nil
+		}
+		for _, layout := range []string{
+			time.RFC3339Nano,
+			time.RFC3339,
+			"2006-01-02 15:04:05.999999999Z07:00",
+			"2006-01-02 15:04:05.999999999",
+			"2006-01-02 15:04:05",
+			"2006-01-02",
+		} {
+			if ts, err := time.Parse(layout, v); err == nil {
+				return ts.UTC(), nil
+			}
+		}
+		return nil, fmt.Errorf("clickhouse: cannot parse timestamp %q", v)
+	default:
+		return val, nil
+	}
 }
 
 func (*TypeBoolean) MakeScanBuffer() any { return new(sql.NullInt64) }

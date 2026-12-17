@@ -33,6 +33,14 @@ func (i *informationSchema) TableLookup(ctx context.Context, table, dbname strin
 	if out, err := i.scanColumns(ctx, oneTable); err != nil {
 		return nil, err
 	} else if len(out) > 0 {
+		indexes, err := i.scanIndexes(ctx, i.indexSelect().Where(
+			exp.ParseIdentifier("table").Eq(table),
+			exp.ParseIdentifier("database").Eq(dbname),
+		))
+		if err != nil {
+			return nil, err
+		}
+		out[0].Indexes = indexes
 		return out[0], nil
 	} else {
 		return nil, errors.NotFound("table does not exist")

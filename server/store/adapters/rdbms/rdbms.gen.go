@@ -26036,6 +26036,45 @@ func (s *Store) LookupAnomalyFindingByRuleIDRecordID(ctx context.Context, ruleID
 	return aux.decode()
 }
 
+// LookupAnomalyFindingByRuleIDSubjectKey searches for an active windowed finding by rule and subject key
+func (s *Store) LookupAnomalyFindingByRuleIDSubjectKey(ctx context.Context, ruleID uint64, subjectKey string) (_ *anomalyType.Finding, err error) {
+	var (
+		rows   *sql.Rows
+		aux    = new(auxAnomalyFinding)
+		lookup = anomalyFindingSelectQuery(s.Dialect.GOQU()).Where(
+			goqu.I("rel_rule").Eq(ruleID),
+			goqu.I("subject_key").Eq(subjectKey),
+			goqu.I("status").In(anomalyType.StatusNew, anomalyType.StatusAcknowledged),
+		).Order(goqu.I("id").Desc()).Limit(1)
+	)
+
+	rows, err = s.Query(ctx, lookup)
+	if err != nil {
+		return
+	}
+
+	defer func() {
+		closeError := rows.Close()
+		if err == nil {
+			err = closeError
+		}
+	}()
+
+	if err = rows.Err(); err != nil {
+		return
+	}
+
+	if !rows.Next() {
+		return nil, store.ErrNotFound.Stack(1)
+	}
+
+	if err = aux.scan(rows); err != nil {
+		return
+	}
+
+	return aux.decode()
+}
+
 // sortableAnomalyFindingFields returns all <no value> columns flagged as sortable
 //
 // # Notes
@@ -26058,6 +26097,8 @@ func (Store) sortableAnomalyFindingFields() map[string]string {
 		"score":         "score",
 		"severity":      "severity",
 		"status":        "status",
+		"subject_key":   "subject_key",
+		"subjectkey":    "subject_key",
 		"updated_at":    "updated_at",
 		"updatedat":     "updated_at",
 	}

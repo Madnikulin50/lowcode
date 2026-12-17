@@ -2349,6 +2349,8 @@ export default class Compose {
       metrics,
       dimensions,
       filter,
+      limit,
+      sort,
     } = (a as KV) || {}
     if (!namespaceID) {
       throw Error('field namespaceID is empty')
@@ -2367,6 +2369,8 @@ export default class Compose {
       metrics,
       dimensions,
       filter,
+      limit,
+      sort,
     }
 
     return this.api().request(cfg).then(result => stdResolve(result))

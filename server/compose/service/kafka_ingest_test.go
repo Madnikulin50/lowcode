@@ -138,6 +138,10 @@ func makeKafkaIngestFixture(t *testing.T, cfg types.ModuleConfigConnector) *kafk
 		rbac.CommonRole.Make(writerRole.ID, writerRole.Name),
 	)
 	rbacService.Grant(context.Background(),
+		rbac.AllowRule(bypassRole.ID, (&types.Component{}).RbacResource(), "namespaces.search"),
+		rbac.AllowRule(bypassRole.ID, types.NamespaceRbacResource(0), "read"),
+		rbac.AllowRule(bypassRole.ID, types.ModuleRbacResource(0, 0), "read"),
+		rbac.AllowRule(bypassRole.ID, mod.RbacResource(), "read"),
 		rbac.AllowRule(authRoleID, mod.RbacResource(), "read"),
 		rbac.AllowRule(authRoleID, types.RecordRbacResource(0, 0, 0), "read"),
 		rbac.AllowRule(writerRole.ID, mod.RbacResource(), "record.create"),
@@ -166,10 +170,11 @@ func makeKafkaIngestFixture(t *testing.T, cfg types.ModuleConfigConnector) *kafk
 	require.NoError(t, err)
 
 	// глобалы, которые использует kafkaIngest
-	origRecord, origModule := DefaultRecord, DefaultModule
+	origRecord, origModule, origStore := DefaultRecord, DefaultModule, DefaultStore
 	DefaultRecord = svc
 	DefaultModule = modSvc
-	t.Cleanup(func() { DefaultRecord, DefaultModule = origRecord, origModule })
+	DefaultStore = svc.store
+	t.Cleanup(func() { DefaultRecord, DefaultModule, DefaultStore = origRecord, origModule, origStore })
 
 	reader := &fakeKafkaReader{}
 	origFactory := newKafkaMessageReader
@@ -353,6 +358,18 @@ func TestKafkaIngestReconcileStopsDisabled(t *testing.T) {
 	req.Equal("stopped", f.ingest.Status(f.mod.ID).State)
 }
 
+func TestKafkaIngestReconcileAllWithEmptyContext(t *testing.T) {
+	req := require.New(t)
+	f := makeKafkaIngestFixture(t, types.ModuleConfigConnector{
+		FieldMapping: types.ConnectorFieldMappingSet{{Field: "temperature", Source: "temp"}},
+	})
+
+	// Старт сервера: контекст без identity и namespaceID — ReconcileAll обязан
+	// использовать ServiceUser и поднять подписку.
+	f.ingest.ReconcileAll(context.Background())
+	req.Equal("running", f.ingest.Status(f.mod.ID).State)
+}
+
 func TestKafkaIngestChain(t *testing.T) {
 	req := require.New(t)
 
@@ -440,4 +457,107 @@ func TestKafkaIngestWorkflowSkip(t *testing.T) {
 	req.Eventually(func() bool { return f.reader.commitsCount() == 1 }, 5*time.Second, 10*time.Millisecond)
 	req.Empty(f.records(t))
 	req.Equal(uint64(1), f.ingest.Status(f.mod.ID).Counters.Skipped)
+}
+
+func TestKafkaIngestSyslogEventMapping(t *testing.T) {
+	var (
+		req         = require.New(t)
+		u           = &sysTypes.User{ID: nextID()}
+		svcUser     = &sysTypes.User{ID: nextID(), Handle: auth.ServiceUserHandle}
+		ns          = &types.Namespace{ID: nextID()}
+		rbacService = rbac.NewService(zap.NewNop(), nil)
+		writerRole  = &sysTypes.Role{Name: "syslog-writer", ID: nextID()}
+		bypassRole  = &sysTypes.Role{ID: nextID(), Handle: auth.BypassRoleHandle}
+		authRoleID  = uint64(1)
+	)
+
+	fieldNames := []string{
+		"timestamp", "hostname", "severity", "severityLabel", "facility",
+		"process", "pid", "message", "messageTemplate", "cursor", "raw",
+	}
+	var fields types.ModuleFieldSet
+	mapping := make(types.ConnectorFieldMappingSet, 0, len(fieldNames))
+	for _, name := range fieldNames {
+		kind := "String"
+		switch name {
+		case "timestamp":
+			kind = "DateTime"
+		case "severity", "pid":
+			kind = "Number"
+		case "message", "raw", "messageTemplate", "cursor":
+			kind = "Text"
+		}
+		fields = append(fields, &types.ModuleField{
+			ID: nextID(), NamespaceID: ns.ID, Name: name, Kind: kind,
+		})
+		mapping = append(mapping, types.ConnectorFieldMapping{Field: name, Source: name})
+	}
+
+	mod := &types.Module{
+		ID: nextID(), NamespaceID: ns.ID, Name: "Syslog Events", Handle: "syslog_events",
+		Config: types.ModuleConfig{
+			DAL:       types.ModuleConfigDAL{ConnectionID: 1},
+			Records:   types.ModuleConfigRecords{ReadOnly: true},
+			Connector: types.ModuleConfigConnector{Type: "kafka", KafkaEnabled: true, FieldMapping: mapping},
+		},
+	}
+	args := []any{rbacService, u, svcUser, ns, mod}
+	for _, f := range fields {
+		f.ModuleID = mod.ID
+		args = append(args, f)
+	}
+
+	recSvc := makeTestRecordService(t, args...)
+	modSvc := makeTestModuleService(t, rbacService, recSvc.store, recSvc.dal.(dal.FullService))
+	modSvc.schemaAltManager = sysService.DefaultDalSchemaAlteration
+
+	rbacService.UpdateRoles(
+		rbac.BypassRole.Make(bypassRole.ID, bypassRole.Handle),
+		rbac.AuthenticatedRole.Make(authRoleID, "authenticated"),
+		rbac.CommonRole.Make(writerRole.ID, writerRole.Name),
+	)
+	rbacService.Grant(context.Background(),
+		rbac.AllowRule(writerRole.ID, mod.RbacResource(), "read"),
+		rbac.AllowRule(writerRole.ID, mod.RbacResource(), "record.create"),
+		rbac.AllowRule(writerRole.ID, mod.RbacResource(), "records.search"),
+		rbac.AllowRule(writerRole.ID, types.RecordRbacResource(0, 0, 0), "read"),
+		rbac.AllowRule(writerRole.ID, types.RecordRbacResource(0, 0, 0), "update"),
+		rbac.AllowRule(writerRole.ID, types.ModuleFieldRbacResource(0, 0, 0), "record.value.read"),
+		rbac.AllowRule(writerRole.ID, types.ModuleFieldRbacResource(0, 0, 0), "record.value.update"),
+	)
+
+	identity := auth.Authenticated(u.ID, writerRole.ID, authRoleID)
+	ctx := auth.SetIdentityToContext(context.Background(), identity)
+	loaded, err := modSvc.FindByID(ctx, ns.ID, mod.ID)
+	req.NoError(err)
+
+	origRecord, origModule := DefaultRecord, DefaultModule
+	DefaultRecord, DefaultModule = recSvc, modSvc
+	t.Cleanup(func() { DefaultRecord, DefaultModule = origRecord, origModule })
+
+	payload := `{"timestamp":"2026-12-15T12:54:56.789Z","hostname":"maxim-pc","severity":3,"severityLabel":"err","facility":"authpriv","process":"sshd","pid":4210,"message":"Ошибка входа 42","messageTemplate":"Ошибка входа <NUM>","cursor":"s=abc;i=42","raw":"{}"}`
+	msg := kafka.Message{Topic: "syslog.events", Key: []byte("maxim-pc"), Value: []byte(payload)}
+	ing := &kafkaIngest{}
+	sub := &kafkaSubscription{moduleID: loaded.ID, identity: identity}
+
+	skip, err := ing.processDirect(ctx, sub, loaded, msg)
+	req.NoError(err)
+	req.False(skip)
+
+	set, _, err := recSvc.Find(ctx, types.RecordFilter{NamespaceID: ns.ID, ModuleID: loaded.ID})
+	req.NoError(err)
+	req.Len(set, 1)
+	rec := set[0]
+	req.Equal("maxim-pc", rec.Values.Get("hostname", 0).Value)
+	req.Equal("3", rec.Values.Get("severity", 0).Value)
+	req.Equal("err", rec.Values.Get("severityLabel", 0).Value)
+	req.Equal("authpriv", rec.Values.Get("facility", 0).Value)
+	req.Equal("Ошибка входа 42", rec.Values.Get("message", 0).Value)
+	req.Equal("Ошибка входа <NUM>", rec.Values.Get("messageTemplate", 0).Value)
+	req.NotEmpty(rec.Values.Get("timestamp", 0).Value)
+
+	// readOnly=true блокирует Update, но не Create
+	rec.Values.Set(&types.RecordValue{Name: "message", Value: "changed"})
+	_, _, err = recSvc.Update(ctx, rec)
+	req.Error(err)
 }

@@ -214,17 +214,12 @@ func (s *PagesRAGService) Crawl(ctx context.Context) error {
 				continue
 			}
 
-			cfgText := rag.ExtractBlockText(block)
-
-			var dataText string
-			switch block.Kind {
-			case "Metric":
-				dataText = s.fetchMetricData(ctx, p.NamespaceID, block.Options)
-			case "RecordList":
-				dataText = s.fetchRecordListData(ctx, p.NamespaceID, p.ModuleID, block.Options)
-			default:
+			if block.Kind != "Metric" && block.Kind != "RecordList" {
 				continue
 			}
+
+			cfgText := rag.ExtractBlockText(block)
+			dataText := s.fetchBlockData(ctx, p, block)
 
 			var text string
 			if dataText != "" {
@@ -277,6 +272,31 @@ func (s *PagesRAGService) Crawl(ctx context.Context) error {
 
 	s.log.Info("pages RAG: crawl done", zap.Int("blocks", indexed), zap.Int("namespaces", len(nsSet)), zap.Duration("took", time.Since(start)))
 	return nil
+}
+
+// fetchBlockData isolates each block so a misconfigured widget (for example a
+// DAL model whose external connection is down) cannot crash the background
+// daily crawl goroutine and take the whole server down with it.
+func (s *PagesRAGService) fetchBlockData(ctx context.Context, p *types.Page, block types.PageBlock) (dataText string) {
+	defer func() {
+		if r := recover(); r != nil {
+			s.log.Warn("pages RAG: block data fetch panicked",
+				zap.String("page", p.Title),
+				zap.Uint64("blockID", block.BlockID),
+				zap.String("kind", block.Kind),
+				zap.Any("panic", r))
+			dataText = ""
+		}
+	}()
+
+	switch block.Kind {
+	case "Metric":
+		return s.fetchMetricData(ctx, p.NamespaceID, block.Options)
+	case "RecordList":
+		return s.fetchRecordListData(ctx, p.NamespaceID, p.ModuleID, block.Options)
+	default:
+		return ""
+	}
 }
 
 func (s *PagesRAGService) fetchMetricData(ctx context.Context, namespaceID uint64, opts map[string]interface{}) string {
@@ -334,6 +354,10 @@ func (s *PagesRAGService) computeMetricValue(ctx context.Context, namespaceID, m
 	}
 	raw, err := s.record.Report(ctx, namespaceID, moduleID, metricsExpr, "deletedAt", filter)
 	if err != nil {
+		s.log.Debug("pages RAG: metric report failed",
+			zap.Uint64("namespaceID", namespaceID),
+			zap.Uint64("moduleID", moduleID),
+			zap.Error(err))
 		return ""
 	}
 	entries, ok := raw.([]recordReportEntry)

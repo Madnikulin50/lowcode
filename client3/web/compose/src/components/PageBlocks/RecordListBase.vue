@@ -160,6 +160,20 @@
           </div>
         </div>
 
+        <div v-if="routeFilter" class="alert alert-info d-flex align-items-center gap-2 py-1 px-2 mb-2 small" role="status">
+          <span class="text-truncate" :title="routeFilter">
+            {{ $t('recordList.urlFilter.label') }}: <code>{{ routeFilter }}</code>
+          </span>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm ms-auto flex-shrink-0 py-0 px-1 border-0"
+            :title="$t('recordList.urlFilter.clear')"
+            @click="clearRouteFilter"
+          >
+            <font-awesome-icon :icon="['fas', 'times']" />
+          </button>
+        </div>
+
         <div v-if="(options.showDeletedRecordsOption && !compactChrome) || groupRecordListFilter.length" class="d-flex align-items-start flex-wrap gap-1" :class="{ 'rl-chrome-extra': compactChrome }">
           <div v-if="groupedByConnector.length" class="d-flex align-items-center flex-wrap gap-2">
             <div v-for="(segment, segmentIdx) in groupedByConnector" :key="`segment-${segmentIdx}`" class="d-flex align-items-center gap-2">
@@ -729,7 +743,9 @@ const getPagination = computed(() => {
   const pp = recordsPerPage.value
   return { from: ((page - 1) * pp) + 1, to: pp > 0 ? Math.min(page * pp, count) : count, page, perPage: pp, count }
 })
+const routeFilter = computed(() => typeof $route.query.filter === 'string' ? $route.query.filter.trim() : '')
 const needHeaderBlock = computed(() => {
+  if (routeFilter.value) return true
   if (compactChrome.value) {
     return showChromeBar.value
       || groupRecordListFilter.value.length > 0
@@ -896,6 +912,16 @@ const showListEmpty = computed(() => hasLoadedOnce.value && !isProcessing.value 
 watch(() => options.value.moduleID, () => {
   hasLoadedOnce.value = false
 })
+
+watch(routeFilter, () => {
+  refresh(true)
+})
+
+function clearRouteFilter () {
+  const query = { ...$route.query }
+  delete query.filter
+  $router.replace({ query })
+}
 
 watch(recordListModule, (mod, prev) => {
   if (mod && (!prev || prev.moduleID !== mod.moduleID) && !hasLoadedOnce.value) {
@@ -1581,7 +1607,7 @@ async function pullRecords(resetPagination = false) {
   let searchFields = []
   if (options.value.searchableFields.length > 0) searchFields = recordListModule.value.filterFields(options.value.searchableFields)
   else searchFields = fields.value.map(({ moduleField }) => moduleField)
-  const queryStr = queryToFilter(query.value, prefilter.value, searchFields, groupRecordListFilter.value)
+  const queryStr = [routeFilter.value ? `(${routeFilter.value})` : '', queryToFilter(query.value, prefilter.value, searchFields, groupRecordListFilter.value)].filter(Boolean).join(' AND ')
   const { moduleID, namespaceID } = recordListModule.value
   let paginationOptions = {}
   let summariesStr = []

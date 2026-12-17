@@ -168,6 +168,8 @@ func (r *Finding) GetValue(name string, pos uint) (any, error) {
 		return r.Severity, nil
 	case "status", "Status":
 		return r.Status, nil
+	case "subjectKey", "SubjectKey":
+		return r.SubjectKey, nil
 	case "updatedAt", "UpdatedAt":
 		return r.UpdatedAt, nil
 
@@ -199,6 +201,8 @@ func (r *Finding) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.String(value, &r.Severity)
 	case "status", "Status":
 		return cast2.String(value, &r.Status)
+	case "subjectKey", "SubjectKey":
+		return cast2.String(value, &r.SubjectKey)
 	case "updatedAt", "UpdatedAt":
 		return cast2.TimePtr(value, &r.UpdatedAt)
 

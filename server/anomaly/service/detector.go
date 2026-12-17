@@ -46,6 +46,11 @@ var detectors = map[string]Detector{
 	types.DetectorNewCategory:  NewCategoryDetector{},
 }
 
+// Detectors returns the point-in-time detector registry for rule validation.
+func Detectors() map[string]Detector {
+	return detectors
+}
+
 // minBaselineCount gates the numeric detectors until a baseline has seen
 // enough values for its statistics to be meaningful - otherwise the first
 // handful of records in a freshly-watched field would all read as

@@ -265,6 +265,18 @@ dimensionFunctions.push(...[
   },
 
   {
+    text: 'minute',
+    value: 'MINUTE',
+    convert: (f: string) => `DATE_FORMAT(${f}, '%Y-%m-%d %H:%i:00')`,
+  },
+
+  {
+    text: 'hour',
+    value: 'HOUR',
+    convert: (f: string) => `DATE_FORMAT(${f}, '%Y-%m-%d %H:00:00')`,
+  },
+
+  {
     text: 'date',
     value: 'DATE',
     convert: (f: string) => `DATE(${f})`,

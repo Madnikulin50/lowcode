@@ -99,13 +99,47 @@ func parseParams(raw string) (types.FindingExplanation, error) {
 	return params, nil
 }
 
+func validateRuleSpec(m *composeTypes.Module, field, detector string, threshold float64, params types.FindingExplanation) error {
+	if anomalyService.IsWindowDetector(detector) {
+		if field != "count" && field != "messageTemplate" {
+			return errors.InvalidData("Для оконного детектора поле должно быть count или messageTemplate")
+		}
+		if detector == anomalyService.DetectorNewPattern && field != "messageTemplate" {
+			return errors.InvalidData("Детектор new_pattern требует поле messageTemplate")
+		}
+		if detector != anomalyService.DetectorNewPattern && field != "count" {
+			return errors.InvalidData("Детектор требует поле count")
+		}
+		if threshold <= 0 {
+			return errors.InvalidData("Порог (threshold) должен быть больше 0")
+		}
+		if _, err := anomalyService.ParseWindowParams(params); err != nil {
+			return errors.InvalidData("Некорректные параметры окна: %v", err)
+		}
+		return nil
+	}
+
+	if _, ok := anomalyService.Detectors()[detector]; !ok {
+		return errors.InvalidData("Неизвестный детектор: %s", detector)
+	}
+	if m.Fields.FindByName(field) == nil {
+		return errors.InvalidData("Поле %q не найдено в модуле", field)
+	}
+	return nil
+}
+
 func (ctrl Rule) Create(ctx context.Context, r *request.RuleCreate) (interface{}, error) {
-	if _, err := canManageRules(ctx, r.NamespaceID, r.ModuleID); err != nil {
+	m, err := canManageRules(ctx, r.NamespaceID, r.ModuleID)
+	if err != nil {
 		return nil, err
 	}
 
 	params, err := parseParams(r.Params)
 	if err != nil {
+		return nil, err
+	}
+
+	if err = validateRuleSpec(m, r.Field, r.Detector, r.Threshold, params); err != nil {
 		return nil, err
 	}
 
@@ -157,6 +191,15 @@ func (ctrl Rule) Update(ctx context.Context, r *request.RuleUpdate) (interface{}
 	if r.Params != "" {
 		rule.Params = params
 		resetBaseline = true
+	}
+	if resetBaseline {
+		m, err := composeService.DefaultModule.FindByID(ctx, rule.NamespaceID, rule.ModuleID)
+		if err != nil {
+			return nil, err
+		}
+		if err = validateRuleSpec(m, rule.Field, rule.Detector, rule.Threshold, rule.Params); err != nil {
+			return nil, err
+		}
 	}
 	rule.Enabled = r.Enabled
 

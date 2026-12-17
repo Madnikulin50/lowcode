@@ -25,6 +25,10 @@ var (
 	// exposed as a user-facing option (see options.AnomalyOpt in a later
 	// pass if this needs to be admin-configurable).
 	ScanInterval = 5 * time.Minute
+
+	// WindowScanInterval is how often windowed stream rules (frequency/error
+	// spikes, new templates, noisy processes) are evaluated.
+	WindowScanInterval = time.Minute
 )
 
 func Initialize(_ context.Context, log *zap.Logger, s store.Storer) error {
@@ -39,4 +43,5 @@ func Initialize(_ context.Context, log *zap.Logger, s store.Storer) error {
 // other service Watch()ers (see server/app/boot_levels.go).
 func Watch(ctx context.Context) {
 	DefaultScanner.Watch(ctx, ScanInterval)
+	DefaultScanner.WatchWindows(ctx, WindowScanInterval)
 }

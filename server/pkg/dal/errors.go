@@ -16,6 +16,13 @@ func errConnectionNotFound(connectionID uint64) error {
 	return errors.NotFound("connection %d does not exist", connectionID)
 }
 
+func errConnectionUnavailable(connectionID uint64, cause string) error {
+	if cause != "" {
+		return fmt.Errorf("connection %d is not available: %s", connectionID, cause)
+	}
+	return fmt.Errorf("connection %d is not available", connectionID)
+}
+
 // Sensitivity level errors
 // - remove
 func errSensitivityLevelRemoveNotFound(sensitivityLevelID uint64) error {

@@ -58,6 +58,16 @@ type (
 		//
 		// Filter (eg: 'DATE(foo) > 2010')
 		Filter string
+
+		// Limit GET parameter
+		//
+		// Maximum number of aggregated groups to return (0 = no limit, max 1000)
+		Limit uint
+
+		// Sort GET parameter
+		//
+		// Sort expression over aggregate aliases (eg: 'count DESC')
+		Sort string
 	}
 
 	RecordList struct {
@@ -696,6 +706,15 @@ func (r *RecordReport) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["filter"]; ok && len(val) > 0 {
 			r.Filter, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 && val[0] != "" {
+			r.Limit = uint(payload.ParseUint64(val[0]))
+		}
+		if val, ok := tmp["sort"]; ok && len(val) > 0 {
+			r.Sort, err = val[0], nil
 			if err != nil {
 				return err
 			}

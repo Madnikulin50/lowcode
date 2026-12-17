@@ -15,7 +15,9 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/errors"
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
 	"github.com/madnikulin50/lowcode/server/pkg/rulesgo"
+	"github.com/madnikulin50/lowcode/server/store"
 	sysService "github.com/madnikulin50/lowcode/server/system/service"
+	systemTypes "github.com/madnikulin50/lowcode/server/system/types"
 	"github.com/segmentio/kafka-go"
 	"github.com/segmentio/kafka-go/sasl/plain"
 	"go.uber.org/zap"
@@ -130,22 +132,37 @@ func (svc *kafkaIngest) log() *zap.Logger {
 // ReconcileAll приводит подписки в соответствие с конфигами модулей
 // (вызывается при старте сервера из compose Activate).
 func (svc *kafkaIngest) ReconcileAll(ctx context.Context) {
-	if DefaultModule == nil {
+	if DefaultModule == nil || DefaultStore == nil {
 		return
 	}
+	if auth.GetIdentityFromContext(ctx) == nil {
+		ctx = auth.SetIdentityToContext(ctx, auth.ServiceUser())
+	}
 
-	enabled := map[uint64]bool{}
-	set, _, err := DefaultModule.Find(ctx, types.ModuleFilter{Paging: filter.Paging{Limit: 1000}})
+	set, _, err := store.SearchComposeModules(ctx, DefaultStore, types.ModuleFilter{
+		Paging: filter.Paging{Limit: 10000},
+	})
 	if err != nil {
 		svc.log().Warn("kafka ingest: reconcile all: module list failed", zap.Error(err))
 		return
 	}
 
+	enabled := map[uint64]bool{}
 	for _, m := range set {
-		if m.Config.Connector.Type == "kafka" && m.Config.Connector.KafkaEnabled {
-			enabled[m.ID] = true
-			svc.ReconcileModule(ctx, m)
+		if m.Config.Connector.Type != "kafka" || !m.Config.Connector.KafkaEnabled {
+			continue
 		}
+		fields, _, err := store.SearchComposeModuleFields(ctx, DefaultStore, types.ModuleFieldFilter{
+			ModuleID: []uint64{m.ID},
+		})
+		if err != nil {
+			svc.log().Warn("kafka ingest: reconcile all: module fields load failed",
+				zap.Uint64("moduleID", m.ID), zap.Error(err))
+			continue
+		}
+		m.Fields = fields
+		enabled[m.ID] = true
+		svc.ReconcileModule(ctx, m)
 	}
 
 	svc.mu.Lock()
@@ -589,7 +606,29 @@ func (svc *kafkaIngest) writeDLQ(ctx context.Context, m *types.Module, msg kafka
 // ensureDLQModule находит или лениво создаёт DLQ-модуль namespace'а
 // (data-model.md «DLQ-модуль»).
 func (svc *kafkaIngest) ensureDLQModule(ctx context.Context, namespaceID uint64) (*types.Module, error) {
+	primaryID, err := svc.primaryConnectionID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	if m, err := DefaultModule.FindByHandle(ctx, namespaceID, kafkaDLQModuleHandle); err == nil && m != nil {
+		if m.Config.DAL.ConnectionID != primaryID {
+			modSvc, ok := DefaultModule.(*module)
+			if !ok {
+				return nil, fmt.Errorf("unexpected module service type %T", DefaultModule)
+			}
+			ns, err := loadNamespace(ctx, DefaultStore, namespaceID)
+			if err != nil {
+				return nil, err
+			}
+			m.Config.DAL.ConnectionID = primaryID
+			if err = DalModelReplace(ctx, DefaultStore, modSvc.schemaAltManager, modSvc.dal, ns, m); err != nil {
+				return nil, err
+			}
+			if err = svc.applyModuleAlterations(ctx, namespaceID, m.ID); err != nil {
+				return nil, err
+			}
+		}
 		return m, nil
 	}
 
@@ -597,12 +636,12 @@ func (svc *kafkaIngest) ensureDLQModule(ctx context.Context, namespaceID uint64)
 		return &types.ModuleField{Name: name, Kind: kind}
 	}
 
-	return DefaultModule.Create(ctx, &types.Module{
+	m, err := DefaultModule.Create(ctx, &types.Module{
 		NamespaceID: namespaceID,
 		Name:        "Kafka DLQ",
 		Handle:      kafkaDLQModuleHandle,
 		Config: types.ModuleConfig{
-			DAL: types.ModuleConfigDAL{ConnectionID: 1},
+			DAL: types.ModuleConfigDAL{ConnectionID: primaryID},
 		},
 		Fields: types.ModuleFieldSet{
 			field("topic", "String"),
@@ -614,6 +653,50 @@ func (svc *kafkaIngest) ensureDLQModule(ctx context.Context, namespaceID uint64)
 			field("source_module", "String"),
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
+	if err = svc.applyModuleAlterations(ctx, namespaceID, m.ID); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (svc *kafkaIngest) primaryConnectionID(ctx context.Context) (uint64, error) {
+	if DefaultStore == nil {
+		return 1, nil
+	}
+	set, _, err := store.SearchDalConnections(ctx, DefaultStore, systemTypes.DalConnectionFilter{
+		Type: systemTypes.DalPrimaryConnectionResourceType,
+	})
+	if err != nil || len(set) == 0 {
+		return 1, nil
+	}
+	return set[0].ID, nil
+}
+
+func (svc *kafkaIngest) applyModuleAlterations(ctx context.Context, namespaceID, moduleID uint64) error {
+	modSvc, ok := DefaultModule.(*module)
+	if DefaultStore == nil || !ok || modSvc.schemaAltManager == nil {
+		return nil
+	}
+	resource := fmt.Sprintf("corteza::compose:module/%d/%d", namespaceID, moduleID)
+	set, _, err := store.SearchDalSchemaAlterations(ctx, DefaultStore, systemTypes.DalSchemaAlterationFilter{
+		Resource: []string{resource},
+	})
+	if err != nil {
+		return err
+	}
+	var ids []uint64
+	for _, a := range set {
+		if a.CompletedAt == nil && a.DismissedAt == nil {
+			ids = append(ids, a.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return sysService.DefaultDalSchemaAlteration.Apply(ctx, ids...)
 }
 
 func (svc *kafkaIngest) setState(sub *kafkaSubscription, state string, err error) {

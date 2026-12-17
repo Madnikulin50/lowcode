@@ -28,9 +28,14 @@ type (
 	// user-authored automation workflows (see automation/service/trigger.go),
 	// there is no built-in-Go-code hook into it.
 	scanner struct {
-		log    *zap.Logger
-		store  store.Storer
-		record composeService.RecordService
+		log     *zap.Logger
+		store   store.Storer
+		record  composeService.RecordService
+		modules moduleFinder
+	}
+
+	moduleFinder interface {
+		FindModuleByID(ctx context.Context, namespaceID, moduleID uint64) (*composeTypes.Module, error)
 	}
 )
 
@@ -106,7 +111,13 @@ func (svc *scanner) scan(ctx context.Context) {
 func (svc *scanner) scanModule(ctx context.Context, namespaceID, moduleID uint64, rules types.RuleSet) {
 	byField := make(map[string]*types.Rule, len(rules))
 	for _, r := range rules {
+		if IsWindowDetector(r.Detector) {
+			continue
+		}
 		byField[r.Field] = r
+	}
+	if len(byField) == 0 {
+		return
 	}
 
 	// @todo scan only records changed since each rule's LastScannedAt

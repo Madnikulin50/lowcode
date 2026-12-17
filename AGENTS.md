@@ -382,3 +382,96 @@ All of the above gaps closed (scanner `/tmp/i18n-scan2.mjs`, reports `/tmp/i18n-
   - **Правило ручных правок `inzh.jobs`**: перед любым `UPDATE` останавливать ВСЕ воркеры (`docker stop test13-pto-1` И хостовый `:8102` — любой из них может перехватить задание!). `Claim` берёт `running`/`delivering` только при `lease_until < now()` (не `IS NULL`) — для немедленного перезапуска ставить `lease_until = now() - interval '1 minute'`.
   - **Фильтрация параметров в ВОР (`table_rows.go`, `entity_hydrate.go`, 2026-12-14)**: читатель часто помечает размеры конструкций как `kind="parameter"` («Ширина габарита: 12,3 м», «сваи диаметром 1,2 м»), но в одностраничных КП (Ректорский домик, где `ExtractNumberedTableRows` даёт 0 строк) с `kind="parameter"` приходят и настоящие работы («Промывка цоколя — 93,00 м²»). Поэтому `parseQuantityFacts` не отбрасывает `parameter` по kind, а пропускает только размерные подписи (`dimParameterRe`: ширина/высота/толщина/длина/диаметр/радиус/размер/схема/габарит/траектория, snake_case-теги вроде `PS_piles`) либо несовпадающие с `fact.work` (`factMatchesWorkLabel` со стеммингом окончаний); `numberedTable=true` и пустой `kind` сохраняются. В Go RE2 `\b` — ASCII-only, для кириллицы нужны `(?:^|[^\p{L}])…(?:$|[^\p{L}])`. `unitFirstQtyRe` имеет границу перед единицей («Том 3.10» ≠ `3.1 м`); `isObjectListNumber` не даёт прочитать «опоры № 1, …, 18п и 19л» как `19 л`. SHA256 документа в `object` (`cleanFactObject`) не становится `objectId` — `fallbackFactObjectID` берёт сущность `kind="object"` (не только `object_info`); точные дубли фактов схлопываются `factDedupKey` внутри `parseQuantityFacts` (индексы `fact:fNNN` согласованы с `hydrateEntityQuantities`).
   - Итог прогона: **РД КЖ1.13** (`isso-3-10-kzh1-13`) — **5/5 строк ВОР `confirmed`** (сваи опор 17п/18п/19п: 50 шт, 65,12 м³, 25 шт, 30,27 м³, 25 шт); **ПД ТКР5-1.2** (`isso-3-10-tkr5-1-2`, 279 стр., 94 части чтения, 447 фактов) — в комплекте только ПД без ведомости объёмов: после фильтрации 15 ложных `parameter`-строк («Создание путепровода», «19 л» и т.п.) остались **2 честные строки `insufficient_data`** + вопросы инженеру о недостающих размерах/РД (`three_agent_partial_result` → статус `review`; пересчёт на сохранённых `agent_calls` занимает ~3 мин без новых вызовов модели).
+
+## Syslog-агент и аналитика в реальном времени (specs/004-syslog-analysis, 2026-12-15)
+
+Стенд **test14** (`docker-conf/test14/`, БД `test14`, порт `28089`): платформа +
+single-node Kafka 4.0 (KRaft) + ClickHouse 25.8 + Rust-агент `agents/syslog`
+(пространство `syslog-analysis`, модуль `syslog_events`).
+
+- **Rust-агент** (`agents/syslog`, НЕ на Go `agents/sdk`): `rdkafka 0.40`
+  (идемпотентный `FutureProducer`, `acks=all`), чтение journald через
+  `journalctl --follow -o json --all` (`--lines=0` при первом старте,
+  `--after-cursor` при рестарте) с fallback на `/var/log/syslog` (`notify 9`).
+  Курсор (`/data/state.json`, атомарный `tmp → fsync → rename`) продвигается
+  **только после delivery report ACK Kafka**. Runtime-образ `ubuntu:26.04` с
+  пакетом `systemd` (совпадение с systemd 259 хоста Ubuntu 26.04). Статус:
+  `GET :8091/healthz` и `GET :8091/status`. Нормализация шаблона
+  (`messageTemplate`: `<UUID>`, `<IP>`, `<HEX>`, `<PATH>`, `<NUM>`) — в агенте.
+  Локальные тесты: `PATH="$HOME/.local/bin:$PATH" cargo test` (`cmake`
+  установлен через `uv tool install cmake`).
+- **ClickHouse DAL — грабли**:
+  - драйвер требует blank-import в `server/app/store.go` (без него `unknown store type`);
+  - wrapper принимает только native-протокол `clickhouse://…:9000/…` (HTTP 8123 не принимает);
+  - поля модуля — с `config.dal.encodingStrategy.plain.ident`, текстовые колонки в DDL — только `String` (**не** `LowCardinality(String)`, иначе `ColumnFits` зацикливает `ALTER`);
+  - `ColumnFits` в `drivers/clickhouse/dialect.go` расширен совместимостью `uint8`/`uint32` → `float64`/`uint64`;
+  - TTL и `ORDER BY (timestamp, hostname, process, id)` задаются явным DDL (`agents/syslog/compose/clickhouse-ddl.mjs`), авто-DDL их не умеет;
+  - поля `messageTemplate` и `cursor` в модуле имеют `kind: Text` (в CH это тот же `String`), потому что `RunXSS` санитизирует `kind: String` как HTML и вырезает плейсхолдеры `<NUM>`/`<IP>`;
+  - `config.records.readOnly=true` блокирует Update/Delete в сервисном слое, но НЕ `Create` — kafka-ingest работает.
+- **Шифрование DSN DAL-подключений** (принцип IV): `pkg/secrets/dal_connection.go`
+  (`EncryptDalConnectionDSN`/`DecryptDalConnectionDSN`/`MaskDalConnectionDSN`/
+  `KeepOldDalConnectionPassword`, AAD `corteza:dal-connection:<id>`) подключено в
+  `system/service/dal_connection.go` (encrypt на create/update, decrypt внутри
+  `dalConnectionReplace`, keep-old при маске/пустом пароле), маска в
+  `system/rest/dal_connection.go` `makePayload`; миграция
+  `fix_2026_12_15_encryptDalConnectionDSNs` в `upgrade_fixes.go`. NB: `url.Parse`
+  отклоняет сырую маску `••••••••` в userinfo — `dsnPassword` кодирует её перед разбором.
+  Если процесс стартует на общей БД без `SECRET_FIELD_KEY` (например, GoLand на `test14`),
+  нерасшифровываемое внешнее DAL-подключение пропускается с warning в логе (без fallback в
+  plaintext и без падения сервера; primary — строго). NB: в `dalConnectionReplace` ошибку
+  дешифрования держать в локальной `decErr`, а не в именованном возврате `err` (иначе голый
+  `return` вернёт её после `continue`).
+- **TOP-N в `record/report`**: `GET …/record/report` принимает `limit` (1..1000)
+  и `sort` (`count DESC` / `<metricAlias> ASC|DESC`, белый список в
+  `parseReportSort`); `Record.ReportWithOptions` сохраняет совместимость со
+  старым `Report`. В UI проброшено через `options.reportLimit`/`reportSort`
+  блоков Chart/Metric (`ChartBase.vue`, `MetricBase.vue`, `lib/js` chart/metric
+  types + `api-clients/compose.ts`). В `dimensionFunctions` добавлены `MINUTE`/`HOUR`.
+- **Оконные аномалии** (`server/anomaly/service/window_{detector,scanner}.go`):
+  детекторы `frequency_spike`, `error_spike`, `new_pattern`, `noisy_process`
+  (тикер 1 мин рядом с 5-минутным точечным сканером, watermark в `Baseline.state`,
+  Welford σ + `minSamples`/`minCount`/`minAbsDelta`, обучение baseline только на
+  нормальных окнах, автозакрытие после 3 тихих окон). У `AnomalyFinding`
+  добавлена колонка `subject_key` (`SubjectKey`, миграция
+  `fix_2026_12_15_extendAnomalyFindingsForWindowSubject`); upsert оконных находок
+  по `(ruleID, subjectKey)` со `status IN ('new','acknowledged')`, точечные
+  находки (`subjectKey == ""`) — по-прежнему по `(ruleID, recordID)`.
+  Ручной запуск: hand-written `POST /namespace/{ns}/anomaly/scan-window`
+  (`anomaly/rest/window_scan.go`, без правки `rest.yaml`).
+- **Провижининг и проверки**: `agents/syslog/compose/apply.mjs` (DAL + DDL +
+  модуль + 6 графиков + страницы overview/events/anomalies + 4 правила, всё с
+  `refreshRate: 5`). Сборка сервера — `docker-conf/test14/build-server-image.sh`
+  (NB: Docker из snap не видит `/tmp` хоста — build context создаётся в
+  `docker-conf/test14/data/build-*`; бинарник собирается напрямую `go build` в
+  temp-файл, т.к. `make build` кладёт его в `server/dist/lowcode-server-<ver>-linux-amd64`).
+  E2E: `agents/syslog/tests/e2e_{ingest,dashboard,anomalies,durability}.mjs`, `load.sh`.
+- **Найдено при живом E2E на test14 (2026-12-16)**:
+  - миграция колонки `anomaly_findings.subject_key` обязана быть в `fixesPre` (`upgrade_fixes.go`), т.к. `createTablesFromModels` создаёт новые индексы codegen-моделей до `fixesPost`; в Postgres `TypeText{HasDefault:true, DefaultValue:""}` рендерится как `DEFAULT ""` (ошибка `zero-length delimited identifier`), поэтому колонка добавляется как nullable с бэкфиллом `''` (в `auxAnomalyFinding` — `string`);
+  - ClickHouse-драйвер: `TypeTimestamp.Encode` конвертирует RFC3339-строки в `time.Time` UTC (ClickHouse не парсит `T`/`Z` в `DateTime64` из текста); `ColumnAdd` — свой `addColumn` без `NOT NULL` и с `Nullable(T)`; QL `INTERVAL n UNIT` → `toInterval<Unit>(n)` (`ql.go`);
+  - `kafkaIngest.ReconcileAll` при старте сервера читает `store.SearchComposeModules` + `SearchComposeModuleFields` (у `DefaultModule.Find` `loadNamespace(0)` всегда падает с `invalid or missing namespace ID`); DLQ-модуль использует реальный ID primary-подключения (`primaryConnectionID`), а не `1`, и применяет свои schema alterations;
+  - `systemFieldEncoding` модуля `syslog_events` опускает также `namespaceID`, `moduleID`, `meta`; после сохранения модуля `apply.mjs` применяет очередь `POST /system/dal/schema/alterations/apply`;
+  - DAL QL экранирует строки ТОЛЬКО обратным слэшем (`\'`, `\\`), НЕ `''` — иначе `pkg/ql` паникует `index out of range [-1]` (`qlQuote` в `window_scanner.go`); относительное окно — `DATE_SUB(NOW(), INTERVAL 1 HOUR)`;
+  - в `docker-conf/test14/.env` `HTTP_BASE_URL=/` (полный URL ломает `options.CleanBase` и вешает API на `/http:/...`); `security_opt: no-new-privileges:true` в snap-Docker на Ubuntu 26.04 даёт `exec: operation not permitted` (достаточно `cap_drop: [ALL]`);
+  - провижининг без UI-сессии — через `POST /agents/enroll` с `X-Agent-Secret: $AGENT_SHARED_SECRET` (`helpers.mjs mintToken`); `page.moduleID > 0` — только одна record-страница на модуль (`events`), у `overview`/`anomalies` он не задаётся.
+  - **Критично для провижининга страниц**: `Public/Pages/View.vue` `prepareBlocks()` сопоставляет `layout.blocks` с `page.blocks` строго по `blockID`. Поэтому при `ensurePage` блокам страницы обязательно присваиваются числовые строковые ID (`withBlockIDs`: `'1'..'N'`), а в `layout.blocks` кладутся ТОЛЬКО `{ blockID, xywh }` с теми же ID (`layoutBlocks`). Если сохранить страницу без `blockID` (сервер назначит свои `31..40`), а раскладку — с пустыми `blockID`, страница в UI будет полностью пустой. `PageUpdate.moduleID` принимает строку (`json:",string"`), `snowflakeJSON` для страниц НЕ применять.
+- **Если страницы дашборда пустые в UI (2026-12-17)**:
+  - в образе `2026.09.20` был старый webapp-бандл без блока `Anomaly` и `reportLimit`/`reportSort` — `build-server-image.sh` теперь запекает свежий `client3/web/compose/dist` (с очисткой `webapp-assets`); после обновления бандла в браузере нужен hard refresh (Ctrl+Shift+R);
+  - `Metric`-блок принимает элементы `{ metricField: 'count', operation: 'count', dimensionField: '', role: 'hero', showLabel: true, valueStyle, drillDown }` (НЕ `field`/`aggregate`);
+  - `RecordList.options.fields` — массив объектов `[{ name: '...' }]`, а не строк;
+  - в `RecordReport.Fill` (`compose/rest/request/record.go`) нужно явно парсить `limit`/`sort` из query — добавления полей в struct недостаточно;
+  - `ensureDLQModule` при перепривязке DLQ-модуля обязан передавать реальный `ns` в `DalModelReplace` (`ModulesToModelSet` разыменовывает `ns.Slug`).
+- **Связка GoLand (`:3333`) + Vite dev-сервер (`:8081`)**: DAL-подключения и модели живут в памяти каждого серверного процесса. Для работы GoLand на хосте с инфраструктурой в Docker в `docker-conf/test14/docker-compose.yml` проброшены порты хоста: ClickHouse native `127.0.0.1:19000→9000` (9000 занят MinIO) и Kafka `127.0.0.1:19092→19092` (listener `HOST://127.0.0.1:19092`). Чтобы GoLand автоматически получал `SECRET_FIELD_KEY`/`AGENT_SHARED_SECRET` (без ручного ввода в UI, где пары нужны через `;` без `export`), создан симлинк `bin/.env -> ../docker-conf/test14/.env`: рабочий каталог конфигурации `test14` — `bin/`, Corteza сам вызывает `cli.LoadEnv(".")` при старте и не перезаписывает переменные GoLand (`bin/.gitignore` игнорирует всё). Без `SECRET_FIELD_KEY` GoLand пропускает зашифрованный DSN, и графики показывают `model {<connID> <modID> corteza::compose:module map[]} does not exist`. После рестарта GoLand один раз выполнить:
+  `API_BASE=http://127.0.0.1:3333/api CLICKHOUSE_ADDR=127.0.0.1:19000 KAFKA_BROKERS=127.0.0.1:19092 node agents/syslog/compose/apply.mjs`.
+  При переключении обратно на Docker `:28089` запустить `apply.mjs` с адресами по умолчанию (`clickhouse:9000` / `kafka:9092`); `ensureDalConnection` сам обновит DSN (сравнивает DSN без пароля). `apply.mjs` в конце делает smoke-запрос `record/report?limit=1`.
+  - **Паника `pkg/dal.(*Datasource).Analyze` (`def_datasource.go:57`) при недоступном ClickHouse**: `dal.ReplaceConnection` намеренно не возвращает ошибку при сбое `connect()` внешнего DAL-подключения (чтобы issue было видно в UI и сервер стартовал), но кладёт в реестр `ConnectionWrap` с `connection == nil`. Проверки `cw == nil` в `bindDatasourceConnections`/`getConnection` этого не ловили → SIGSEGV при первом `record/report` (в т.ч. из фонового `PagesRAGService.StartDailyCrawl` через 1 мин после старта) и `dlv` останавливал весь процесс (`STAT t`, `ptrace_stop`, `:3333` переставал отвечать). Исправлено (2026-12-17): `connectionUnavailableErr` (возвращает причину из `SearchConnectionIssues`) в `bindDatasourceConnections`/`getConnection`, guard `cw.connection == nil` в `Datasource.Analyze`/`init`, guard `c != nil` в `validateModel` и `cIndex[m.ConnectionID]` в `validateNewSensitivityLevels`; в `PagesRAGService` добавлен per-block `recover` (`fetchBlockData`) и Debug-лог ошибок `Report`. Тесты: `pkg/dal/conn_unavailable_test.go`, `compose/service/pages_rag_test.go`. Если GoLand упал под `dlv` — процесс висит в `ptrace_stop`, нужен Stop + повторный Debug в GoLand.
+  - **DAL/ClickHouse согласование схемы при живом провижининге (2026-12-17)**:
+    - `POST /system/dal/schema/alterations/apply` читает ID **только из query** (`alterationID[]`), JSON-тело игнорируется (`DalSchemaAlterationApply.Fill`) — иначе применяются ВСЕ ожидающие alterations в БД (включая чужой `modelAdd` на primary → `model not found`);
+    - `dal.ReplaceConnection` теперь прогревает кэш моделей нового драйвера (`AssertSchemaAlterations` + `CreateModel` для существующих таблиц): иначе новый RDBMS/ClickHouse-драйвер имел пустой `c.models`, а `ReplaceModel`/`ReloadModel` при наличии ожидающих alterations выходили до `UpdateModel` → `model <ident> - (<id>) not loaded`;
+    - ClickHouse `information_schema.TableLookup` теперь подгружает `system.data_skipping_indices` — раньше `t.Indexes` всегда был пуст, и каждое сохранение модуля генерировало повторные `indexAdd`;
+    - `clickhouse-ddl.mjs` использует `Decimal(15, 3)` для `severity`/`pid` (совпадает с дефолтом `precision: 3` в Number-полях UI, иначе `assertAlterationAttributeAdd` с обратными аргументами `ColumnFits(col, auxCol)` бесконечно просит `attributeReType`);
+    - `ensureModule` в `helpers.mjs` мержит `config.dal` глубоко, чтобы не затирать `dal.indexes`, заданные в UI;
+    - в GoLand `HTTP_WEBAPP_ENABLED=false`, поэтому API смонтирован в корень (`/compose/...`, `/system/...`), без `/api`; браузер на `:8081` ходит напрямую на `http://localhost:3333` (`window.CortezaAPI` в `public/config.js`), а `apply.mjs` нужно запускать с `API_BASE=http://127.0.0.1:3333` (без `/api`).
+  - **Высоты блоков в провижининге**: в `Common/Grid.vue` `row-height = 10px` (`xywh[3]` — в строках по 10 px, `min-h` при просмотре не клампит авторскую высоту). Для дашбордов задавать Metric `h >= 12` (120 px), Chart `h >= 22..28` (220–280 px), RecordList `h >= 32..48`; `h=6`/`h=10` визуально схлопывает блоки (заголовок + `p-2` съедают почти всю высоту).
+  - **Drill-down «События» в `AnomalyBase.vue` (2026-12-17)**: синтетический блок для `magnify-page-block` обязательно создавать через `new compose.PageBlockRecordList({...})` (как в `MetricBase.vue`), а не plain-объектом — иначе `RecordListBase.vue` падает на `options.fields.length` / `editFields.map` / `searchableFields.length` из-за отсутствия дефолтов. NB: `?magnifiedBlockID=anomaly-sources-<id>` в URL не восстанавливается после F5 (`Modal.vue` ищет блок только в `page.blocks`), нужно кликнуть кнопку из списка находок повторно.
+  - **Переход «События» из Центра аномалий (`Admin/Anomaly/Index.vue`)**: маршрут страницы в Compose — `name: 'page'` с числовым `pageID` (маршрута `namespace.page` НЕТ — `RouterLink` на него роняет рендер `CResourceList` с `No match for ...`). Ссылка строится через `usePageStore` (страница `handle === 'events'` для `moduleID` находки, fallback — любая страница этого модуля) с `query: { filter: sourceFilter }`. `RecordListBase.vue` поддерживает `?filter=<DAL-выражение>` в URL: оборачивает в `(...)` и добавляет через `AND` к `queryToFilter`, показывает dismissible-бейдж (`recordList.urlFilter.*`) и перезапрашивает список при смене параметра.
+  - **Проваливание (drill-down) на графиках и метриках (2026-12-17)**: включается `options.drillDown.enabled = true` (`blockID: ''` → модалка с `RecordList`, либо ID RecordList-блока на той же странице → фильтрация на месте). В `ChartBase.vue` `drillDown` значение измерения экранируется через `escapeQlString` (иначе `messageTemplate` с `\`/`'` ломает QL); для модификатора `MINUTE` фильтр `(DATE_FORMAT(timestamp, '%Y-%m-%d %H:%i:00') = '<bucket>')` работает в `record/list`. Если `recordListOptions.fields` пуст — подставляются `timestamp, hostname, process, severityLabel, message` (что есть в модуле), `presort: 'timestamp DESC'`, `perPage: 25`, скрыты Add/Import; то же в `MetricBase.vue`.

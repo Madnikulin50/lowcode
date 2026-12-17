@@ -400,6 +400,10 @@ anomaly:
   status: Статус
   detected: Обнаружено
   viewRecord: Открыть запись
+  viewSourceEvents: Показать события-источники
+  subject: Субъект
+  window: Окно
+  currentVsBaseline: 'Текущее: {current} (база: {baseline})'
   acknowledge: Принять
   resolve: Решено
   falsePositive: Ложное срабатывание

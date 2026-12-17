@@ -83,6 +83,7 @@ var Anomaly = Component{
 				Indexes: map[string]Index{
 					"primary":           {Attribute: "id"},
 					"idx_module_record": {Attributes: []string{"rel_module", "rel_record"}},
+					"idx_rule_subject":  {Attributes: []string{"rel_rule", "subject_key"}},
 				},
 			},
 			Features: Features{Labels: boolPtr(false)},
@@ -93,8 +94,9 @@ var Anomaly = Component{
 					"rel_record":    {},
 					"status":        {},
 					"severity":      {},
+					"subject_key":   {},
 				},
-				ByValue: []string{"rel_namespace", "rel_module", "rel_record", "status", "severity"},
+				ByValue: []string{"rel_namespace", "rel_module", "rel_record", "status", "severity", "subject_key"},
 			},
 			// No Rbac block: access is gated by the referenced Compose
 			// module/namespace's own CanReadRecord/CanSearchRecordsOnModule
@@ -104,6 +106,7 @@ var Anomaly = Component{
 				Lookups: []StoreLookup{
 					{Fields: []string{"id"}, Description: "searches for anomaly finding by ID\n\nIt returns anomaly finding"},
 					{Fields: []string{"rel_rule", "rel_record"}, Description: "searches for an existing finding by rule and record, to update it instead of creating a duplicate\n\nIt returns anomaly finding"},
+					{Fields: []string{"rel_rule", "subject_key"}, Description: "searches for an active windowed finding by rule and subject key\n\nIt returns anomaly finding"},
 				},
 			},
 		}},

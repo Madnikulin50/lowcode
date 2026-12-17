@@ -1,0 +1,116 @@
+# Стенд test14: платформа + Kafka (KRaft) + ClickHouse + Rust syslog-агент.
+#
+#   ./build-server-image.sh
+#   docker compose up -d
+#
+# БД test14 должна существовать на PostgreSQL (create database test14).
+# Порты Kafka (9092) и ClickHouse (9000/8123) наружу не публикуются —
+# доступны только внутри сети test14 (9000 на хосте занят backup-minio).
+
+services:
+  server:
+    image: docker.io/madnikulin50/pnp-lowcode:${VERSION}
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:${LOCAL:-host-gateway}"
+    env_file: [ .env ]
+    ports:
+      - "${HTTP_PORT:-28089}:80"
+    volumes:
+      - ./data/server:/data
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+  clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:25.8
+    restart: always
+    environment:
+      CLICKHOUSE_DB: syslog
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      # 19000 для доступа с хоста (GoLand); 9000 на хосте занят backup-minio
+      - "127.0.0.1:19000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  kafka:
+    image: docker.io/apache/kafka:4.0.0
+    restart: always
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,HOST://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://127.0.0.1:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+    ports:
+      # 19092 для доступа с хоста (GoLand)
+      - "127.0.0.1:19092:19092"
+    volumes:
+      - kafka-data:/tmp/kraft-combined-logs
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  kafka-init:
+    image: docker.io/apache/kafka:4.0.0
+    restart: "no"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint:
+      - /opt/kafka/bin/kafka-topics.sh
+      - --bootstrap-server
+      - kafka:9092
+      - --create
+      - --if-not-exists
+      - --topic
+      - ${SYSLOG_KAFKA_TOPIC:-syslog.events}
+      - --partitions
+      - "3"
+      - --replication-factor
+      - "1"
+
+  syslog-agent:
+    build:
+      context: ../../agents/syslog
+    image: pnp-syslog-agent:${VERSION}
+    restart: always
+    env_file: [ .env ]
+    environment:
+      SYSLOG_KAFKA_BROKERS: ${SYSLOG_KAFKA_BROKERS:-kafka:9092}
+      SYSLOG_KAFKA_TOPIC: ${SYSLOG_KAFKA_TOPIC:-syslog.events}
+      SYSLOG_STATE_PATH: /data/state.json
+      SYSLOG_LISTEN_ADDR: :8091
+    volumes:
+      - /var/log:/var/log:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - syslog-agent-state:/data
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:18091:8091"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+
+volumes:
+  clickhouse-data:
+  kafka-data:
+  syslog-agent-state:

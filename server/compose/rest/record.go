@@ -101,6 +101,11 @@ func (Record) New() *Record {
 }
 
 func (ctrl *Record) Report(ctx context.Context, r *request.RecordReport) (interface{}, error) {
+	if s, ok := ctrl.record.(interface {
+		ReportWithOptions(context.Context, uint64, uint64, string, string, string, uint, string) (any, error)
+	}); ok {
+		return s.ReportWithOptions(ctx, r.NamespaceID, r.ModuleID, r.Metrics, r.Dimensions, r.Filter, r.Limit, r.Sort)
+	}
 	return ctrl.record.Report(ctx, r.NamespaceID, r.ModuleID, r.Metrics, r.Dimensions, r.Filter)
 }
 

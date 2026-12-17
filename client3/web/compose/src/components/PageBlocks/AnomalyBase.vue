@@ -47,7 +47,7 @@
           <thead>
             <tr>
               <th>{{ $t('anomaly.module') }}</th>
-              <th>{{ $t('anomaly.field') }}</th>
+              <th>{{ $t('anomaly.subject') }}</th>
               <th>{{ $t('anomaly.severity') }}</th>
               <th>{{ $t('anomaly.status') }}</th>
               <th />
@@ -59,7 +59,15 @@
               :key="f.findingID"
             >
               <td>{{ moduleName(f.moduleID) }}</td>
-              <td>{{ f.explanation?.field || '-' }}</td>
+              <td>
+                <div>{{ f.subjectKey || f.explanation?.field || '-' }}</div>
+                <div
+                  v-if="f.explanation?.currentValue !== undefined"
+                  class="small text-muted"
+                >
+                  {{ f.explanation.currentValue }} / {{ f.explanation.baselineValue }}
+                </div>
+              </td>
               <td>
                 <span
                   class="badge"
@@ -68,6 +76,13 @@
               </td>
               <td>{{ $t(`anomaly.status${capitalize(f.status)}`) }}</td>
               <td class="text-end">
+                <button
+                  v-if="f.explanation?.sourceFilter"
+                  class="btn btn-outline-primary btn-sm me-1"
+                  @click="showSourceEvents(f)"
+                >
+                  {{ $t('anomaly.viewSourceEvents') }}
+                </button>
                 <button
                   v-if="f.status !== 'resolved'"
                   class="btn btn-outline-success btn-sm"
@@ -105,6 +120,7 @@ defineOptions({ i18nOptions: { namespaces: 'block' } })
 import { ref, computed, inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { compose } from 'corteza-lib/js/dist'
 import { usePageBlockBase } from './usePageBlockBase'
 import Wrap from './Wrap/index.js'
 
@@ -191,6 +207,36 @@ function setStatus (finding, status) {
 function moduleName (moduleID) {
   const m = modules.value.find((mod) => String(mod.moduleID) === String(moduleID))
   return m ? (m.name || m.handle) : moduleID
+}
+
+function showSourceEvents (f) {
+  const m = modules.value.find((mod) => String(mod.moduleID) === String(f.moduleID))
+  if (!m) return
+
+  const available = new Set((m.fields || []).map((fld) => fld.name))
+  const fields = ['timestamp', 'hostname', 'process', 'severityLabel', 'message']
+    .filter((name) => available.has(name))
+    .map((name) => ({ name }))
+  const sortField = available.has('timestamp') ? 'timestamp' : m.fields?.[0]?.name
+
+  const block = new compose.PageBlockRecordList({
+    blockID: `anomaly-sources-${f.findingID}`,
+    title: `${f.subjectKey || f.explanation?.kind || 'Events'}`,
+    options: {
+      moduleID: String(f.moduleID),
+      fields,
+      prefilter: f.explanation.sourceFilter,
+      presort: sortField ? `${sortField} DESC` : '',
+      perPage: 50,
+      showTotalCount: true,
+      hideAddButton: true,
+      hideImportButton: true,
+    },
+  })
+
+  window.dispatchEvent(new CustomEvent('magnify-page-block', {
+    detail: { block },
+  }))
 }
 
 function capitalize (s) {

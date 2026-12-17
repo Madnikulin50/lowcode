@@ -11,9 +11,11 @@ import (
 	a "github.com/madnikulin50/lowcode/server/pkg/auth"
 	"github.com/madnikulin50/lowcode/server/pkg/dal"
 	"github.com/madnikulin50/lowcode/server/pkg/options"
+	"github.com/madnikulin50/lowcode/server/pkg/secrets"
 
 	"github.com/madnikulin50/lowcode/server/store"
 	"github.com/madnikulin50/lowcode/server/system/types"
+	"go.uber.org/zap"
 )
 
 type (
@@ -103,7 +105,12 @@ func (svc *dalConnection) Create(ctx context.Context, new *types.DalConnection) 
 			}
 		}
 
-		if err = store.CreateDalConnection(ctx, svc.store, new); err != nil {
+		storeNew, err := encryptDalConnectionForStore(new)
+		if err != nil {
+			return err
+		}
+
+		if err = store.CreateDalConnection(ctx, svc.store, storeNew); err != nil {
 			return err
 		}
 
@@ -163,7 +170,24 @@ func (svc *dalConnection) Update(ctx context.Context, upd *types.DalConnection) 
 			}
 		}
 
-		if err = store.UpdateDalConnection(ctx, svc.store, upd); err != nil {
+		if upd.Config.DAL != nil && upd.Config.DAL.Params != nil && old.Type != types.DalPrimaryConnectionResourceType {
+			if newDSN, ok := connectionDSN(upd); ok {
+				oldPlain, derr := decryptDalConnectionDSN(old)
+				if derr != nil {
+					return derr
+				}
+				if oldDSN, ok2 := connectionDSN(oldPlain); ok2 {
+					upd.Config.DAL.Params["dsn"] = secrets.KeepOldDalConnectionPassword(newDSN, oldDSN)
+				}
+			}
+		}
+
+		storeUpd, err := encryptDalConnectionForStore(upd)
+		if err != nil {
+			return err
+		}
+
+		if err = store.UpdateDalConnection(ctx, svc.store, storeUpd); err != nil {
 			return
 		}
 
@@ -314,6 +338,53 @@ func (svc *dalConnection) procLocale(c *types.DalConnection) {
 	// @todo...
 }
 
+func connectionDSN(c *types.DalConnection) (string, bool) {
+	if c == nil || c.Config.DAL == nil || c.Config.DAL.Params == nil {
+		return "", false
+	}
+	dsn, ok := c.Config.DAL.Params["dsn"].(string)
+	return dsn, ok && dsn != ""
+}
+
+func cloneDalConnectionWithDSN(c *types.DalConnection, dsn string) *types.DalConnection {
+	cp := *c
+	cfg := c.Config
+	dalCfg := *cfg.DAL
+	params := make(map[string]any, len(dalCfg.Params))
+	for k, v := range dalCfg.Params {
+		params[k] = v
+	}
+	params["dsn"] = dsn
+	dalCfg.Params = params
+	cfg.DAL = &dalCfg
+	cp.Config = cfg
+	return &cp
+}
+
+func encryptDalConnectionForStore(c *types.DalConnection) (*types.DalConnection, error) {
+	dsn, ok := connectionDSN(c)
+	if !ok {
+		return c, nil
+	}
+	enc, err := secrets.EncryptDalConnectionDSN(c.ID, dsn)
+	if err != nil {
+		return nil, err
+	}
+	return cloneDalConnectionWithDSN(c, enc), nil
+}
+
+func decryptDalConnectionDSN(c *types.DalConnection) (*types.DalConnection, error) {
+	dsn, ok := connectionDSN(c)
+	if !ok {
+		return c, nil
+	}
+	dec, err := secrets.DecryptDalConnectionDSN(c.ID, dsn)
+	if err != nil {
+		return nil, err
+	}
+	return cloneDalConnectionWithDSN(c, dec), nil
+}
+
 func loadDalConnection(ctx context.Context, s store.DalConnections, ID uint64) (res *types.DalConnection, err error) {
 	if ID == 0 {
 		return nil, DalConnectionErrInvalidID()
@@ -345,6 +416,28 @@ func dalConnectionReplace(ctx context.Context, primary dal.Connection, dcm dalCo
 
 	for _, c := range cc {
 		isPrimary = c.Type == types.DalPrimaryConnectionResourceType
+		connID, connHandle := c.ID, c.Handle
+
+		dec, decErr := decryptDalConnectionDSN(c)
+		if decErr != nil {
+			if isPrimary {
+				return decErr
+			}
+			// Внешнее подключение с нерасшифровываемым DSN (например, другой
+			// SECRET_FIELD_KEY в dev-конфигурации) не должно ронять весь сервер:
+			// пропускаем его без fallback в plaintext, как и при сбое dial.
+			if DefaultLogger != nil {
+				DefaultLogger.Warn("skipping DAL connection with undecryptable DSN",
+					zap.Uint64("connectionID", connID),
+					zap.String("handle", connHandle),
+					zap.Error(decErr))
+			}
+			if dcm != nil {
+				_ = dcm.RemoveConnection(ctx, connID)
+			}
+			continue
+		}
+		c = dec
 
 		if isPrimary {
 			// reuse primary connection

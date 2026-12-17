@@ -19,8 +19,10 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
 	labelsType "github.com/madnikulin50/lowcode/server/pkg/label/types"
 	"github.com/madnikulin50/lowcode/server/pkg/logger"
+	"github.com/madnikulin50/lowcode/server/pkg/secrets"
 	"github.com/madnikulin50/lowcode/server/store"
 	"github.com/madnikulin50/lowcode/server/store/adapters/rdbms/ddl"
+	systemType "github.com/madnikulin50/lowcode/server/system/types"
 	"github.com/spf13/cast"
 	"go.uber.org/zap"
 )
@@ -55,6 +57,7 @@ var (
 		fix_2024_09_03_renameFederationNodeSyncComposeID,
 		fix_2024_09_03_addFederationNodeSyncNodeIDIndex,
 		fix_2024_9_7_migrateLabelsValueToJsonb,
+		fix_2026_12_15_extendAnomalyFindingsForWindowSubject,
 	}
 
 	fixesPost = []func(context.Context, *Store) error{
@@ -63,6 +66,7 @@ var (
 		fix_2026_10_00_extendAutomationPromptVersionsForSkills,
 		fix_2026_10_01_extendComposeAttachmentsForVersions,
 		fix_2026_11_03_extendComposePageForPrompt,
+		fix_2026_12_15_encryptDalConnectionDSNs,
 	}
 )
 
@@ -1395,4 +1399,89 @@ func fix_2026_11_03_extendComposePageForPrompt(ctx context.Context, s *Store) (e
 		Type:  &dal.TypeText{HasDefault: true, DefaultValue: ""},
 		Store: &dal.CodecAlias{Ident: "prompt"},
 	})
+}
+
+func fix_2026_12_15_encryptDalConnectionDSNs(ctx context.Context, s *Store) (err error) {
+	rows, err := s.Query(ctx, s.Dialect.GOQU().From("dal_connections").Select("id", "config"))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	type pendingUpdate struct {
+		id     uint64
+		config []byte
+	}
+	var pending []pendingUpdate
+
+	for rows.Next() {
+		var (
+			id     uint64
+			rawCfg []byte
+		)
+		if err = rows.Scan(&id, &rawCfg); err != nil {
+			return err
+		}
+		if len(rawCfg) == 0 {
+			continue
+		}
+
+		var cfg systemType.ConnectionConfig
+		if err = json.Unmarshal(rawCfg, &cfg); err != nil {
+			continue
+		}
+		if cfg.DAL == nil || cfg.DAL.Params == nil {
+			continue
+		}
+		dsn, ok := cfg.DAL.Params["dsn"].(string)
+		if !ok || dsn == "" {
+			continue
+		}
+		enc, encErr := secrets.EncryptDalConnectionDSN(id, dsn)
+		if encErr != nil {
+			return encErr
+		}
+		if enc == dsn {
+			continue
+		}
+		cfg.DAL.Params["dsn"] = enc
+		out, merr := json.Marshal(cfg)
+		if merr != nil {
+			return merr
+		}
+		pending = append(pending, pendingUpdate{id: id, config: out})
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+
+	for _, p := range pending {
+		if err = s.Exec(ctx, s.Dialect.GOQU().Update("dal_connections").
+			Set(goqu.Record{"config": p.config}).
+			Where(goqu.C("id").Eq(p.id))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func fix_2026_12_15_extendAnomalyFindingsForWindowSubject(ctx context.Context, s *Store) (err error) {
+	tbl, err := s.DataDefiner.TableLookup(ctx, "anomaly_findings")
+	if errors.IsNotFound(err) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if tbl.ColumnByIdent("subject_key") == nil {
+		if err = addColumn(ctx, s, "anomaly_findings", &dal.Attribute{
+			Ident: "SubjectKey",
+			Type:  &dal.TypeText{Length: 255, Nullable: true},
+			Store: &dal.CodecAlias{Ident: "subject_key"},
+		}); err != nil {
+			return err
+		}
+	}
+	return s.Exec(ctx, s.Dialect.GOQU().Update("anomaly_findings").
+		Set(goqu.Record{"subject_key": ""}).
+		Where(goqu.C("subject_key").IsNull()))
 }
