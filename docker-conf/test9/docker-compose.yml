@@ -2,9 +2,9 @@
 #
 #   docker compose up -d
 #
-# TOKEN минтится из живой сессии test9 (см. agents/backup/README.md,
-# agents/stroykontrol/mint-token.sh) и прописывается в .env.
-# MinIO для backup-агента переиспользуется общий (agents/backup/docker-compose.yml,
+# TOKEN минтится из живой сессии test9 (см. github.com/Madnikulin50/pnp-backup README,
+# github.com/Madnikulin50/pnp-stroykontrol mint-token.sh) и прописывается в .env.
+# MinIO для backup-агента переиспользуется общий (github.com/Madnikulin50/pnp-backup docker-compose.yml,
 # host.docker.internal:9000) — отдельный тут не поднимаем.
 services:
   server:

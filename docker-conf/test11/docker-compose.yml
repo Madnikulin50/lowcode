@@ -2,9 +2,9 @@
 #
 #   docker compose up -d
 #
-# TOKEN минтится из живой сессии test11 (см. agents/backup/README.md,
-# agents/stroykontrol/mint-token.sh) и прописывается в .env.
-# MinIO для backup-агента переиспользуется общий (agents/backup/docker-compose.yml,
+# TOKEN минтится из живой сессии test11 (см. github.com/Madnikulin50/pnp-backup README,
+# github.com/Madnikulin50/pnp-stroykontrol mint-token.sh) и прописывается в .env.
+# MinIO для backup-агента переиспользуется общий (github.com/Madnikulin50/pnp-backup docker-compose.yml,
 # host.docker.internal:9000) — отдельный тут не поднимаем.
 #
 # Агентские порты сдвинуты (8095-8099) относительно docker-conf/test9,
@@ -83,13 +83,13 @@ services:
       - server
 
   stroykontrol:
-    # Не публикуется в docker hub — собери локально: make -C agents/stroykontrol ddebug
-    image: pnp-stroykontrol:${VERSION}
+    # Образ публикуется CI из github.com/Madnikulin50/pnp-stroykontrol (тег = версия).
+    image: docker.io/madnikulin50/pnp-stroykontrol:1.0.0
     restart: always
     extra_hosts:
       - "host.docker.internal:${LOCAL}"
     environment:
-      # Самоэнролл через AGENT_SHARED_SECRET (см. agents/sdk/authtoken.go,
+      # Самоэнролл через AGENT_SHARED_SECRET (см. github.com/Madnikulin50/pnp-agent-sdk authtoken.go,
       # server/app/agent_enroll.go) — та же строка, что и у backup/cmdb/invest
       # выше. TOKEN — старый ручной способ (mint-token.sh), в приоритете,
       # если задан явно.

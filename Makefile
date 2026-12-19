@@ -1,4 +1,4 @@
-.PHONY: dev test lint fresh audit drelease ddebug dpush drelease-agents ddebug-agents \
+.PHONY: dev test lint fresh audit drelease ddebug dpush \
         verify verify.hygiene verify.staged verify.ci verify.full verify.watch verify.baseline
 
 VERSION     ?= 2026.09.20
@@ -63,9 +63,6 @@ ddebug:
 dpush:
 	@(cd $(CURDIR) && docker push $(DOCKER_USER)/pnp-lowcode:$(VERSION))
 
-drelease-agents:
-	$(MAKE) -C $(CURDIR)/agents drelease VERSION=$(VERSION) DOCKER_USER=$(DOCKER_USER)
-
 # --- AI guard -----------------------------------------------------------------
 # Быстрая таргетированная проверка после правок ИИ (см. docs/ai-guard.md).
 # Блокируют только НОВЫЕ проблемы: сборка server/cmd/corteza, go vet и go test
@@ -94,9 +91,6 @@ verify.watch:      ## периодически повторять verify (INTERV
 
 verify.baseline:   ## принять текущие падения как известные (обновить baseline)
 	@scripts/verify-ai.sh --changed --update-baseline
-
-ddebug-agents:
-	$(MAKE) -C $(CURDIR)/agents ddebug VERSION=$(VERSION)
 
 
 

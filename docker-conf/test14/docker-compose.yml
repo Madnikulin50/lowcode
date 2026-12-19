@@ -88,9 +88,8 @@ services:
       - "1"
 
   syslog-agent:
-    build:
-      context: ../../agents/syslog
-    image: pnp-syslog-agent:${VERSION}
+    # Образ публикуется CI из github.com/Madnikulin50/pnp-syslog (тег = версия).
+    image: docker.io/madnikulin50/pnp-syslog:1.0.0
     restart: always
     env_file: [ .env ]
     environment:

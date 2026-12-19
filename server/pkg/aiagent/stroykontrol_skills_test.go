@@ -2,17 +2,40 @@ package aiagent
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
 
+// stroykontrolSkillsDir resolves the skills directory in this order:
+//  1. STROYKONTROL_SKILLS_DIR env (a local clone of github.com/Madnikulin50/pnp-stroykontrol);
+//  2. sibling checkout ../pnp-stroykontrol/skills next to the lowcode repo;
+//  3. the committed minimal fixture under testdata (always present).
+//
+// The skills live in the pnp-stroykontrol repository since the agents
+// extraction (specs/006-agents-external-repos); the fixture keeps this
+// test green without any external clone.
+func stroykontrolSkillsDir(t *testing.T) string {
+	t.Helper()
+	if dir := os.Getenv("STROYKONTROL_SKILLS_DIR"); dir != "" {
+		return dir
+	}
+	for _, dir := range []string{
+		"../../../pnp-stroykontrol/skills",
+		filepath.Join("testdata", "stroykontrol-skills"),
+	} {
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			return dir
+		}
+	}
+	t.Skip("stroykontrol skills directory not found")
+	return ""
+}
+
 // the skills the stroykontrol agent ships must stay loadable
 func TestStroykontrolSkillsLoad(t *testing.T) {
-	const dir = "../../../agents/stroykontrol/skills"
-	if _, err := os.Stat(dir); err != nil {
-		t.Skip("agents directory is not part of this checkout")
-	}
+	dir := stroykontrolSkillsDir(t)
 
 	skills, errs := LoadSkillDir(dir)
 	require.Empty(t, errs)

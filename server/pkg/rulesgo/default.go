@@ -133,9 +133,10 @@ func RemoteCatalog() []RemoteSpec {
 		{Type: "backup/restore", Service: "backup", Operation: "restore", Async: true, Ingest: "backup-ingest-restore"},
 		{Type: "backup/prune", Service: "backup", Operation: "prune", Async: true, Ingest: "backup-ingest-job"},
 		{Type: "backup/due", Service: "backup", Operation: "due", Async: false},
-		// Остальные операции backup-агента (по дескрипторам agents/backup/agent/descriptors.go).
+		// Остальные операции backup-агента (по дескрипторам pnp-backup/agent/descriptors.go,
+		// репозиторий github.com/Madnikulin50/pnp-backup).
 		// Async без Ingest: агент сам пишет результаты в Compose (snapshots/destruction_acts),
-		// поллер не нужен — как и в цепочках agents/backup/compose/chains.mjs.
+		// поллер не нужен — как и в цепочках pnp-backup compose/chains.mjs.
 		{Type: "backup/vault", Service: "backup", Operation: "vault", Async: true},
 		{Type: "backup/scan", Service: "backup", Operation: "scan", Async: true},
 		{Type: "backup/clean-point", Service: "backup", Operation: "clean-point", Async: false},

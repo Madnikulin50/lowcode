@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { mintToken, detectBase, apiFactory, setOf } from '../agents/invest/compose/helpers.mjs'
+import { mintToken, detectBase, apiFactory, setOf } from './lib/compose-helpers.mjs'
 import {
   HELP_MARK,
   generateNamespaceHelp,

@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process'
 import {
   mintToken, detectBase, apiFactory, setOf,
-} from '../agents/invest/compose/helpers.mjs'
+} from './lib/compose-helpers.mjs'
 
 const HELP_MARK = '<!-- compose-help:v1 -->'
 const FORCE = process.env.FORCE === '1' || process.argv.includes('--force')

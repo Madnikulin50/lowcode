@@ -3,7 +3,7 @@
 #   docker compose up -d
 #
 # БД test13 должна существовать на локальном PostgreSQL (create database test13).
-# MinIO для агента переиспользуется общий (agents/backup/docker-compose.yml,
+# MinIO для агента переиспользуется общий (github.com/Madnikulin50/pnp-backup docker-compose.yml,
 # host.docker.internal:9000) — отдельный тут не поднимаем.
 #
 # Агентский порт 8101 сдвинут относительно test11 (8095-8100), чтобы стеки
@@ -21,13 +21,13 @@ services:
       - ./data/server:/data
 
   pto:
-    # Не публикуется в docker hub — собери локально: make -C agents/pto ddebug
-    image: pnp-pto:${VERSION}
+    # Образ публикуется CI из github.com/Madnikulin50/pnp-pto (тег = версия).
+    image: docker.io/madnikulin50/pnp-pto:1.0.0
     restart: always
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      # Самоэнролл через AGENT_SHARED_SECRET (agents/sdk/authtoken.go,
+      # Самоэнролл через AGENT_SHARED_SECRET (github.com/Madnikulin50/pnp-agent-sdk authtoken.go,
       # server/app/agent_enroll.go) — та же строка, что у других агентов.
       TOKEN: ${TOKEN:-}
       AGENT_SHARED_SECRET: ${AGENT_SHARED_SECRET:-}
