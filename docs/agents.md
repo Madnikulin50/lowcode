@@ -1,5 +1,11 @@
 # Руководство разработчика агентов
 
+> **Актуализация 2026-12-18:** пути `agents/...` в этом документе относятся к
+> состоянию монорепы на момент написания. Код агентов перемещён в репозитории
+> `github.com/Madnikulin50/pnp-*` (specs/006-agents-external-repos);
+> соответствие: `agents/sdk` → pnp-agent-sdk, `agents/<имя>` → pnp-<имя>,
+> `agents/services/<имя>` → pnp-<имя>, `agents/dspm|faris` → pnp-compose-*.
+
 Как добавить вычислительный сервис рядом с платформой: контракт SDK, HTTP, палитра rule chains, пространство Compose и поставка в Docker. Архитектура — в [architecture.md](architecture.md), стенды — в [deploy.md](deploy.md).
 
 Аудитория: человек, который пишет новый агент или скилл на Go и подключает его к Compose.

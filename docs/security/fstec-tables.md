@@ -1,5 +1,11 @@
 # Таблицы модели угроз и поверхности атаки (формат ФСТЭК)
 
+> **Актуализация 2026-12-18:** пути `agents/...` в этом документе относятся к
+> состоянию монорепы на момент написания. Код агентов перемещён в репозитории
+> `github.com/Madnikulin50/pnp-*` (specs/006-agents-external-repos);
+> соответствие: `agents/sdk` → pnp-agent-sdk, `agents/<имя>` → pnp-<имя>,
+> `agents/services/<имя>` → pnp-<имя>, `agents/dspm|faris` → pnp-compose-*.
+
 Версия: 2026-11-14 · Ветка `2026.10.x`.
 Машиночитаемый источник: [fstec-threat-model.yaml](fstec-threat-model.yaml),
 [fstec-attack-surface.yaml](fstec-attack-surface.yaml).

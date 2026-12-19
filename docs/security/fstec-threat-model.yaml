@@ -42,7 +42,7 @@ system:
   scope_in:
     - server/ (монолитный бэкенд Go)
     - client3/ (7 SPA на Vue 3)
-    - agents/ (продуктовые агенты и скиллы)
+    - pnp-* репозитории (продуктовые агенты и скиллы, github.com/Madnikulin50)
     - docker-conf/ (конфигурация развёртывания, переменные окружения)
     - Интеграции LLM (Ollama), MCP, IdP (SAML/OIDC), СУБД, объектные хранилища
   scope_out:

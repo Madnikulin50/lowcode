@@ -10,7 +10,7 @@ docker-conf/
   test11/    # сервер :28084 + агенты 8095–8099 + stroykontrol :8100
 ```
 
-Корневой `docker-compose.yml` поднимает **только сервер** (без агентов). Отдельный `agents/docker-compose.yml` — агенты + MinIO, без сервера. Для полного контура используйте `docker-conf/`.
+Корневой `docker-compose.yml` поднимает **только сервер** (без агентов). Код агентов — в репозиториях `github.com/Madnikulin50/pnp-*` (см. AGENTS.md «Репозитории агентов»); локальный подъём агента с собственным compose (у backup — с MinIO) описан в README его репозитория. Для полного контура используйте `docker-conf/`.
 
 ---
 
@@ -156,7 +156,7 @@ Health: `http://<DOMAIN>/healthcheck`.
 Образ stroykontrol **не публикуется** в Docker Hub. Сначала соберите его:
 
 ```bash
-make -C agents/stroykontrol ddebug VERSION=2026.09.20
+docker build -t pnp-stroykontrol:dev https://github.com/Madnikulin50/pnp-stroykontrol.git VERSION=2026.09.20
 ```
 
 Получится локальный тег `pnp-stroykontrol:2026.09.20`. Затем:
@@ -200,15 +200,9 @@ make ddebug VERSION=2026.09.20
 Агенты (backup, cmdb, invest, calc-evm, scan-cidr):
 
 ```bash
-make drelease-agents VERSION=2026.09.20   # build + push docker.io/madnikulin50/pnp-*
-make ddebug-agents VERSION=2026.09.20     # локальные теги pnp-backup:… и т.д.
-```
-
-stroykontrol в `agents/Makefile` не входит:
-
-```bash
-make -C agents/stroykontrol ddebug VERSION=2026.09.20
-```
+Релизы агентов больше не собираются из монорепы: тег `vX.Y.Z` в репозитории
+агента публикует образ CI (см. README соответствующего pnp-* репозитория).
+Локальная сборка — `make ddebug` в клоне репозитория агента.
 
 Для стенда на локальных тегах в `.env`:
 
@@ -233,7 +227,7 @@ export COMPOSE_API=http://127.0.0.1:28083/api/compose
 export COMPOSE_DSN='postgres://USER:PASS@127.0.0.1:5432/test9?sslmode=disable'
 export AUTH_API=http://127.0.0.1:28083
 
-cd agents/backup/compose
+git clone https://github.com/Madnikulin50/pnp-backup && cd pnp-backup/compose
 BACKUP_AGENT_URL=http://localhost:8087/api node apply.mjs
 
 cd ../../cmdb/compose
@@ -250,7 +244,7 @@ CALC_EVM_URL=http://localhost:8088/api \
 Демо-данные invest:
 
 ```bash
-cd agents/invest/compose
+git clone https://github.com/Madnikulin50/pnp-invest && cd pnp-invest/compose
 COMPOSE_API=http://127.0.0.1:28083/api/compose node seed.mjs
 ```
 
@@ -261,7 +255,7 @@ export COMPOSE_API=http://127.0.0.1:28084/api/compose
 export COMPOSE_DSN='postgres://USER:PASS@127.0.0.1:5432/test11?sslmode=disable'
 export AUTH_API=http://127.0.0.1:28084
 
-cd agents/stroykontrol/compose
+git clone https://github.com/Madnikulin50/pnp-stroykontrol && cd pnp-stroykontrol/compose
 STROYKONTROL_WEB_URL=http://localhost:8100 node apply.mjs
 ```
 
@@ -277,7 +271,7 @@ docker compose up -d --force-recreate stroykontrol
 Seed стройконтроля (тяжёлый, тысячи записей и docx):
 
 ```bash
-cd agents/stroykontrol/compose
+git clone https://github.com/Madnikulin50/pnp-stroykontrol && cd pnp-stroykontrol/compose
 COMPOSE_DSN='postgres://USER:PASS@127.0.0.1:5432/test11?sslmode=disable' \
 COMPOSE_API=http://127.0.0.1:28084/api/compose \
   node seed.mjs
@@ -294,7 +288,7 @@ Rule chains держатся в памяти процесса: после `docke
 Стенды **не** поднимают MinIO: backup-агент ходит на `host.docker.internal:9000`. Отдельный compose:
 
 ```bash
-cd agents/backup
+git clone https://github.com/Madnikulin50/pnp-backup && cd pnp-backup
 docker compose up -d
 ```
 
@@ -305,7 +299,7 @@ docker compose up -d
 
 Ключи в `.env` стенда (`MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`) должны совпасть. Пароли источников бэкапа (SMB, БД) не кладутся в Compose: на агенте задайте `BACKUP_SECRET_<handle>`.
 
-Альтернатива: MinIO внутри `agents/docker-compose.yml` (сервис `minio`, агент `--minio-endpoint=minio:9000`). Тогда backup из `docker-conf` нужно перенацелить — сейчас он жёстко смотрит на хост `:9000`.
+Альтернатива: MinIO из compose-файла pnp-backup (сервис `minio`, агент `--minio-endpoint=minio:9000`). Тогда backup из `docker-conf` нужно перенацелить — сейчас он жёстко смотрит на хост `:9000`.
 
 ---
 
@@ -335,7 +329,7 @@ ollama pull qwen3:8b  # модель чата по умолчанию (CHAT_MODE
 Токен:
 
 1. Предпочтительно `AGENT_SHARED_SECRET` (одинаковый в `.env` сервера и `environment` агента) → `POST /agents/enroll`.
-2. Иначе `TOKEN` — длинный JWT (mint из `auth_oa2tokens`, см. `agents/stroykontrol/mint-token.sh`). Короткий токен из UI (~2 часа) для долгоживущего контейнера не годится.
+2. Иначе `TOKEN` — длинный JWT (mint из `auth_oa2tokens`, см. `mint-token.sh` в репозитории pnp-stroykontrol). Короткий токен из UI (~2 часа) для долгоживущего контейнера не годится.
 
 calc-evm и scan-cidr к Compose сами не ходят: их вызывают rule chains, результат пишут цепочки.
 
@@ -413,9 +407,9 @@ docker compose up -d
 
 **Агенты 401.** Пустой `AGENT_SHARED_SECRET` у сервера (маршрут enroll не смонтирован) или разные строки у сервера и агента. После смены секрета: `docker compose up -d --force-recreate`.
 
-**stroykontrol: empty comparison / 404 namespace.** В command зашит чужой `--namespace`. Возьмите ID из `agents/stroykontrol/compose/applied.json` после apply.
+**stroykontrol: empty comparison / 404 namespace.** В command зашит чужой `--namespace`. Возьмите ID из `compose/applied.json` (репозиторий pnp-stroykontrol) после apply.
 
-**Не стартует stroykontrol.** Нет локального образа — `make -C agents/stroykontrol ddebug`. Внутри нужен `pdftoppm` (есть в Dockerfile).
+**Не стартует stroykontrol.** Нет локального образа — `docker build -t pnp-stroykontrol:dev https://github.com/Madnikulin50/pnp-stroykontrol.git`. Внутри нужен `pdftoppm` (есть в Dockerfile).
 
 **Чат не отвечает.** Ollama не слушает `:11434` или модель не скачана. `OLLAMA_URL` в `.env` сервера.
 

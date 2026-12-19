@@ -59,7 +59,7 @@ http_routes:
 
 agents:
   contract: lowcode.agent.v1
-  sdk: agents/sdk/service.go
+  sdk: pnp-agent-sdk/service.go (github.com/Madnikulin50/pnp-agent-sdk)
   routes: ["GET /health", "GET /api/meta", "GET /api/skills/{handle}", "POST /api/register", "POST /api/jobs", "GET /api/jobs", "GET /api/jobs/{id}", "GET /api/jobs/{id}/items", "POST /api/call/{op}", "алиасы операций"]
   findings:
     - {id: A-1, finding: "SDK не проверяет входящую аутентификацию (только Recoverer и CORS)", impact: "любой, кто достигает порт, запускает операции: сканирование, бэкап/restore, расчёты", recommendation: "общий секрет или проверка JWT платформы в middleware SDK; до этого — закрыть порты сетью", threats: [T-22]}

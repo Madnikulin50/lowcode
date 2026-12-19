@@ -1,5 +1,11 @@
 # Архитектура платформы low-code — диаграммы C4
 
+> **Актуализация 2026-12-18:** пути `agents/...` в этом документе относятся к
+> состоянию монорепы на момент написания. Код агентов перемещён в репозитории
+> `github.com/Madnikulin50/pnp-*` (specs/006-agents-external-repos);
+> соответствие: `agents/sdk` → pnp-agent-sdk, `agents/<имя>` → pnp-<имя>,
+> `agents/services/<имя>` → pnp-<имя>, `agents/dspm|faris` → pnp-compose-*.
+
 Диаграммы по модели [C4](https://c4model.com/) для репозитория `lowcode`
 (форк Corteza с агентами, rule chains, MCP и LLM-интеграцией).
 Открываются в draw.io / diagrams.net: **File → Open** или drag-and-drop файла

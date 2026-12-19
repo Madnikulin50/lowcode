@@ -1,5 +1,11 @@
 # Чистое развёртывание
 
+> **Актуализация 2026-12-18:** пути `agents/...` в этом документе относятся к
+> состоянию монорепы на момент написания. Код агентов перемещён в репозитории
+> `github.com/Madnikulin50/pnp-*` (specs/006-agents-external-repos);
+> соответствие: `agents/sdk` → pnp-agent-sdk, `agents/<имя>` → pnp-<имя>,
+> `agents/services/<имя>` → pnp-<имя>, `agents/dspm|faris` → pnp-compose-*.
+
 Платформа **без продуктовых пространств и без агентов**: пустой Compose, стандартные webapp (one / compose / admin / workflow / reporter / privacy / discovery). Пространства `backup`, `cmdb`, `invest`, `stroykontrol` и вызовы `apply.mjs` **не входят**.
 
 Стенд с агентами и готовыми namespace — в [deploy.md](deploy.md). Архитектура — в [architecture.md](architecture.md).

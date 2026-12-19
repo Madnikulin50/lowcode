@@ -1,5 +1,5 @@
 /**
- * Shared Corteza provisioning helpers (same pattern as agents/cmdb/compose/apply.mjs).
+ * Shared Corteza provisioning helpers (same pattern as pnp-cmdb compose/apply.mjs (github.com/Madnikulin50/pnp-cmdb)).
  */
 import { execFileSync } from 'node:child_process'
 import { createHash, createHmac } from 'node:crypto'

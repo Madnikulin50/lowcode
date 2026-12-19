@@ -1,5 +1,11 @@
 # Backup Verify: задачи разработки — фаза 1 (MVP)
 
+> **Актуализация 2026-12-18:** пути `agents/...` в этом документе относятся к
+> состоянию монорепы на момент написания. Код агентов перемещён в репозитории
+> `github.com/Madnikulin50/pnp-*` (specs/006-agents-external-repos);
+> соответствие: `agents/sdk` → pnp-agent-sdk, `agents/<имя>` → pnp-<имя>,
+> `agents/services/<имя>` → pnp-<имя>, `agents/dspm|faris` → pnp-compose-*.
+
 Редакция 0.2 · 2026-11-24
 Основание: [ТЗ_BackupVerify_п-01.md](ТЗ_BackupVerify_п-01.md) §6 (фаза 1), решения А1–А7 (утверждены).
 Кодовое имя агента: `backup-verify` (handle `bv`), namespace `/ns/backup-verify`, порты 8090 (test9) / 8101 (test11).

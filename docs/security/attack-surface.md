@@ -79,7 +79,7 @@ curl -s http://localhost:$HTTP_PORT/api/docs/ | head   # встроенная д
 
 ## 3. Агенты (N4, N5)
 
-Агенты — отдельные процессы с собственным HTTP API по контракту `lowcode.agent.v1` (`agents/sdk/service.go`).
+Агенты — отдельные процессы с собственным HTTP API по контракту `lowcode.agent.v1` (pnp-agent-sdk, `service.go`).
 
 Маршруты каждого агента: `GET /health`, `GET /api/meta`, `GET /api/skills/{handle}`, `POST /api/register`, `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/jobs/{id}/items`, `POST /api/call/{op}` и алиасы операций.
 
