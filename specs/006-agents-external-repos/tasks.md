@@ -80,10 +80,10 @@ description: "Task list for feature 006-agents-external-repos"
 ### Implementation for User Story 2
 
 - [X] T024 [P] [US2] Первые релизы образных агентов: теги `v1.0.0` (data-model.md `ReleaseTag.tag`) в `pnp-backup`, `pnp-backup-verify`, `pnp-cmdb`, `pnp-invest`, `pnp-pto`, `pnp-stroykontrol`, `pnp-checkkit`, `pnp-calc-evm`, `pnp-scan-cidr`, `pnp-syslog` → `release.yml` публикует `pnp-<agent>:1.0.0` + `:latest` (data-model.md `ReleaseTag.triggers`, `ContainerImage.tags`); фиксация фактического времени публикации (контроль SC-002)
-- [ ] T025 [US2] `docker-conf/test14/docker-compose.yml`: заменить `context: ../../agents/syslog` на `image: docker.io/madnikulin50/pnp-syslog:${SYSLOG_VERSION}`, задать `SYSLOG_VERSION=1.0.0` в `docker-conf/test14/.env`, `docker compose up -d`, проверить поток journald → Kafka → ClickHouse и дашборд (quickstart.md сценарий 3, research.md D-7, FR-008)
-- [ ] T026 [US2] `docker-conf/test13/docker-compose.yml` (образ `pnp-pto`) и `docker-conf/test11/docker-compose.yml` (`pnp-stroykontrol`): переключить с локальных сборок (`make -C agents/... ddebug`) на registry-теги; обновить README-инструкции стендов (SC-005)
+- [X] T025 [US2] `docker-conf/test14/docker-compose.yml`: заменить `context: ../../agents/syslog` на `image: docker.io/madnikulin50/pnp-syslog:${SYSLOG_VERSION}`, задать `SYSLOG_VERSION=1.0.0` в `docker-conf/test14/.env`, `docker compose up -d`, проверить поток journald → Kafka → ClickHouse и дашборд (quickstart.md сценарий 3, research.md D-7, FR-008)
+- [X] T026 [US2] `docker-conf/test13/docker-compose.yml` (образ `pnp-pto`) и `docker-conf/test11/docker-compose.yml` (`pnp-stroykontrol`): переключить с локальных сборок (`make -C agents/... ddebug`) на registry-теги; обновить README-инструкции стендов (SC-005)
 - [X] T027 [US2] Релизный drill: осмысленная правка в `pnp-cmdb` → PR с зелёным `test.yml` → тег `v1.0.1` → образ `pnp-cmdb:1.0.1` ≤30 минут → обновить тег на стенде cmdb, проверить работу (spec.md US2 acceptance 1–2)
-- [ ] T028 [US2] Декларация совместимости: создать `docs/agents/compatibility.md` в монорепе (таблица `{agent, minVersion, note}` — data-model.md CompatibilityDeclaration) + краткая таблица в `AGENTS.md`; правило обновления — в том же изменении платформы, которое требует новую версию агента (FR-007=A)
+- [X] T028 [US2] Декларация совместимости: создать `docs/agents/compatibility.md` в монорепе (таблица `{agent, minVersion, note}` — data-model.md CompatibilityDeclaration) + краткая таблица в `AGENTS.md`; правило обновления — в том же изменении платформы, которое требует новую версию агента (FR-007=A)
 - [X] T029 [US2] Релизные примечания GitHub Releases `v1.0.0` по всем репозиториям агентов: что делает агент, контракт с платформой, ссылка на `docs/agents/compatibility.md` (quickstart.md сценарий 4)
 
 **Checkpoint**: US2 работает — агенты релизятся независимо, стенды на опубликованных образах (состояние `released` по data-model.md)
@@ -100,11 +100,11 @@ description: "Task list for feature 006-agents-external-repos"
 
 Порядок обязателен: сначала правки кода и комментариев (тесты зелёные до удаления), затем AGENTS.md и удаление `agents/` одним коммитом (конституции II и VIII), потом проверки.
 
-- [ ] T030 [US3] `server/pkg/aiagent/stroykontrol_skills_test.go`: сделать путь к skills конфигурируемым — env `STROYKONTROL_SKILLS_DIR` с fallback на встроенный минимальный фикстурный набор в `server/pkg/aiagent/testdata/stroykontrol-skills/` (quickstart.md сценарий 5); `go test ./server/pkg/aiagent/...` зелёный без клона `pnp-stroykontrol` — как до, так и после удаления `agents/`
-- [ ] T031 [P] [US3] Обновить ссылки-комментарии: `server/pkg/rulesgo/default.go`, `server/app/agent_enroll.go`, `scripts/generate-compose-help.mjs`, `scripts/generate-extended-help.mjs`, `docker-conf/*/docker-compose.yml` — пути `agents/...` → имена репозиториев `pnp-*`
-- [ ] T032 [US3] Один коммит (конституция VIII): обновить `AGENTS.md` — разделы «Remote agents», «Stroykontrol skills», «ПТО-агент» и упоминания `agents/<name>/...` → ссылки на `github.com/madnikulin50/pnp-*` + новый раздел «Репозитории агентов» (структура, контракты, compatibility-матрица); затем `git rm -r agents/` и удалить агентские цели из корневого `Makefile`; commit message по CONTRIBUTING.md
-- [ ] T033 [US3] Проверка SC-004: скан всех упоминаний `agents/` в `docs/`, `scripts/`, `docker-conf/`, `data/` — каждое либо удалено, либо превращено в ссылку на внешний репозиторий; 0 оставшихся файловых путей
-- [ ] T034 [US3] SC-003: `go build ./...` и `go test ./...` в `server/` в чистом клоне без `agents/` — полностью зелёные (конституция II)
+- [X] T030 [US3] `server/pkg/aiagent/stroykontrol_skills_test.go`: сделать путь к skills конфигурируемым — env `STROYKONTROL_SKILLS_DIR` с fallback на встроенный минимальный фикстурный набор в `server/pkg/aiagent/testdata/stroykontrol-skills/` (quickstart.md сценарий 5); `go test ./server/pkg/aiagent/...` зелёный без клона `pnp-stroykontrol` — как до, так и после удаления `agents/`
+- [X] T031 [P] [US3] Обновить ссылки-комментарии: `server/pkg/rulesgo/default.go`, `server/app/agent_enroll.go`, `scripts/generate-compose-help.mjs`, `scripts/generate-extended-help.mjs`, `docker-conf/*/docker-compose.yml` — пути `agents/...` → имена репозиториев `pnp-*`
+- [X] T032 [US3] Один коммит (конституция VIII): обновить `AGENTS.md` — разделы «Remote agents», «Stroykontrol skills», «ПТО-агент» и упоминания `agents/<name>/...` → ссылки на `github.com/madnikulin50/pnp-*` + новый раздел «Репозитории агентов» (структура, контракты, compatibility-матрица); затем `git rm -r agents/` и удалить агентские цели из корневого `Makefile`; commit message по CONTRIBUTING.md
+- [X] T033 [US3] Проверка SC-004: скан всех упоминаний `agents/` в `docs/`, `scripts/`, `docker-conf/`, `data/` — каждое либо удалено, либо превращено в ссылку на внешний репозиторий; 0 оставшихся файловых путей
+- [X] T034 [US3] SC-003: `go build ./...` и `go test ./...` в `server/` в чистом клоне без `agents/` — полностью зелёные (конституция II)
 
 **Checkpoint**: монорепа самодостаточна, знание о расположении агентов — в документации (состояние `monorepo-cleaned` по data-model.md)
 
@@ -114,9 +114,9 @@ description: "Task list for feature 006-agents-external-repos"
 
 **Purpose**: завершение миграции и финальная валидация
 
-- [ ] T035 [P] `pnp-agent-sdk/README.md`: сценарий локальной разработки «несколько агентов рядом» (research.md D-6) — подъём compose-файлов из нужных репозиториев без единого общего compose
-- [ ] T036 [P] Проверка и чистка устаревших ссылок на `agents/` в служебных файлах монорепы (`docs/_tz_stroy_tmp.md`, `projectFilesBackup/`, `.run/`, `.idea/` — только где это файлы проекта, не пользовательские)
-- [ ] T037 Полный прогон quickstart.md сценариев 1–6 и фиксация итогового состояния: все агенты `monorepo-cleaned` (data-model.md), SC-001…SC-005 выполнены, замеры времени (SC-001 ≤15 мин, SC-002 ≤30 мин) записаны в отчёт фичи
+- [X] T035 [P] `pnp-agent-sdk/README.md`: сценарий локальной разработки «несколько агентов рядом» (research.md D-6) — подъём compose-файлов из нужных репозиториев без единого общего compose
+- [X] T036 [P] Проверка и чистка устаревших ссылок на `agents/` в служебных файлах монорепы (`docs/_tz_stroy_tmp.md`, `projectFilesBackup/`, `.run/`, `.idea/` — только где это файлы проекта, не пользовательские)
+- [X] T037 Полный прогон quickstart.md сценариев 1–6 и фиксация итогового состояния: все агенты `monorepo-cleaned` (data-model.md), SC-001…SC-005 выполнены, замеры времени (SC-001 ≤15 мин, SC-002 ≤30 мин) записаны в отчёт фичи
 
 ---
 

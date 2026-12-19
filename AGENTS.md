@@ -125,6 +125,8 @@ MCP duplicate возвращает `{record, warnings}` с маской Secret (
 - Руководство разработчика агентов — `docs/agents.md` (пути `pnp-*` эквивалентны бывшим `agents/*`).
 - Разделы ниже («Remote agents», «ПТО-агент» и др.) описывают поведение агентов; исходники — в соответствующих репозиториях.
 
+Краткая матрица совместимости (минимальные версии, полная — `docs/agents/compatibility.md`): все агенты `>= 1.0.0` (backup, backup-verify, cmdb, invest, pto, stroykontrol, checkkit, calc-evm, scan-cidr, syslog); обновляется в том же изменении платформы, которое требует новую версию агента.
+
 ## Kafka ingest (прием данных из Kafka, specs/002-kafka-ingest)
 
 Managed consumer на модуль: конфиг в `ModuleConfigConnector` (type `kafka` +
