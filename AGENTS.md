@@ -127,6 +127,8 @@ MCP duplicate возвращает `{record, warnings}` с маской Secret (
 
 Краткая матрица совместимости (минимальные версии, полная — `docs/agents/compatibility.md`): все агенты `>= 1.0.0` (backup, backup-verify, cmdb, invest, pto, stroykontrol, checkkit, calc-evm, scan-cidr, syslog); обновляется в том же изменении платформы, которое требует новую версию агента.
 
+Локальная отладка агентов в IDE: каждый репозиторий агента содержит `.run/` (GoLand), `.vscode/launch.json` (VSCode), `.env.example`; каноничный гайд — README `pnp-agent-sdk` («Отладка агентов в IDE»).
+
 ## Kafka ingest (прием данных из Kafka, specs/002-kafka-ingest)
 
 Managed consumer на модуль: конфиг в `ModuleConfigConnector` (type `kafka` +
