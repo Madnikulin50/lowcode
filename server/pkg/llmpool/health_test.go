@@ -122,8 +122,14 @@ func TestProbeOpenAIAndHealthTransitions(t *testing.T) {
 	}
 
 	fail.Store(true)
+	// A single failed probe does not flip a healthy server to unhealthy.
+	mon.CheckNow(context.Background())
+	if lastHealth != HealthHealthy {
+		t.Fatalf("expected still healthy after 1 failed probe, got %s", lastHealth)
+	}
+	// Second consecutive failure marks it unhealthy.
 	mon.CheckNow(context.Background())
 	if lastHealth != HealthUnhealthy || p.Status().HealthyServers != 0 {
-		t.Fatalf("expected unhealthy, got %s", lastHealth)
+		t.Fatalf("expected unhealthy after 2 consecutive failures, got %s", lastHealth)
 	}
 }

@@ -3,15 +3,22 @@ package llmpool
 import (
 	"context"
 	"os"
+	"strconv"
 	"sync"
 	"time"
 )
 
+const defaultHealthFailThreshold = 2
+
 // HealthMonitor periodically probes enabled servers and refreshes their
 // health state and discovered model list via the configured HealthHook.
 type HealthMonitor struct {
-	pool     *Pool
-	interval time.Duration
+	pool      *Pool
+	interval  time.Duration
+	threshold int
+
+	mu    sync.Mutex
+	fails map[uint64]int
 }
 
 func NewHealthMonitor(p *Pool) *HealthMonitor {
@@ -21,7 +28,13 @@ func NewHealthMonitor(p *Pool) *HealthMonitor {
 			interval = d
 		}
 	}
-	return &HealthMonitor{pool: p, interval: interval}
+	threshold := defaultHealthFailThreshold
+	if v := os.Getenv("LLM_POOL_HEALTH_FAIL_THRESHOLD"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			threshold = n
+		}
+	}
+	return &HealthMonitor{pool: p, interval: interval, threshold: threshold, fails: map[uint64]int{}}
 }
 
 // CheckNow probes all enabled servers once (also used right after seeding).
@@ -48,17 +61,36 @@ func (m *HealthMonitor) checkServer(ctx context.Context, s ServerSnapshot) {
 		known[mod.Name] = mod.Capabilities
 	}
 	models, err := ProbeServer(ctx, s, known)
-	health := HealthHealthy
-	lastErr := ""
 	if err != nil {
-		health = HealthUnhealthy
-		lastErr = err.Error()
-	} else {
-		models = mergeManualCaps(s.Models, models)
+		m.mu.Lock()
+		m.fails[s.ID]++
+		fails := m.fails[s.ID]
+		m.mu.Unlock()
+
+		currentHealth, inFlight := m.pool.HealthInfo(s.ID)
+		// Under heavy GPU/CPU load a single slow probe is not proof of death:
+		// require several consecutive failures, and never mark a server
+		// unhealthy while it is actively serving generations (call-level
+		// cooldown already protects the pool from failing servers).
+		health := currentHealth
+		if currentHealth != HealthUnhealthy && fails >= m.threshold && inFlight == 0 {
+			health = HealthUnhealthy
+		}
+		m.pool.SetHealth(s.ID, health)
+		if m.pool.onHealth != nil {
+			// models == nil tells the registry to keep the known model list.
+			_ = m.pool.onHealth(ctx, s.ID, health, err.Error(), nil)
+		}
+		return
 	}
-	m.pool.SetHealth(s.ID, health)
+
+	m.mu.Lock()
+	m.fails[s.ID] = 0
+	m.mu.Unlock()
+	models = mergeManualCaps(s.Models, models)
+	m.pool.SetHealth(s.ID, HealthHealthy)
 	if m.pool.onHealth != nil {
-		_ = m.pool.onHealth(ctx, s.ID, health, lastErr, models)
+		_ = m.pool.onHealth(ctx, s.ID, HealthHealthy, "", models)
 	}
 }
 

@@ -1,6 +1,7 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -107,32 +108,16 @@ func aiResponsesSchema(req *aiResponsesRequest) string {
 	return s
 }
 
-// aiResponsesSem — семафор конкурентности генераций: локальная модель на
-// CPU не переживает 3–4 одновременных запроса (вызовы ползут и рвутся по
-// таймауту у всех). Лишние запросы ждут в очереди, а не падают.
-var aiResponsesSem = newAIResponsesSem()
+// aiResponsesLimiter — динамический семафор конкурентности генераций.
+var aiResponsesLimiter = defaultAILimiter
 
-func newAIResponsesSem() chan struct{} {
-	return make(chan struct{}, aiResponsesConcurrency())
-}
-
-func aiResponsesConcurrency() int {
-	if v := strings.TrimSpace(os.Getenv("AI_RESPONSES_CONCURRENCY")); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+// aiGatewayRetries — сколько раз шлюз перезапускает оборванный mid-stream
+// schema-вызов (в дополнение к повторам пула до первого чанка). Schema-вызовы
+// однотонны и не вызывают инструментов, поэтому полный перезапуск безопасен.
+func aiGatewayRetries() int {
+	if v := strings.TrimSpace(os.Getenv("AI_RESPONSES_RETRIES")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
 			return n
-		}
-	}
-	// When the pool defines per-server concurrency caps, size the process-wide
-	// semaphore to the sum of healthy servers' MaxInFlight (minimum 2).
-	if llmpool.Default.HasEnabledServers() {
-		sum := 0
-		for _, s := range llmpool.Default.Status().Servers {
-			if s.Enabled && s.Health != llmpool.HealthUnhealthy && s.MaxInFlight > 0 {
-				sum += s.MaxInFlight
-			}
-		}
-		if sum > 2 {
-			return sum
 		}
 	}
 	return 2
@@ -152,10 +137,11 @@ func aiStatusHandler(w http.ResponseWriter, r *http.Request) {
 		writeAIResponsesError(w, http.StatusUnauthorized, "unauthorized", "authentication required")
 		return
 	}
+	inUse, capacity := aiResponsesLimiter.Stats()
 	out := map[string]any{
 		"concurrency": map[string]any{
-			"capacity": cap(aiResponsesSem),
-			"inUse":    len(aiResponsesSem),
+			"capacity": capacity,
+			"inUse":    inUse,
 		},
 		"pool": llmpool.Default.Status(),
 	}
@@ -204,25 +190,16 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	started := time.Now()
-	select {
-	case aiResponsesSem <- struct{}{}:
-		defer func() { <-aiResponsesSem }()
-	case <-r.Context().Done():
+	if err := aiResponsesLimiter.Acquire(r.Context()); err != nil {
 		writeAIResponsesError(w, http.StatusGatewayTimeout, "ai_queue_timeout", "очередь генераций не освободилась")
 		return
 	}
+	defer aiResponsesLimiter.Release()
+
 	var text, usedModel, usedServer string
 	var promptTokens, completionTokens int
 
 	if schemaRaw := aiResponsesSchema(&req); schemaRaw != "" {
-		// Schema-bound call: one shot on the raw model with grammar-constrained
-		// decoding (no agent tools, no retry loop — the caller journals and
-		// validates replies itself).
-		// Потолок вывода по роли отнимается от окна OLLAMA_NUM_CTX (45056):
-		// reader/reviewer 4k → под промпт 40960 токенов, composer 8k → 36864.
-		// 95% ответов читателя — до 4k токенов; на GPU с частичной выгрузкой весов
-		// длинная генерация 8k раздувает KV-кэш до OOM и обрыва потока без usage,
-		// а при обрезке на 4k префикс спасает SalvageTruncatedJSON.
 		outputCap := int64(4096)
 		if strings.HasPrefix(req.Text.Format.Name, "inzh_three_composer") {
 			outputCap = 8192
@@ -230,48 +207,12 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 		if req.MaxOutputTokens > 0 && req.MaxOutputTokens < outputCap {
 			outputCap = req.MaxOutputTokens
 		}
-		cli, err := chat.NewClientStructuredForPrompt(model, req.Text.Format.Schema, len(system)+len(user), outputCap)
-		if err != nil {
-			writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_unavailable", err.Error())
-			return
-		}
-		msgs := make([]*einoSchema.Message, 0, 2)
-		if system != "" {
-			msgs = append(msgs, einoSchema.SystemMessage(system))
-		}
-		msgs = append(msgs, einoSchema.UserMessage(user))
-		// Стриминг: чанки текут с первых секунд генерации — таймаут первого
-		// байта не срабатывает на долгих ответах локальной модели, обрыв
-		// соединения виден сразу, а не через 30 минут молчаливого ожидания.
-		sr, err := cli.Stream(r.Context(), msgs)
+		var err error
+		text, usedModel, usedServer, promptTokens, completionTokens, err = runAISchemaCall(r.Context(), model, req.Text.Format.Schema, system, user, outputCap)
 		if err != nil {
 			writeAIStructuredError(w, err)
 			return
 		}
-		defer cli.Close()
-		defer sr.Close()
-		var sb strings.Builder
-		for {
-			chunk, err := sr.Recv()
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			if err != nil {
-				writeAIStructuredError(w, err)
-				return
-			}
-			if chunk == nil {
-				continue
-			}
-			sb.WriteString(chunk.Content)
-			if chunk.ResponseMeta != nil && chunk.ResponseMeta.Usage != nil {
-				promptTokens = chunk.ResponseMeta.Usage.PromptTokens
-				completionTokens = chunk.ResponseMeta.Usage.CompletionTokens
-			}
-		}
-		text = sb.String()
-		usedModel = cli.Model()
-		usedServer = cli.LastServerHandle()
 	} else {
 		registry := aiagent.DefaultRegistry()
 		if registry == nil {
@@ -337,6 +278,88 @@ func aiResponsesHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// runAISchemaCall выполняет schema-вызов с повтором при mid-stream обрывах.
+// Внутренний пул повторяет только до первого чанка; здесь ответ накапливается
+// в локальном буфере и уходит клиенту целиком, поэтому транзиентный обрыв даже
+// посреди генерации безопасно перезапускается с нуля на другой ноде пула
+// (сервер сбоя уже ушёл в cooldown при Release(err)).
+func runAISchemaCall(ctx context.Context, model string, schema json.RawMessage, system, user string, outputCap int64) (text, usedModel, usedServer string, promptTokens, completionTokens int, err error) {
+	maxTries := 1 + aiGatewayRetries()
+	if maxTries < 1 {
+		maxTries = 1
+	}
+
+	for attempt := 0; attempt < maxTries; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return "", "", "", 0, 0, err
+		}
+		text, usedModel, usedServer, promptTokens, completionTokens, err = runAISchemaOnce(ctx, model, schema, system, user, outputCap)
+		if err == nil {
+			return text, usedModel, usedServer, promptTokens, completionTokens, nil
+		}
+		if ctx.Err() != nil {
+			return "", "", "", 0, 0, ctx.Err()
+		}
+
+		ce := llmpool.ClassifyError(err)
+		if ce == nil || ce.Kind != llmpool.ErrKindTransient {
+			return "", "", "", 0, 0, err
+		}
+		if attempt+1 < maxTries {
+			backoff := time.Duration(1<<attempt) * time.Second
+			timer := time.NewTimer(backoff)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return "", "", "", 0, 0, ctx.Err()
+			case <-timer.C:
+			}
+		}
+	}
+	return "", "", "", 0, 0, err
+}
+
+func runAISchemaOnce(ctx context.Context, model string, schema json.RawMessage, system, user string, outputCap int64) (string, string, string, int, int, error) {
+	cli, err := chat.NewClientStructuredForPrompt(model, schema, len(system)+len(user), outputCap)
+	if err != nil {
+		return "", "", "", 0, 0, err
+	}
+	msgs := make([]*einoSchema.Message, 0, 2)
+	if system != "" {
+		msgs = append(msgs, einoSchema.SystemMessage(system))
+	}
+	msgs = append(msgs, einoSchema.UserMessage(user))
+
+	sr, err := cli.Stream(ctx, msgs)
+	if err != nil {
+		cli.Close()
+		return "", "", "", 0, 0, err
+	}
+	defer cli.Close()
+	defer sr.Close()
+
+	var sb strings.Builder
+	var promptTokens, completionTokens int
+	for {
+		chunk, err := sr.Recv()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return "", "", "", 0, 0, err
+		}
+		if chunk == nil {
+			continue
+		}
+		sb.WriteString(chunk.Content)
+		if chunk.ResponseMeta != nil && chunk.ResponseMeta.Usage != nil {
+			promptTokens = chunk.ResponseMeta.Usage.PromptTokens
+			completionTokens = chunk.ResponseMeta.Usage.CompletionTokens
+		}
+	}
+	return sb.String(), cli.Model(), cli.LastServerHandle(), promptTokens, completionTokens, nil
+}
+
 // writeAIStructuredError отличает переполнение окна модели (Ollama 0.40 без
 // context-shift возвращает 400) от транзиентных сбоев: повтор того же промпта
 // бессмыслен, вызывающий код должен уменьшить часть, а не жечь backoff-ретраи.
@@ -349,7 +372,7 @@ func writeAIStructuredError(w http.ResponseWriter, err error) {
 		writeAIResponsesError(w, http.StatusBadRequest, "model_capability_mismatch", err.Error())
 	case errors.Is(err, llmpool.ErrModelNotInPool):
 		writeAIResponsesError(w, http.StatusServiceUnavailable, "model_unavailable", err.Error())
-	case errors.Is(err, llmpool.ErrNoHealthyServer):
+	case errors.Is(err, llmpool.ErrNoHealthyServer) || errors.Is(err, llmpool.ErrPoolBusy):
 		writeAIResponsesError(w, http.StatusServiceUnavailable, "ai_pool_exhausted", err.Error())
 	default:
 		msg := strings.ToLower(err.Error())

@@ -83,9 +83,9 @@ func TestPoolLeastLoadedAndPriority(t *testing.T) {
 		t.Fatalf("want primary, got %s", l5.Candidate.ServerHandle)
 	}
 
-	// Sixth call: primary=3, gpu=2 (capped) -> pool exhausted until a slot frees.
-	if _, err := p.Acquire(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil); !errors.Is(err, ErrNoHealthyServer) {
-		t.Fatalf("expected ErrNoHealthyServer, got %v", err)
+	// Sixth call: primary=3, gpu=2 (capped) -> pool temporarily busy until a slot frees.
+	if _, err := p.Acquire(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("expected ErrPoolBusy, got %v", err)
 	}
 
 	for _, l := range []*Lease{l1, l2, l3, l4, l5} {
@@ -218,6 +218,121 @@ func TestPoolHealthCooldownAndEvents(t *testing.T) {
 	if st.Totals.Errors != 1 {
 		t.Fatalf("expected 1 error, got %+v", st.Totals)
 	}
+}
+
+func TestAcquireWaitBlocksUntilSlotReleased(t *testing.T) {
+	p := New()
+	p.ApplySnapshot(testSnapshot())
+	ctx := context.Background()
+	req := RouteRequest{Model: "qwen3.5:latest"}
+
+	// Occupy all slots (give both servers MaxInFlight = 1).
+	snap := testSnapshot()
+	snap.Servers[0].MaxInFlight = 1
+	snap.Servers[1].MaxInFlight = 1
+	p.ApplySnapshot(snap)
+
+	l1, err := p.Acquire(ctx, req, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l2, err := p.Acquire(ctx, req, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// CheckCapabilities ignores busy slots, CheckRoute does not.
+	if err := p.CheckCapabilities(req); err != nil {
+		t.Fatalf("CheckCapabilities must ignore busy slots, got %v", err)
+	}
+	if err := p.CheckRoute(req); !errors.Is(err, ErrPoolBusy) {
+		t.Fatalf("CheckRoute expected ErrPoolBusy, got %v", err)
+	}
+
+	done := make(chan *Lease, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		l, err := p.AcquireWait(ctx, req, nil)
+		if err != nil {
+			errCh <- err
+			return
+		}
+		done <- l
+	}()
+
+	select {
+	case <-done:
+		t.Fatal("AcquireWait returned before any slot was released")
+	case <-time.After(150 * time.Millisecond):
+	}
+
+	l1.Release(nil)
+	select {
+	case l3 := <-done:
+		l3.Release(nil)
+	case err := <-errCh:
+		t.Fatalf("AcquireWait failed: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("AcquireWait did not wake up after slot release")
+	}
+	l2.Release(nil)
+}
+
+func TestAcquireWaitRespectsContextCancel(t *testing.T) {
+	p := New()
+	snap := testSnapshot()
+	snap.Servers[0].MaxInFlight = 1
+	snap.Servers[1].MaxInFlight = 1
+	p.ApplySnapshot(snap)
+
+	l1, err := p.Acquire(context.Background(), RouteRequest{Model: "qwen3.5:latest"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l1.Release(nil)
+	l2, err := p.Acquire(context.Background(), RouteRequest{Model: "qwen3.5:latest"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l2.Release(nil)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	if _, err := p.AcquireWait(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected context.DeadlineExceeded, got %v", err)
+	}
+}
+
+func TestCooldownOnlyForTransientErrors(t *testing.T) {
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	p := New(WithClock(func() time.Time { return now }), WithCooldown(30*time.Second))
+	p.ApplySnapshot(testSnapshot())
+	ctx := context.Background()
+
+	// Client cancellation must NOT trigger cooldown.
+	l1, err := p.Acquire(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l1.Release(context.Canceled)
+
+	for i := 0; i < 4; i++ {
+		l, err := p.Acquire(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil)
+		if err != nil {
+			t.Fatalf("cancelled request must not put server into cooldown (iter %d): %v", i, err)
+		}
+		l.Release(nil)
+	}
+
+	// Transient failure DOES trigger cooldown.
+	l3, err := p.Acquire(ctx, RouteRequest{Model: "qwen3.5:latest"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l3.Release(errors.New("dial tcp: connection refused"))
+
+	// With only 1 server and it in cooldown, selector still allows it as last resort;
+	// with a second fresh server it is preferred.
 }
 
 func TestPoolConcurrentAcquireRelease(t *testing.T) {

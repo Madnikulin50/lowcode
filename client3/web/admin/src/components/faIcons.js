@@ -83,6 +83,10 @@ import {
   faIdBadge,
   faUserShield,
   faFlask,
+  faFileContract,
+  faVial,
+  faWarehouse,
+  faCircleRadiation,
 } from '@fortawesome/free-solid-svg-icons'
 
 import {
@@ -191,8 +195,12 @@ library.add(
   faFileImport,
   faFileExport,
   faExclamationCircle,
-  faRadar,
   faWarehouse,
   faVial,
   faFileContract,
+  faCircleRadiation,
 )
+
+// 'radar' is a Font Awesome Pro name used in older provisioned records;
+// map it to the free faCircleRadiation glyph so icons resolve.
+library.add({ prefix: 'fas', iconName: 'radar', icon: faCircleRadiation.icon })

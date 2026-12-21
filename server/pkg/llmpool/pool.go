@@ -2,6 +2,7 @@ package llmpool
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strconv"
 	"sync"
@@ -10,8 +11,9 @@ import (
 )
 
 const (
-	defaultCooldown    = 30 * time.Second
-	defaultMaxAttempts = 3
+	defaultCooldown       = 30 * time.Second
+	defaultMaxAttempts    = 3
+	defaultAcquireTimeout = 10 * time.Minute
 )
 
 // ProbedModel describes a model discovered on a live backend.
@@ -75,6 +77,7 @@ type Pool struct {
 	cooldown  time.Duration
 	now       func() time.Time
 	onHealth  HealthHook
+	notifyCh  chan struct{}
 }
 
 var Default = New()
@@ -84,6 +87,7 @@ func New(opts ...Option) *Pool {
 		runtime:  make(map[uint64]*serverRuntime),
 		cooldown: envDuration("LLM_POOL_COOLDOWN", defaultCooldown),
 		now:      time.Now,
+		notifyCh: make(chan struct{}),
 	}
 	for _, o := range opts {
 		o(p)
@@ -120,6 +124,7 @@ func (p *Pool) ApplySnapshot(snap *Snapshot) {
 
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	defer p.broadcastLocked()
 	seen := make(map[uint64]bool, len(snap.Servers))
 	for _, s := range snap.Servers {
 		seen[s.ID] = true
@@ -168,6 +173,7 @@ func (p *Pool) SetHealth(serverID uint64, h HealthState) {
 		if h == HealthHealthy {
 			rt.consecutiveFails = 0
 		}
+		p.broadcastLocked()
 	}
 }
 
@@ -255,8 +261,34 @@ func (p *Pool) Status() PoolStatus {
 func (p *Pool) CheckRoute(req RouteRequest) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	_, _, err := p.selectCandidate(p.Snapshot(), req, nil)
+	_, _, err := p.selectCandidate(p.Snapshot(), req, nil, false)
 	return err
+}
+
+// CheckCapabilities verifies that req can be served in principle (model or
+// fallback exists and meets capability/window constraints), ignoring current
+// saturation, cooldown and transient health state.
+func (p *Pool) CheckCapabilities(req RouteRequest) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, _, err := p.selectCandidate(p.Snapshot(), req, nil, true)
+	return err
+}
+
+// HealthInfo returns the current health state and in-flight count of a server.
+func (p *Pool) HealthInfo(serverID uint64) (HealthState, int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if rt, ok := p.runtime[serverID]; ok {
+		return rt.health, rt.inFlight
+	}
+	return HealthUnknown, 0
+}
+
+// broadcastLocked wakes up all goroutines waiting in AcquireWait. Caller holds p.mu.
+func (p *Pool) broadcastLocked() {
+	close(p.notifyCh)
+	p.notifyCh = make(chan struct{})
 }
 
 // Acquire selects the best candidate, increments its in-flight counter and
@@ -271,7 +303,7 @@ func (p *Pool) Acquire(ctx context.Context, req RouteRequest, exclude map[uint64
 	defer p.mu.Unlock()
 
 	p.rr++
-	cand, fallback, err := p.selectCandidate(snap, req, exclude)
+	cand, fallback, err := p.selectCandidate(snap, req, exclude, false)
 	if err != nil {
 		return nil, err
 	}
@@ -308,6 +340,49 @@ func (p *Pool) Acquire(ctx context.Context, req RouteRequest, exclude map[uint64
 	return lease, nil
 }
 
+// AcquireWait behaves like Acquire but waits (with backoff and slot-release
+// notifications) when all suitable servers are temporarily at MaxInFlight
+// capacity, cooling down after a transient failure or marked unhealthy.
+// Permanent errors (ErrModelNotInPool, CapabilityError) are returned at once.
+// The wait is bounded by ctx and LLM_POOL_ACQUIRE_TIMEOUT (default 10m).
+func (p *Pool) AcquireWait(ctx context.Context, req RouteRequest, exclude map[uint64]bool) (*Lease, error) {
+	started := p.now()
+	timeout := envDuration("LLM_POOL_ACQUIRE_TIMEOUT", defaultAcquireTimeout)
+
+	for {
+		lease, err := p.Acquire(ctx, req, exclude)
+		if err == nil {
+			return lease, nil
+		}
+		if !errors.Is(err, ErrPoolBusy) && !errors.Is(err, ErrNoHealthyServer) {
+			return nil, err
+		}
+		if timeout > 0 && p.now().Sub(started) >= timeout {
+			return nil, err
+		}
+
+		p.mu.Lock()
+		ch := p.notifyCh
+		p.mu.Unlock()
+
+		wait := 250 * time.Millisecond
+		if timeout > 0 {
+			if rem := timeout - p.now().Sub(started); rem < wait {
+				wait = rem
+			}
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		case <-timer.C:
+		case <-ch:
+			timer.Stop()
+		}
+	}
+}
+
 func (p *Pool) finishAttempt(lease *Lease, callErr error) {
 	c := lease.Candidate
 	p.mu.Lock()
@@ -318,13 +393,19 @@ func (p *Pool) finishAttempt(lease *Lease, callErr error) {
 		}
 		if callErr != nil {
 			rt.totalErrors++
-			rt.consecutiveFails++
-			rt.cooldownUntil = p.now().Add(p.cooldown)
+			// Cooldown is a penalty for backend/infrastructure faults only:
+			// client cancellation, context overflow and request validation
+			// errors do not make a healthy server less available.
+			if ce := ClassifyError(callErr); ce != nil && ce.Kind == ErrKindTransient {
+				rt.consecutiveFails++
+				rt.cooldownUntil = p.now().Add(p.cooldown)
+			}
 		} else {
 			rt.consecutiveFails = 0
 			rt.cooldownUntil = time.Time{}
 		}
 	}
+	p.broadcastLocked()
 	ev := RouteEvent{
 		Timestamp:      p.now().UTC(),
 		ModelRequested: lease.RequestedModel,

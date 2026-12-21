@@ -35,6 +35,7 @@ const (
 
 var (
 	ErrNoHealthyServer       = errors.New("no healthy LLM servers available in the pool")
+	ErrPoolBusy              = errors.New("all LLM servers hosting the model are temporarily busy")
 	ErrModelNotInPool        = errors.New("requested model is not available on any LLM server in the pool")
 	ErrCapabilityMismatch    = errors.New("no LLM server in the pool satisfies the model capabilities required by this call")
 	ErrPromptContextExceeded = errors.New("prompt exceeds the context window of all candidate models")

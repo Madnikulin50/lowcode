@@ -51,7 +51,13 @@ func ClassifyError(err error) *ClassifiedError {
 	if errors.As(err, &capErr) {
 		return &ClassifiedError{Kind: ErrKindFatal, Code: "model_capability_mismatch", Err: err}
 	}
-	if errors.Is(err, ErrNoHealthyServer) || errors.Is(err, ErrModelNotInPool) {
+	if errors.Is(err, ErrPoolBusy) {
+		return &ClassifiedError{Kind: ErrKindTransient, Code: "ai_pool_exhausted", Err: err}
+	}
+	if errors.Is(err, ErrNoHealthyServer) {
+		return &ClassifiedError{Kind: ErrKindTransient, Code: "ai_pool_exhausted", Err: err}
+	}
+	if errors.Is(err, ErrModelNotInPool) {
 		return &ClassifiedError{Kind: ErrKindFatal, Code: "model_unavailable", Err: err}
 	}
 

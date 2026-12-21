@@ -209,7 +209,7 @@ func (c *Client) pooledGenerate(ctx context.Context, msgs []*schema.Message, opt
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		lease, err := llmpool.Default.Acquire(ctx, req, exclude)
+		lease, err := llmpool.Default.AcquireWait(ctx, req, exclude)
 		if err != nil {
 			if lastErr != nil && errors.Is(lastErr, llmpool.ErrPromptContextExceeded) {
 				return nil, lastErr
@@ -263,7 +263,14 @@ func hasLargerWindowCandidate(req llmpool.RouteRequest, currentWin int) bool {
 			continue
 		}
 		for _, m := range s.Models {
-			if strings.EqualFold(m.Name, req.Model) && m.Enabled && m.Capabilities.ContextWindow > currentWin {
+			if !strings.EqualFold(m.Name, req.Model) || !m.Enabled {
+				continue
+			}
+			win := m.Capabilities.ContextWindow
+			if s.NumCtx > 0 && (win == 0 || s.NumCtx < win) {
+				win = s.NumCtx
+			}
+			if win > currentWin {
 				return true
 			}
 		}
@@ -274,9 +281,10 @@ func hasLargerWindowCandidate(req llmpool.RouteRequest, currentWin int) bool {
 func (c *Client) pooledStream(ctx context.Context, msgs []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
 	req := c.routeRequest(msgs)
 
-	// Validate that at least one candidate exists before returning a reader,
-	// without inflating call counters or recording a synthetic event.
-	if err := llmpool.Default.CheckRoute(req); err != nil {
+	// Reject permanent mismatches (unknown model or unsupported capabilities)
+	// synchronously, without failing on temporary saturation — the goroutine
+	// below uses AcquireWait to queue for a free slot.
+	if err := llmpool.Default.CheckCapabilities(req); err != nil {
 		return nil, err
 	}
 
@@ -292,7 +300,7 @@ func (c *Client) pooledStream(ctx context.Context, msgs []*schema.Message, opts 
 			if ctx.Err() != nil {
 				return
 			}
-			lease, acqErr := llmpool.Default.Acquire(ctx, req, exclude)
+			lease, acqErr := llmpool.Default.AcquireWait(ctx, req, exclude)
 			if acqErr != nil {
 				if lastErr != nil && errors.Is(lastErr, llmpool.ErrPromptContextExceeded) {
 					sw.Send(nil, lastErr)

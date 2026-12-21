@@ -252,7 +252,9 @@ func (c *Client) stream(ctx context.Context, method, path string, data any, fn f
 		}
 	}
 
-	return nil
+	// Surface scanner errors (e.g. unexpected EOF on mid-stream TCP abort)
+	// instead of silently reporting a truncated stream as complete.
+	return scanner.Err()
 }
 
 // GenerateResponseFunc is a function that [Client.Generate] invokes every time

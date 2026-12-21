@@ -152,3 +152,25 @@ cd client3/web/admin && yarn build
    - В прогоне `isso-3-10-kzh1-13-3nodes-*` все три ноды одновременно держали по
      активному вызову (`inFlight=1`): GPU `.78` завершила `reader.three.p0002`
      за 32 с, параллельно на `cpu-69` и `host-local` шли `p0001`/`p0003`/`p0004`.
+
+
+## 6. Финальная приёмка высокого приоритета (2026-12-21)
+
+- **Исправления надёжности**: `AcquireWait` (ожидание свободного слота с уведомлением `notifyCh`),
+  cooldown только за транзиентные ошибки, порог health-fails с защитой активных генераций,
+  динамический `aiLimiter`, шлюзовый retry mid-stream обрыва (`runAISchemaCall`) и патч
+  `return scanner.Err()` в vendor `eino-contrib/ollama/api/client.go`.
+- **Живой прогон ПТО**: задание `isso-3-10-kzh1-13-poolfix-1797855725` завершилось со статусом
+  `done` (~67 мин). Все вызовы выполнены живьём (`reused_from_job_id` пустой). В пуле:
+  `calls=17, errors=0` (`default` GPU `.78` — 13 вызовов, `host-local` — 4 вызова, `cpu-69`
+  офлайн — 0 вызовов, полностью обходится). Ошибок `ai_pool_exhausted` и `model_capability_mismatch`
+  — **0** (у предыдущего прогона `3nodes-v2` было 4 `failed` с `ai_pool_exhausted`).
+- **UI в браузере (T055)**: проверено в headless Chrome (CDP) на RU и EN — карточка пула,
+  модалки сервера и модели открываются/закрываются, подписи пула переведены, сырых `pool.*` нет.
+  Исправлены предсуществующие баги админки: неимпортированные иконки в `admin/src/components/faIcons.js`,
+  `base: './'` в `admin/vite.config.js`, вложенность ключей в `system.ai.yaml`. На стенде
+  `LOCALE_LANGUAGES=ru,en`.
+- **Тесты**: `pkg/llmpool`, `pkg/chat`, `pkg/secrets`, `compose/rest`, `system/rest` зелёные
+  (`-race`), `lib/vue` — 61/61. В широком прогоне `pkg/system/compose` остаются несвязанные
+  предсуществующие сбои (`pkg/dal`, `pkg/envoyx/json`, `compose/service/values`, `Test_sink_SignURL`,
+  `TestUpsertRansomIncident_*` — последние связаны с чужими незакоммиченными правками в дереве).

@@ -11,7 +11,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const singletons = vueRuntimeSingletons(__dirname)
 
 export default defineConfig({
-  base: './',
+  // Server serves shared bundles from /webapp-assets/* and rewrites <base href> to /admin/,
+  // so relative './webapp-assets' would resolve to the nonexistent /admin/webapp-assets/*.
+  base: '/',
   build: withQuietRollup({ assetsDir: 'webapp-assets' }),
   plugins: [    {
       name: 'html-base-inject',

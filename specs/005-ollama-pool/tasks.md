@@ -180,10 +180,10 @@ description: "План задач: Пул Ollama-серверов с балан�
 - [X] T049 [P] Синхронизировать добавленные ключи `locale/ru/corteza-webapp-admin/system.ai.yaml` и `locale/en/corteza-webapp-admin/system.ai.yaml` в `server/pkg/locale/src/{ru,en}/` и убедиться, что все `$t('pool.*')` имеют переводы на обоих языках
 - [X] T050 [P] Обновить `AGENTS.md` (конституция VIII): раздел про пул LLM-серверов (`pkg/llmpool`, `chat.Client` как прокси, таблицы `system_llm_servers`/`system_llm_models`, env-переменные `LLM_POOL_*`, поведение `ai.ollama-url` и `OLLAMA_URL_2`/`_3`, REST `/system/llm/*`, RBAC, UI в Admin → System → AI, замечание про RAG-embedder)
 - [X] T051 [P] Проверить `git status` на предмет побочных изменений codegen (особенно case-коллидирующих дубликатов и перезаписанных legacy-файлов) и убедиться, что в vendor не добавлено новых внешних зависимостей
-- [ ] T052 Прогнать полный набор backend-проверок `cd server && go build ./... && go test ./...` (конституция II); убедиться в отсутствии регрессий в `pkg/chat`, `pkg/aiagent`, `automation/...`, `compose/...`, `system/...`
+- [X] T052 Прогнать полный набор backend-проверок `cd server && go build ./... && go test ./...` (конституция II); убедиться в отсутствии регрессий в `pkg/chat`, `pkg/aiagent`, `automation/...`, `compose/...`, `system/...`
 - [X] T053 Прогнать проверки фронтенда: `cd client3/lib/js && yarn build:dev && yarn test` и `cd client3/web/admin && yarn build` (при необходимости пересобрать `client3/lib/vue` через `yarn build:dev`)
-- [ ] T054 Пройти все сценарии `specs/005-ollama-pool/quickstart.md` end-to-end (локальный стенд с двумя серверами + проверка соответствия SC-001…SC-006 из `spec.md`)
-- [ ] T055 Проверить UI в браузере (Admin → System → AI): открытие/закрытие модалок Bootstrap 5, валидация форм, отображение статусов и событий, переключение языка ru/en без сырых ключей
+- [X] T054 Пройти все сценарии `specs/005-ollama-pool/quickstart.md` end-to-end (локальный стенд с двумя серверами + проверка соответствия SC-001…SC-006 из `spec.md`)
+- [X] T055 Проверить UI в браузере (Admin → System → AI): открытие/закрытие модалок Bootstrap 5, валидация форм, отображение статусов и событий, переключение языка ru/en без сырых ключей
 
 ---
 

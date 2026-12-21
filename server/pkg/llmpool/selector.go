@@ -12,8 +12,11 @@ type scoredCandidate struct {
 }
 
 // selectCandidate finds the best server for req across the fallback chain.
+// When ignoreCapacity is true (read-only capability checks), live load,
+// cooldown, health flags and exclusion lists are ignored so callers can tell
+// permanent model/capability mismatches apart from temporary saturation.
 // Caller must hold p.mu.
-func (p *Pool) selectCandidate(snap *Snapshot, req RouteRequest, exclude map[uint64]bool) (Candidate, bool, error) {
+func (p *Pool) selectCandidate(snap *Snapshot, req RouteRequest, exclude map[uint64]bool, ignoreCapacity bool) (Candidate, bool, error) {
 	chain := modelFallbackChain(snap, req.Model)
 	if len(chain) == 0 {
 		return Candidate{}, false, fmt.Errorf("%w: %s", ErrModelNotInPool, req.Model)
@@ -47,14 +50,16 @@ func (p *Pool) selectCandidate(snap *Snapshot, req RouteRequest, exclude map[uin
 					sawHealthy = true
 				}
 			}
-			if exclude[s.ID] {
-				continue
-			}
-			if rt != nil && rt.health == HealthUnhealthy {
-				continue
-			}
-			if rt != nil && s.MaxInFlight > 0 && rt.inFlight >= s.MaxInFlight {
-				continue
+			if !ignoreCapacity {
+				if exclude[s.ID] {
+					continue
+				}
+				if rt != nil && rt.health == HealthUnhealthy {
+					continue
+				}
+				if rt != nil && s.MaxInFlight > 0 && rt.inFlight >= s.MaxInFlight {
+					continue
+				}
 			}
 			if s.MaxPromptBytes > 0 && req.PromptBytes > s.MaxPromptBytes {
 				continue
@@ -143,11 +148,11 @@ func (p *Pool) selectCandidate(snap *Snapshot, req RouteRequest, exclude map[uin
 	if lastCapErr != nil {
 		return Candidate{}, false, lastCapErr
 	}
-	if sawModel && !sawHealthy {
-		return Candidate{}, false, fmt.Errorf("%w: all servers hosting %q are unhealthy", ErrNoHealthyServer, req.Model)
-	}
 	if sawModel {
-		return Candidate{}, false, fmt.Errorf("%w: all servers hosting %q are at capacity or excluded", ErrNoHealthyServer, req.Model)
+		if !sawHealthy {
+			return Candidate{}, false, fmt.Errorf("%w: all servers hosting %q are unhealthy", ErrNoHealthyServer, req.Model)
+		}
+		return Candidate{}, false, fmt.Errorf("%w: all servers hosting %q are at capacity or excluded", ErrPoolBusy, req.Model)
 	}
 	return Candidate{}, false, fmt.Errorf("%w: %s", ErrModelNotInPool, req.Model)
 }

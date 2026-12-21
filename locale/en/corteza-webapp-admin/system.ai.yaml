@@ -1,163 +1,159 @@
 list:
   title: AI models, toolkits & agents
-
-editor:
-  title: Ollama models
-  sync: Sync from Ollama
-  enabled: Enable AI features
-  enabledHelp: When disabled, model pickers return an empty list. Role defaults still apply on the server until you clear them.
-  ollamaURL: Ollama URL
-  ollamaURLPlaceholder: http://127.0.0.1:11434
-  ollamaURLHelp: Used as the initial pool server when the registry is empty (and for RAG embeddings). Leave empty to use OLLAMA_URL → OLLAMA_HOST → localhost. Manage servers in the “LLM server pool” section below.
-  ollamaURLEffective: "Currently using {url} (from {source})"
-  save: Save changes
-  saved: Saved
-  roles:
-    title: Default model by purpose
-    help: Each purpose uses its own default. Empty = CHAT_MODEL env or built-in default (qwen3:8b).
-    fallback: (env / built-in default)
-    composeChat: Compose chat
-    composeChatHelp: AI chat on compose pages and warmup default.
-    mcpAgent: MCP agents
-    mcpAgentHelp: Default model for catalog agents (crud-agent, assistant, …) unless an agent sets its own.
-    automationChat: Automation chat
-    automationChatHelp: Workflow assistant chat.
-    rulesgoAi: Rulesgo AI nodes
-    rulesgoAiHelp: AI nodes inside rule chains.
-  catalog:
-    title: Model catalog
-    help: Empty catalog means no filter — all Ollama chat models are available. Once you sync or add entries, only enabled models appear in pickers.
-    empty: Catalog is empty (no filter). Models load from Ollama automatically; or click “Sync from Ollama”.
-    loading: Loading models from Ollama…
-    discoverEmpty: Ollama returned no chat models. Check OLLAMA_HOST / URL and that models are pulled.
-    add: Add model
-    remove: Remove
-    warmup: Warmup
-    notePlaceholder: Optional note
-    pickerOnly: Available in picker
-    toolsYes: tools
-    toolsNo: no tools
-    columns:
-      name: Model
-      enabled: On
-      tools: Tools
-      usedAs: Used as
-  agents:
-    title: Agents
-    help: Built-in agents come with the server. Saving an agent writes only that handle into the database (overlay). Reset removes the overlay and restores the built-in. YAML in AI_AGENTS_DIR wins over the database and cannot be edited here.
-    empty: No agents.
-    add: Add agent
-    edit: Edit
-    reset: Reset
-    remove: Remove
-    cancel: Cancel
+title: Ollama models
+sync: Sync from Ollama
+enabled: Enable AI features
+enabledHelp: When disabled, model pickers return an empty list. Role defaults still apply on the server until you clear them.
+ollamaURL: Ollama URL
+ollamaURLPlaceholder: http://127.0.0.1:11434
+ollamaURLHelp: Used as the initial pool server when the registry is empty (and for RAG embeddings). Leave empty to use OLLAMA_URL → OLLAMA_HOST → localhost. Manage servers in the “LLM server pool” section below.
+ollamaURLEffective: Currently using {url} (from {source})
+save: Save changes
+saved: Saved
+roles:
+  title: Default model by purpose
+  help: Each purpose uses its own default. Empty = CHAT_MODEL env or built-in default (qwen3:8b).
+  fallback: (env / built-in default)
+  composeChat: Compose chat
+  composeChatHelp: AI chat on compose pages and warmup default.
+  mcpAgent: MCP agents
+  mcpAgentHelp: Default model for catalog agents (crud-agent, assistant, …) unless an agent sets its own.
+  automationChat: Automation chat
+  automationChatHelp: Workflow assistant chat.
+  rulesgoAi: Rulesgo AI nodes
+  rulesgoAiHelp: AI nodes inside rule chains.
+catalog:
+  title: Model catalog
+  help: Empty catalog means no filter — all Ollama chat models are available. Once you sync or add entries, only enabled models appear in pickers.
+  empty: Catalog is empty (no filter). Models load from Ollama automatically; or click “Sync from Ollama”.
+  loading: Loading models from Ollama…
+  discoverEmpty: Ollama returned no chat models. Check OLLAMA_HOST / URL and that models are pulled.
+  add: Add model
+  remove: Remove
+  warmup: Warmup
+  notePlaceholder: Optional note
+  pickerOnly: Available in picker
+  toolsYes: tools
+  toolsNo: no tools
+  columns:
+    name: Model
+    enabled: true
+    tools: Tools
+    usedAs: Used as
+agents:
+  title: Agents
+  help: Built-in agents come with the server. Saving an agent writes only that handle into the database (overlay). Reset removes the overlay and restores the built-in. YAML in AI_AGENTS_DIR wins over the database and cannot be edited here.
+  empty: No agents.
+  add: Add agent
+  edit: Edit
+  reset: Reset
+  remove: Remove
+  cancel: Cancel
+  handle: Handle
+  description: Description
+  model: Model
+  maxSteps: Max steps
+  enabled: true
+  toolkits: Toolkits
+  skills: Skills
+  allSkills: All skills
+  skillsHelp: 'Skills the agent may load on demand: it sees their names and when they apply, and loads the instructions only when a task needs them.'
+  confirm: Ask for confirmation (create/delete/restore/prune)
+  confirmHelp: MCP agent_call has no “yes” step — leave this off for agents invoked from MCP or rule chains.
+  prompt: System prompt
+  source: Source
+  sourceBuiltin: built-in
+  sourceSettings: database
+  sourceFile: file
+toolkits:
+  title: External toolkits
+  help: HTTP agents discovered via GET {url}/meta. Built-in compose.* kits cannot be replaced. Empty database overlay uses CMDB/BACKUP/INVEST_AGENT_URL and optional AI_TOOLKITS. Saving writes only ai.toolkits.
+  empty: No external toolkits.
+  add: Add toolkit
+  edit: Edit
+  reset: Reset
+  remove: Remove
+  cancel: Cancel
+  handle: Handle
+  handleHelp: Short name (cmdb, backup, …). Names starting with compose. are reserved.
+  url: URL
+  urlHelp: Base URL of the agent API (http or https), without a trailing slash.
+  urlInvalid: URL must be http or https with a host.
+  token: Token
+  tokenHelp: Optional Bearer token sent to /meta and /jobs.
+  enabled: true
+  test: Test connection
+  testEmpty: Connected, but /meta listed no tools.
+  reserved: Handle cannot start with compose.
+  source: Source
+  sourceEnv: env
+  sourceSettings: database
+pool:
+  title: LLM server pool
+  summary: 'Healthy: {healthy}/{enabled} · In-flight: {inFlight} · Calls: {calls} · Errors: {errors} · Failovers: {failovers}'
+  refresh: Refresh
+  add: Add server
+  empty: No servers registered. On startup an empty registry is seeded from ai.ollama-url / OLLAMA_URL.
+  test: Test
+  edit: Edit
+  remove: Delete
+  save: Save
+  cancel: Cancel
+  saved: Server saved
+  testConnection: Test connection
+  noModels: No models discovered yet — click “Test”
+  addModelHint: Add model manually
+  addModelPrompt: 'Model name on server “{server}”:'
+  modelEditHint: Click to configure model capabilities and fallback
+  callsErrors: 'calls: {calls}, errors: {errors}'
+  confirmDelete: Remove server “{name}” from the pool? In-flight calls will finish; no new calls will be routed to it.
+  probeOk: 'Connection OK ({ms} ms), models found: {count}'
+  probeFail: 'Server unreachable: {error}'
+  columns:
+    status: Status
+    server: Server
+    backend: Backend
+    priority: Priority
+    load: Load
+    models: Models (S — structured, T — tools, V — vision)
+    actions: Actions
+  health:
+    unknown: Checking
+    healthy: Healthy
+    unhealthy: Unhealthy
+    disabled: Disabled
+  form:
     handle: Handle
-    description: Description
+    name: Name
+    backend: Backend type
+    url: Server URL
+    secret: Bearer token
+    secretOptional: Optional if the server requires no authentication
+    clearSecret: Remove saved token
+    priority: Priority (lower = higher)
+    maxInFlight: Max concurrent calls (0 = unlimited)
+    maxPromptBytes: Max prompt size, bytes (0 = unlimited)
+    numCtx: Context window (num_ctx, 0 = env)
+    enabled: Server enabled for routing
+  modal:
+    createTitle: Add LLM server
+    editTitle: LLM server settings
+  modelModal:
+    title: Model {name}
+    help: Manual settings are preserved during automatic discovery (manualCaps).
+    enabled: Model enabled for routing
+    structured: Supports structured output (JSON Schema / grammar)
+    tools: Supports native tool calling
+    vision: Supports image input (vision)
+    contextWindow: Maximum context window, tokens (0 = unknown)
+    fallback: Fallback model
+    fallbackPlaceholder: Model name to use when this one is unavailable
+  events:
+    title: Routing log (recent events)
+    time: Time
     model: Model
-    maxSteps: Max steps
-    enabled: On
-    toolkits: Toolkits
-    skills: Skills
-    allSkills: All skills
-    skillsHelp: 'Skills the agent may load on demand: it sees their names and when they apply, and loads the instructions only when a task needs them.'
-    confirm: Ask for confirmation (create/delete/restore/prune)
-    confirmHelp: MCP agent_call has no “yes” step — leave this off for agents invoked from MCP or rule chains.
-    prompt: System prompt
-    source: Source
-    sourceBuiltin: built-in
-    sourceSettings: database
-    sourceFile: file
-  toolkits:
-    title: External toolkits
-    help: HTTP agents discovered via GET {url}/meta. Built-in compose.* kits cannot be replaced. Empty database overlay uses CMDB/BACKUP/INVEST_AGENT_URL and optional AI_TOOLKITS. Saving writes only ai.toolkits.
-    empty: No external toolkits.
-    add: Add toolkit
-    edit: Edit
-    reset: Reset
-    remove: Remove
-    cancel: Cancel
-    handle: Handle
-    handleHelp: Short name (cmdb, backup, …). Names starting with compose. are reserved.
-    url: URL
-    urlHelp: Base URL of the agent API (http or https), without a trailing slash.
-    urlInvalid: URL must be http or https with a host.
-    token: Token
-    tokenHelp: Optional Bearer token sent to /meta and /jobs.
-    enabled: On
-    test: Test connection
-    testEmpty: Connected, but /meta listed no tools.
-    reserved: Handle cannot start with compose.
-    source: Source
-    sourceEnv: env
-    sourceSettings: database
-
-
-  pool:
-    title: LLM server pool
-    summary: "Healthy: {healthy}/{enabled} · In-flight: {inFlight} · Calls: {calls} · Errors: {errors} · Failovers: {failovers}"
-    refresh: Refresh
-    add: Add server
-    empty: No servers registered. On startup an empty registry is seeded from ai.ollama-url / OLLAMA_URL.
-    test: Test
-    edit: Edit
-    remove: Delete
-    save: Save
-    cancel: Cancel
-    saved: Server saved
-    testConnection: Test connection
-    noModels: No models discovered yet — click “Test”
-    addModelHint: Add model manually
-    addModelPrompt: "Model name on server “{server}”:"
-    modelEditHint: Click to configure model capabilities and fallback
-    callsErrors: "calls: {calls}, errors: {errors}"
-    confirmDelete: "Remove server “{name}” from the pool? In-flight calls will finish; no new calls will be routed to it."
-    probeOk: "Connection OK ({ms} ms), models found: {count}"
-    probeFail: "Server unreachable: {error}"
-    columns:
-      status: Status
-      server: Server
-      backend: Backend
-      priority: Priority
-      load: Load
-      models: Models (S — structured, T — tools, V — vision)
-      actions: Actions
-    health:
-      unknown: Checking
-      healthy: Healthy
-      unhealthy: Unhealthy
-      disabled: Disabled
-    form:
-      handle: Handle
-      name: Name
-      backend: Backend type
-      url: Server URL
-      secret: Bearer token
-      secretOptional: Optional if the server requires no authentication
-      clearSecret: Remove saved token
-      priority: Priority (lower = higher)
-      maxInFlight: Max concurrent calls (0 = unlimited)
-      maxPromptBytes: Max prompt size, bytes (0 = unlimited)
-      numCtx: Context window (num_ctx, 0 = env)
-      enabled: Server enabled for routing
-    modal:
-      createTitle: Add LLM server
-      editTitle: LLM server settings
-    modelModal:
-      title: Model {name}
-      help: Manual settings are preserved during automatic discovery (manualCaps).
-      enabled: Model enabled for routing
-      structured: Supports structured output (JSON Schema / grammar)
-      tools: Supports native tool calling
-      vision: Supports image input (vision)
-      contextWindow: Maximum context window, tokens (0 = unknown)
-      fallback: Fallback model
-      fallbackPlaceholder: Model name to use when this one is unavailable
-    events:
-      title: Routing log (recent events)
-      time: Time
-      model: Model
-      server: Server
-      attempt: Attempt
-      outcome: Outcome
-      duration: Duration
-      ok: ok
+    server: Server
+    attempt: Attempt
+    outcome: Outcome
+    duration: Duration
+    ok: ok
