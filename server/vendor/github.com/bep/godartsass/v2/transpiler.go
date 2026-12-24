@@ -1,4 +1,7 @@
-// Package godartsass provides a Go API for the Dass Sass Embedded protocol.
+// Copyright 2024 Bjørn Erik Pedersen
+// SPDX-License-Identifier: MIT
+
+// Package godartsass provides a Go API for the Dart Sass Embedded protocol.
 //
 // Use the Start function to create and start a new thread safe transpiler.
 // Close it when done.
@@ -18,9 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/cli/safeexec"
-
 	"github.com/bep/godartsass/v2/internal/embeddedsass"
+	"github.com/bep/godartsass/v2/internal/godartsasstesting"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -31,7 +33,7 @@ const defaultDartSassBinaryFilename = "sass"
 var ErrShutdown = errors.New("connection is shut down")
 
 // Start creates and starts a new SCSS transpiler that communicates with the
-// Dass Sass Embedded protocol via Stdin and Stdout.
+// Dart Sass Embedded protocol via Stdin and Stdout.
 //
 // Closing the transpiler will shut down the process.
 //
@@ -43,13 +45,13 @@ func Start(opts Options) (*Transpiler, error) {
 	}
 
 	// See https://github.com/golang/go/issues/38736
-	bin, err := safeexec.LookPath(opts.DartSassEmbeddedFilename)
+	bin, err := exec.LookPath(opts.DartSassEmbeddedFilename)
 	if err != nil {
 		return nil, err
 	}
 	cmd := exec.Command(bin)
 	cmd.Args = append(cmd.Args, "--embedded")
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = opts.Stderr
 
 	conn, err := newConn(cmd)
 	if err != nil {
@@ -60,24 +62,29 @@ func Start(opts Options) (*Transpiler, error) {
 		return nil, err
 	}
 
+	return newTranspiler(opts, conn), nil
+}
+
+func newTranspiler(opts Options, conn byteReadWriteCloser) *Transpiler {
 	t := &Transpiler{
-		opts:    opts,
-		conn:    conn,
-		lenBuf:  make([]byte, binary.MaxVarintLen64),
-		idBuf:   make([]byte, binary.MaxVarintLen64),
-		pending: make(map[uint32]*call),
+		opts:       opts,
+		conn:       conn,
+		outSignal:  make(chan struct{}, 1),
+		outputDone: make(chan struct{}),
+		pending:    make(map[uint32]*call),
 	}
 
 	go t.input()
+	go t.output()
 
-	return t, nil
+	return t
 }
 
 // Version returns version information about the Dart Sass frameworks used
 // in dartSassEmbeddedFilename.
 func Version(dartSassEmbeddedFilename string) (DartSassVersion, error) {
 	var v DartSassVersion
-	bin, err := safeexec.LookPath(dartSassEmbeddedFilename)
+	bin, err := exec.LookPath(dartSassEmbeddedFilename)
 	if err != nil {
 		return v, err
 	}
@@ -111,15 +118,20 @@ type Transpiler struct {
 
 	// stdin/stdout of the Dart Sass protocol
 	conn   byteReadWriteCloser
-	lenBuf []byte
-	idBuf  []byte
 	msgBuf []byte
 
 	closing  bool
 	shutdown bool
 
-	// Protects the sending of messages to Dart Sass.
-	sendMu sync.Mutex
+	// Messages to Dart Sass are queued and written by the output goroutine,
+	// so neither the input goroutine nor Execute can block on a full stdin pipe
+	// while Dart Sass is blocked on a full stdout pipe.
+	// See https://github.com/bep/godartsass/issues/47
+	outMu      sync.Mutex // Protects outQueue and outErr.
+	outQueue   [][]byte
+	outErr     error
+	outSignal  chan struct{}
+	outputDone chan struct{}
 
 	mu      sync.Mutex // Protects all below.
 	seq     uint32
@@ -170,8 +182,6 @@ func (e SassError) Error() string {
 // Close closes the stream to the embedded Dart Sass Protocol, shutting it down.
 // If it is already shutting down, ErrShutdown is returned.
 func (t *Transpiler) Close() error {
-	t.sendMu.Lock()
-	defer t.sendMu.Unlock()
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -193,7 +203,7 @@ func (t *Transpiler) Close() error {
 }
 
 // Execute transpiles the string Source given in Args into CSS.
-// If Dart Sass resturns a "compile failure", the error returned will be
+// If Dart Sass returns a "compile failure", the error returned will be
 // of type SassError.
 func (t *Transpiler) Execute(args Args) (Result, error) {
 	var result Result
@@ -216,6 +226,8 @@ func (t *Transpiler) Execute(args Args) (Result, error) {
 				},
 				SourceMap:               args.EnableSourceMap,
 				SourceMapIncludeSources: args.SourceMapIncludeSources,
+				SilenceDeprecation:      args.SilenceDeprecations,
+				QuietDeps:               args.SilenceDependencyDeprecations,
 			},
 		}
 
@@ -357,7 +369,7 @@ func (t *Transpiler) input() {
 						CanonicalizeResponse: response,
 					},
 				},
-			)
+				0)
 		case *embeddedsass.OutboundMessage_ImportRequest_:
 			call := t.getCall(compilationID)
 			url := c.ImportRequest.GetUrl()
@@ -368,7 +380,7 @@ func (t *Transpiler) input() {
 			var sourceMapURL string
 
 			// Dart Sass expect a browser-accessible URL or an empty string.
-			// If no URL is supplied, a `data:` URL wil be generated
+			// If no URL is supplied, a `data:` URL will be generated
 			// automatically from `contents`
 			if hasScheme(url) {
 				sourceMapURL = url
@@ -401,7 +413,7 @@ func (t *Transpiler) input() {
 						ImportResponse: response,
 					},
 				},
-			)
+				0)
 		case *embeddedsass.OutboundMessage_LogEvent_:
 			if t.opts.LogEventHandler != nil {
 				var logEvent LogEvent
@@ -413,13 +425,15 @@ func (t *Transpiler) input() {
 					}
 					u, _ = url.QueryUnescape(u)
 					logEvent = LogEvent{
-						Type:    LogEventType(e.Type),
-						Message: fmt.Sprintf("%s:%d:%d: %s", u, e.Span.Start.Line, e.Span.Start.Column, c.LogEvent.GetMessage()),
+						Type:            LogEventType(e.Type),
+						DeprecationType: stringPointerToString(e.DeprecationType),
+						Message:         fmt.Sprintf("%s:%d:%d: %s", u, e.Span.Start.Line, e.Span.Start.Column, c.LogEvent.GetMessage()),
 					}
 				} else {
 					logEvent = LogEvent{
-						Type:    LogEventType(e.Type),
-						Message: e.GetMessage(),
+						Type:            LogEventType(e.Type),
+						DeprecationType: stringPointerToString(e.DeprecationType),
+						Message:         e.GetMessage(),
 					}
 				}
 
@@ -436,12 +450,11 @@ func (t *Transpiler) input() {
 	}
 
 	// Terminate pending calls.
-	t.sendMu.Lock()
-	defer t.sendMu.Unlock()
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	t.shutdown = true
+	close(t.outputDone)
 	isEOF := err == io.EOF || strings.Contains(err.Error(), "already closed")
 	if isEOF {
 		if t.closing {
@@ -468,43 +481,84 @@ func (t *Transpiler) nextSeq() uint32 {
 }
 
 func (t *Transpiler) newCall(createInbound func(seq uint32) (*embeddedsass.InboundMessage, error), args Args) (*call, error) {
-	t.mu.Lock()
-	id := t.nextSeq()
-	req, err := createInbound(id)
+	id, call, err := func() (uint32, *call, error) {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+
+		id := t.nextSeq()
+		req, err := createInbound(id)
+		if err != nil {
+			return id, nil, err
+		}
+
+		// Only set in tests.
+		if args.testingShouldPanicWhen.Has(godartsasstesting.ShouldPanicInNewCall) {
+			panic("testing ShouldPanicInNewCall")
+		}
+
+		switch req.Message.(type) {
+		case *embeddedsass.InboundMessage_CompileRequest_:
+		default:
+			return id, nil, fmt.Errorf("unsupported request message type. %T", req)
+		}
+
+		call := &call{
+			Request:        req,
+			Done:           make(chan *call, 1),
+			importResolver: args.ImportResolver,
+		}
+
+		if t.shutdown || t.closing {
+			call.Error = ErrShutdown
+			call.done()
+			return id, call, ErrShutdown
+		}
+
+		t.pending[id] = call
+
+		return id, call, nil
+	}()
 	if err != nil {
-		t.mu.Unlock()
 		return nil, err
 	}
 
-	call := &call{
-		Request:        req,
-		Done:           make(chan *call, 1),
-		importResolver: args.ImportResolver,
-	}
-
-	if t.shutdown || t.closing {
-		t.mu.Unlock()
-		call.Error = ErrShutdown
-		call.done()
-		return call, nil
-	}
-
-	t.pending[id] = call
-
-	t.mu.Unlock()
-
-	switch call.Request.Message.(type) {
-	case *embeddedsass.InboundMessage_CompileRequest_:
-	default:
-		return nil, fmt.Errorf("unsupported request message type. %T", call.Request.Message)
-	}
-
-	return call, t.sendInboundMessage(id, call.Request)
+	return call, t.sendInboundMessage(id, call.Request, args.testingShouldPanicWhen)
 }
 
-func (t *Transpiler) sendInboundMessage(compilationID uint32, message *embeddedsass.InboundMessage) error {
-	t.sendMu.Lock()
-	defer t.sendMu.Unlock()
+func (t *Transpiler) output() {
+	var queue [][]byte
+	for {
+		select {
+		case <-t.outputDone:
+			return
+		case <-t.outSignal:
+		}
+
+		t.outMu.Lock()
+		queue, t.outQueue = t.outQueue, queue[:0]
+		t.outMu.Unlock()
+
+		for i, b := range queue {
+			queue[i] = nil
+			if _, err := t.conn.Write(b); err != nil {
+				t.mu.Lock()
+				if t.closing || t.shutdown {
+					err = ErrShutdown
+				} else {
+					err = fmt.Errorf("failed to write payload: %w", err)
+				}
+				t.mu.Unlock()
+				t.outMu.Lock()
+				t.outErr = err
+				t.outQueue = nil
+				t.outMu.Unlock()
+				return
+			}
+		}
+	}
+}
+
+func (t *Transpiler) sendInboundMessage(compilationID uint32, message *embeddedsass.InboundMessage, testingShouldPanicWhen godartsasstesting.PanicWhen) error {
 	t.mu.Lock()
 	if t.closing || t.shutdown {
 		t.mu.Unlock()
@@ -512,31 +566,43 @@ func (t *Transpiler) sendInboundMessage(compilationID uint32, message *embeddeds
 	}
 	t.mu.Unlock()
 
-	out, err := proto.Marshal(message)
+	// Every message must begin with a varint indicating the length in bytes of
+	// the remaining message including the compilation ID
+	var idBuf [binary.MaxVarintLen32]byte
+	id := idBuf[:binary.PutUvarint(idBuf[:], uint64(compilationID))]
+	size := proto.Size(message)
+	b := make([]byte, 0, binary.MaxVarintLen64+len(id)+size)
+	b = binary.AppendUvarint(b, uint64(len(id)+size))
+	b = append(b, id...)
+	b, err := proto.MarshalOptions{UseCachedSize: true}.MarshalAppend(b, message)
 	if err != nil {
 		return fmt.Errorf("failed to marshal request: %s", err)
 	}
 
-	// Every message must begin with a varint indicating the length in bytes of
-	// the remaining message including the compilation ID
-	reqLen := uint64(len(out))
-	compilationIDLen := binary.PutUvarint(t.idBuf, uint64(compilationID))
-	headerLen := binary.PutUvarint(t.lenBuf, reqLen+uint64(compilationIDLen))
-	_, err = t.conn.Write(t.lenBuf[:headerLen])
-	if err != nil {
-		return err
-	}
-	_, err = t.conn.Write(t.idBuf[:compilationIDLen])
-	if err != nil {
-		return err
+	// Only set in tests.
+	if testingShouldPanicWhen.Has(godartsasstesting.ShouldPanicInSendInbound1) {
+		panic("testing ShouldPanicInSendInbound1")
 	}
 
-	headerLen, err = t.conn.Write(out)
-	if headerLen != len(out) {
-		return errors.New("failed to write payload")
+	t.outMu.Lock()
+	if t.outErr != nil {
+		t.outMu.Unlock()
+		return t.outErr
+	}
+	t.outQueue = append(t.outQueue, b)
+	t.outMu.Unlock()
+
+	select {
+	case t.outSignal <- struct{}{}:
+	default:
 	}
 
-	return err
+	// Only set in tests.
+	if testingShouldPanicWhen.Has(godartsasstesting.ShouldPanicInSendInbound2) {
+		panic("testing ShouldPanicInSendInbound2")
+	}
+
+	return nil
 }
 
 type call struct {

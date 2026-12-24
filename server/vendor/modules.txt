@@ -64,10 +64,11 @@ github.com/beevik/etree
 # github.com/beorn7/perks v1.0.1
 ## explicit; go 1.11
 github.com/beorn7/perks/quantile
-# github.com/bep/godartsass/v2 v2.0.0
-## explicit; go 1.19
+# github.com/bep/godartsass/v2 v2.6.0
+## explicit; go 1.26
 github.com/bep/godartsass/v2
 github.com/bep/godartsass/v2/internal/embeddedsass
+github.com/bep/godartsass/v2/internal/godartsasstesting
 # github.com/brianvoe/gofakeit/v6 v6.16.0
 ## explicit; go 1.17
 github.com/brianvoe/gofakeit/v6
@@ -190,9 +191,6 @@ github.com/chromedp/cdproto/webmcp
 github.com/chromedp/chromedp
 github.com/chromedp/chromedp/device
 github.com/chromedp/chromedp/kb
-# github.com/cli/safeexec v1.0.1
-## explicit; go 1.15
-github.com/cli/safeexec
 # github.com/cloudwego/base64x v0.1.6
 ## explicit; go 1.17
 github.com/cloudwego/base64x
