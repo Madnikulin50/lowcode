@@ -79,7 +79,7 @@ require (
 	github.com/steinfletcher/apitest v1.8.0
 	github.com/steinfletcher/apitest-jsonpath v1.8.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tidwall/btree v1.3.1
+	github.com/tidwall/btree v1.8.2
 	github.com/unitedrhino/go-cad v0.0.0-20261001090957-ddd91eea9618
 	github.com/valyala/fastjson v1.6.10
 	github.com/xuri/excelize/v2 v2.11.1-0.20261029001137-c5fd73bde8f6

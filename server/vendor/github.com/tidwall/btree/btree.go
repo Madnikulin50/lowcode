@@ -4,7 +4,7 @@
 package btree
 
 type BTree struct {
-	base *Generic[any]
+	base *BTreeG[any]
 }
 
 // New returns a new BTree
@@ -12,9 +12,7 @@ func New(less func(a, b any) bool) *BTree {
 	if less == nil {
 		panic("nil less")
 	}
-	return &BTree{
-		base: NewGeneric(less),
-	}
+	return &BTree{base: NewBTreeG(less)}
 }
 
 // NewNonConcurrent returns a new BTree which is not safe for concurrent
@@ -22,16 +20,21 @@ func New(less func(a, b any) bool) *BTree {
 //
 // This is useful for when you do not need the BTree to manage the locking,
 // but would rather do it yourself.
+//
+// Deprecated: use NewOptions
 func NewNonConcurrent(less func(a, b any) bool) *BTree {
 	if less == nil {
 		panic("nil less")
 	}
-	return &BTree{
-		base: NewGenericOptions(less,
-			Options{
-				NoLocks: true,
-			}),
+	return &BTree{base: NewBTreeGOptions(less, Options{NoLocks: true})}
+}
+
+// NewOptions returns a new BTree
+func NewOptions(less func(a, b any) bool, opts Options) *BTree {
+	if less == nil {
+		panic("nil less")
 	}
+	return &BTree{base: NewBTreeGOptions(less, opts)}
 }
 
 // Less is a convenience function that performs a comparison of two items
@@ -62,16 +65,34 @@ func (tr *BTree) SetHint(item any, hint *PathHint) (prev any) {
 // Get a value for key.
 // Returns nil if the key was not found.
 func (tr *BTree) Get(key any) any {
-	return tr.GetHint(key, nil)
+	return tr.getHintMut(key, nil, false)
+}
+
+func (tr *BTree) GetMut(key any) any {
+	return tr.getHintMut(key, nil, true)
+}
+
+func (tr *BTree) GetHint(key any, hint *PathHint) any {
+	return tr.getHintMut(key, hint, false)
+}
+
+func (tr *BTree) GetHintMut(key any, hint *PathHint) any {
+	return tr.getHintMut(key, hint, true)
 }
 
 // GetHint gets a value for key using a path hint.
 // Returns nil if the item was not found.
-func (tr *BTree) GetHint(key any, hint *PathHint) (value any) {
+func (tr *BTree) getHintMut(key any, hint *PathHint, mut bool) (value any) {
 	if key == nil {
 		return nil
 	}
-	v, ok := tr.base.GetHint(key, hint)
+	var v any
+	var ok bool
+	if mut {
+		v, ok = tr.base.GetHintMut(key, hint)
+	} else {
+		v, ok = tr.base.GetHint(key, hint)
+	}
 	if !ok {
 		return nil
 	}
@@ -95,7 +116,7 @@ func (tr *BTree) DeleteHint(key any, hint *PathHint) (prev any) {
 	if key == nil {
 		return nil
 	}
-	v, ok := tr.base.DeleteHint(key, nil)
+	v, ok := tr.base.DeleteHint(key, hint)
 	if !ok {
 		return nil
 	}
@@ -113,6 +134,34 @@ func (tr *BTree) Ascend(pivot any, iter func(item any) bool) {
 	}
 }
 
+func (tr *BTree) AscendMut(pivot any, iter func(item any) bool) {
+	if pivot == nil {
+		tr.base.ScanMut(iter)
+	} else {
+		tr.base.AscendMut(pivot, iter)
+	}
+}
+
+func (tr *BTree) AscendHint(pivot any, iter func(item any) bool,
+	hint *PathHint,
+) {
+	if pivot == nil {
+		tr.base.Scan(iter)
+	} else {
+		tr.base.AscendHint(pivot, iter, hint)
+	}
+}
+
+func (tr *BTree) AscendHintMut(pivot any, iter func(item any) bool,
+	hint *PathHint,
+) {
+	if pivot == nil {
+		tr.base.ScanMut(iter)
+	} else {
+		tr.base.AscendHintMut(pivot, iter, hint)
+	}
+}
+
 // Descend the tree within the range [pivot, first]
 // Pass nil for pivot to scan all item in descending order
 // Return false to stop iterating
@@ -121,6 +170,34 @@ func (tr *BTree) Descend(pivot any, iter func(item any) bool) {
 		tr.base.Reverse(iter)
 	} else {
 		tr.base.Descend(pivot, iter)
+	}
+}
+
+func (tr *BTree) DescendMut(pivot any, iter func(item any) bool) {
+	if pivot == nil {
+		tr.base.ReverseMut(iter)
+	} else {
+		tr.base.DescendMut(pivot, iter)
+	}
+}
+
+func (tr *BTree) DescendHint(pivot any, iter func(item any) bool,
+	hint *PathHint,
+) {
+	if pivot == nil {
+		tr.base.Reverse(iter)
+	} else {
+		tr.base.DescendHint(pivot, iter, hint)
+	}
+}
+
+func (tr *BTree) DescendHintMut(pivot any, iter func(item any) bool,
+	hint *PathHint,
+) {
+	if pivot == nil {
+		tr.base.ReverseMut(iter)
+	} else {
+		tr.base.DescendHintMut(pivot, iter, hint)
 	}
 }
 
@@ -148,9 +225,25 @@ func (tr *BTree) Min() any {
 	return v
 }
 
+func (tr *BTree) MinMut() any {
+	v, ok := tr.base.MinMut()
+	if !ok {
+		return nil
+	}
+	return v
+}
+
 // Max returns the maximum item in tree.
 // Returns nil if the tree has no items.
 func (tr *BTree) Max() any {
+	v, ok := tr.base.Max()
+	if !ok {
+		return nil
+	}
+	return v
+}
+
+func (tr *BTree) MaxMut() any {
 	v, ok := tr.base.Max()
 	if !ok {
 		return nil
@@ -168,7 +261,7 @@ func (tr *BTree) PopMin() any {
 	return v
 }
 
-// PopMax removes the minimum item in tree and returns it.
+// PopMax removes the maximum item in tree and returns it.
 // Returns nil if the tree has no items.
 func (tr *BTree) PopMax() any {
 	v, ok := tr.base.PopMax()
@@ -182,6 +275,14 @@ func (tr *BTree) PopMax() any {
 // Return nil if the tree is empty or the index is out of bounds.
 func (tr *BTree) GetAt(index int) any {
 	v, ok := tr.base.GetAt(index)
+	if !ok {
+		return nil
+	}
+	return v
+}
+
+func (tr *BTree) GetAtMut(index int) any {
+	v, ok := tr.base.GetAtMut(index)
 	if !ok {
 		return nil
 	}
@@ -213,14 +314,31 @@ func (tr *BTree) Walk(iter func(items []any)) {
 	})
 }
 
+func (tr *BTree) WalkMut(iter func(items []any)) {
+	tr.base.WalkMut(func(items []any) bool {
+		iter(items)
+		return true
+	})
+}
+
 // Copy the tree. This is a copy-on-write operation and is very fast because
 // it only performs a shadowed copy.
 func (tr *BTree) Copy() *BTree {
 	return &BTree{base: tr.base.Copy()}
 }
 
+func (tr *BTree) IsoCopy() *BTree {
+	return &BTree{base: tr.base.IsoCopy()}
+}
+
+// Clear will delete all items.
+func (tr *BTree) Clear() {
+	tr.base.Clear()
+}
+
+// Iter is an iterator for
 type Iter struct {
-	base GenericIter[any]
+	base IterG[any]
 }
 
 // Iter returns a read-only iterator.
@@ -229,10 +347,34 @@ func (tr *BTree) Iter() Iter {
 	return Iter{tr.base.Iter()}
 }
 
+func (tr *BTree) IterMut() Iter {
+	return Iter{tr.base.IterMut()}
+}
+
+// Seek searches for an item that's greater than or equal to the specified item in tree.
+// It returns the item found and a boolean indicating if it was found.
+// If the item is not found, the returned item will be empty and ok will be false.
+func (tr *BTree) Seek(item any) (result any, ok bool) {
+	iter := tr.Iter()
+	if !iter.Seek(item) {
+		iter.Release()
+		return
+	}
+
+	result = iter.Item()
+	ok = true
+	iter.Release()
+	return
+}
+
 // Seek to item greater-or-equal-to key.
 // Returns false if there was no item found.
 func (iter *Iter) Seek(key any) bool {
 	return iter.base.Seek(key)
+}
+
+func (iter *Iter) SeekHint(key any, hint *PathHint) bool {
+	return iter.base.SeekHint(key, hint)
 }
 
 // First moves iterator to first item in tree.

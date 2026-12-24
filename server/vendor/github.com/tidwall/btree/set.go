@@ -11,6 +11,12 @@ func (tr *Set[K]) Copy() *Set[K] {
 	return tr2
 }
 
+func (tr *Set[K]) IsoCopy() *Set[K] {
+	tr2 := new(Set[K])
+	tr2.base = *tr.base.IsoCopy()
+	return tr2
+}
+
 // Insert an item
 func (tr *Set[K]) Insert(key K) {
 	tr.base.Set(key, struct{}{})
@@ -86,15 +92,13 @@ func (tr *Set[K]) Max() (K, bool) {
 func (tr *Set[K]) PopMin() (K, bool) {
 	key, _, ok := tr.base.PopMin()
 	return key, ok
-
 }
 
-// PopMax removes the minimum item in tree and returns it.
+// PopMax removes the maximum item in tree and returns it.
 // Returns nil if the tree has no items.
 func (tr *Set[K]) PopMax() (K, bool) {
 	key, _, ok := tr.base.PopMax()
 	return key, ok
-
 }
 
 // GetAt returns the value at index.
@@ -167,4 +171,9 @@ func (iter *SetIter[K]) Key() K {
 // Keys returns all the keys in order.
 func (tr *Set[K]) Keys() []K {
 	return tr.base.Keys()
+}
+
+// Clear will delete all items.
+func (tr *Set[K]) Clear() {
+	tr.base.Clear()
 }

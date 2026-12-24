@@ -828,8 +828,8 @@ github.com/stretchr/testify/assert/yaml
 github.com/stretchr/testify/internal/difflib
 github.com/stretchr/testify/internal/spew
 github.com/stretchr/testify/require
-# github.com/tidwall/btree v1.3.1
-## explicit; go 1.18
+# github.com/tidwall/btree v1.8.2
+## explicit; go 1.20
 github.com/tidwall/btree
 # github.com/tiendc/go-deepcopy v1.7.2
 ## explicit; go 1.18
