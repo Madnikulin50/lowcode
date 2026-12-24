@@ -64,7 +64,7 @@ require (
 	github.com/markbates/goth v1.82.0
 	github.com/mat/besticon v3.12.0+incompatible
 	github.com/mattn/go-sqlite3 v1.14.55
-	github.com/microcosm-cc/bluemonday v1.0.18
+	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/minio/minio-go/v6 v6.0.57
 	github.com/modern-go/reflect2 v1.0.2
 	github.com/ngrok/sqlmw v0.0.0-20211220175533-9d16fdc47b31
@@ -133,7 +133,7 @@ require (
 	github.com/google/jsonschema-go v0.4.2 // indirect
 	github.com/google/pprof v0.0.0-20240227163752-401108e1b7e7 // indirect
 	github.com/goph/emperror v0.17.2 // indirect
-	github.com/gorilla/css v1.0.0 // indirect
+	github.com/gorilla/css v1.0.1 // indirect
 	github.com/gorilla/mux v1.8.0 // indirect
 	github.com/huandu/xstrings v1.3.2 // indirect
 	github.com/imdario/mergo v0.3.11 // indirect
