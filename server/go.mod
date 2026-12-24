@@ -84,7 +84,7 @@ require (
 	github.com/valyala/fastjson v1.6.10
 	github.com/xuri/excelize/v2 v2.11.1-0.20261029001137-c5fd73bde8f6
 	go.etcd.io/bbolt v1.5.1
-	go.uber.org/atomic v1.10.0
+	go.uber.org/atomic v1.12.0
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
