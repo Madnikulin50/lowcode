@@ -1,9 +1,9 @@
 # cast
 
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/spf13/cast/test.yaml?branch=master&style=flat-square)](https://github.com/spf13/cast/actions/workflows/test.yaml)
-[![PkgGoDev](https://pkg.go.dev/badge/mod/github.com/spf13/cast)](https://pkg.go.dev/mod/github.com/spf13/cast)
-![Go Version](https://img.shields.io/badge/go%20version-%3E=1.16-61CFDD.svg?style=flat-square)
-[![Go Report Card](https://goreportcard.com/badge/github.com/spf13/cast?style=flat-square)](https://goreportcard.com/report/github.com/spf13/cast)
+[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/spf13/cast/ci.yaml?style=flat-square)](https://github.com/spf13/cast/actions/workflows/ci.yaml)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?logo=go&logoColor=white&style=flat-square)](https://pkg.go.dev/mod/github.com/spf13/cast)
+![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/spf13/cast?style=flat-square&color=61CFDD)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/spf13/cast/badge?style=flat-square)](https://deps.dev/go/github.com%252Fspf13%252Fcast)
 
 Easy and safe casting from one type to another in Go
 
@@ -73,3 +73,57 @@ the code for a complete set.
 	var eight interface{} = 8
     cast.ToInt(eight)              // 8
     cast.ToInt(nil)                // 0
+
+### Parsing integer strings
+
+`ToInt` and the other integer conversions detect the base from the string
+prefix: `0b` for binary, `0o` or a leading `0` for octal, and `0x` for
+hexadecimal. Without a prefix, the base is decimal.
+
+Use `ToBase` with base 10 for zero-padded decimal strings:
+
+```go
+cast.ToInt("010")           // 8 (octal)
+cast.ToInt("08")            // 0 (invalid octal)
+cast.ToBase[int]("010", 10) // 10
+cast.ToBase[int]("08", 10)  // 8
+```
+
+Base 0 uses the same prefix detection as `ToInt`. For bases 2 through 36,
+pass the digits without a prefix. Use `ToBaseE` to distinguish a
+valid zero from a parsing error.
+
+```go
+cast.ToBaseE[uint8]("ff", 16)  // 255, nil
+cast.ToBaseE[uint8]("0xff", 0) // 255, nil
+cast.ToBaseE[uint8]("100", 16) // 0, range error
+```
+
+## Development
+
+The project uses [just](https://just.systems/) to run development tasks.
+
+> [!NOTE]
+> For an optimal developer experience, it is recommended to install [devenv](https://devenv.sh/) and [direnv](https://direnv.net/docs/installation.html).
+
+Run the test suite:
+
+```shell
+just test
+```
+
+Run linters:
+
+```shell
+just lint
+```
+
+Some linter violations can automatically be fixed:
+
+```shell
+just fmt
+```
+
+## License
+
+The project is licensed under the [MIT License](LICENSE).

@@ -74,7 +74,7 @@ require (
 	github.com/segmentio/kafka-go v0.4.51
 	github.com/sony/sonyflake v1.3.0
 	github.com/spf13/afero v1.16.1
-	github.com/spf13/cast v1.7.1
+	github.com/spf13/cast v1.11.0
 	github.com/spf13/cobra v1.10.2
 	github.com/steinfletcher/apitest v1.5.11
 	github.com/steinfletcher/apitest-jsonpath v1.7.1
