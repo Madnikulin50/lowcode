@@ -559,10 +559,9 @@ github.com/lestrrat-go/jwx/x25519
 # github.com/lestrrat-go/option v1.0.1
 ## explicit; go 1.16
 github.com/lestrrat-go/option
-# github.com/lestrrat-go/strftime v1.0.6
-## explicit; go 1.13
+# github.com/lestrrat-go/strftime v1.2.3
+## explicit; go 1.21
 github.com/lestrrat-go/strftime
-github.com/lestrrat-go/strftime/internal/errors
 # github.com/lib/pq v1.12.3
 ## explicit; go 1.21
 github.com/lib/pq

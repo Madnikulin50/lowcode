@@ -1,10 +1,9 @@
 package strftime
 
 import (
+	"errors"
 	"fmt"
 	"sync"
-
-	"github.com/lestrrat-go/strftime/internal/errors"
 )
 
 // because there is no such thing was a sync.RWLocker
@@ -26,7 +25,33 @@ type SpecificationSet interface {
 type specificationSet struct {
 	mutable bool
 	lock    rwLocker
-	store   map[byte]Appender
+	// store is indexed directly by the specification byte. Since keys are
+	// always a single byte, a fixed array avoids the hashing cost of a map
+	// on the hot compile path. A nil entry means "not set".
+	store [256]Appender
+}
+
+// specificationOverrides belongs to one compilation, so it needs no locking.
+// A nil entry hides the corresponding default.
+type specificationOverrides map[byte]Appender
+
+func (ds specificationOverrides) Lookup(b byte) (Appender, error) {
+	if v, ok := ds[b]; ok {
+		if v == nil {
+			return nil, missingSpecification(b)
+		}
+		return v, nil
+	}
+	return defaultSpecificationSet.Lookup(b)
+}
+
+func (ds specificationOverrides) Set(b byte, a Appender) error {
+	ds[b] = a
+	return nil
+}
+
+func (ds specificationOverrides) Delete(b byte) error {
+	return ds.Set(b, nil)
 }
 
 // The default specification set does not need any locking as it is never
@@ -45,12 +70,12 @@ func newImmutableSpecificationSet() SpecificationSet {
 	// it can now be removed, but we would need to change the entire
 	// populateDefaultSpecifications method, and I'm currently too lazy
 	// PRs welcome)
-	tmp := NewSpecificationSet()
+	tmp := newSpecificationSet()
 
 	ss := &specificationSet{
 		mutable: false,
 		lock:    nil, // never used, so intentionally not initialized
-		store:   tmp.(*specificationSet).store,
+		store:   tmp.store,
 	}
 
 	return ss
@@ -58,10 +83,13 @@ func newImmutableSpecificationSet() SpecificationSet {
 
 // NewSpecificationSet creates a specification set with the default specifications.
 func NewSpecificationSet() SpecificationSet {
+	return newSpecificationSet()
+}
+
+func newSpecificationSet() *specificationSet {
 	ds := &specificationSet{
 		mutable: true,
 		lock:    &sync.RWMutex{},
-		store:   make(map[byte]Appender),
 	}
 	populateDefaultSpecifications(ds)
 
@@ -78,6 +106,8 @@ var defaultSpecifications = map[byte]Appender{
 	'D': mdy,
 	'd': dayOfMonthZeroPad,
 	'e': dayOfMonthSpacePad,
+	'G': weekyear,
+	'g': weekyearNoCentury,
 	'F': ymd,
 	'H': twentyFourHourClockZeroPad,
 	'h': abbrvMonthName,
@@ -109,6 +139,15 @@ var defaultSpecifications = map[byte]Appender{
 	'%': percent,
 }
 
+func isStandardNonNumericSpecification(b byte) bool {
+	switch b {
+	case '%', 'A', 'a', 'B', 'b', 'c', 'D', 'F', 'h', 'n', 'p', 'R', 'r', 'T', 't', 'v', 'X', 'x', 'Z':
+		return true
+	default:
+		return false
+	}
+}
+
 func populateDefaultSpecifications(ds SpecificationSet) {
 	for c, handler := range defaultSpecifications {
 		if err := ds.Set(c, handler); err != nil {
@@ -120,13 +159,17 @@ func populateDefaultSpecifications(ds SpecificationSet) {
 func (ds *specificationSet) Lookup(b byte) (Appender, error) {
 	if ds.mutable {
 		ds.lock.RLock()
-		defer ds.lock.RLock()
+		defer ds.lock.RUnlock()
 	}
-	v, ok := ds.store[b]
-	if !ok {
-		return nil, errors.Errorf(`lookup failed: '%%%c' was not found in specification set`, b)
+	v := ds.store[b]
+	if v == nil {
+		return nil, missingSpecification(b)
 	}
 	return v, nil
+}
+
+func missingSpecification(b byte) error {
+	return fmt.Errorf(`lookup failed: '%%%c' was not found in specification set`, b)
 }
 
 func (ds *specificationSet) Delete(b byte) error {
@@ -136,7 +179,7 @@ func (ds *specificationSet) Delete(b byte) error {
 
 	ds.lock.Lock()
 	defer ds.lock.Unlock()
-	delete(ds.store, b)
+	ds.store[b] = nil
 	return nil
 }
 

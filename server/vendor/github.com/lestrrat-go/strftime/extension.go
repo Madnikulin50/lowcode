@@ -15,17 +15,17 @@ var unixseconds Appender
 
 func init() {
 	milliseconds = AppendFunc(func(b []byte, t time.Time) []byte {
-		millisecond := int(t.Nanosecond()) / int(time.Millisecond)
+		millisecond := t.Nanosecond() / int(time.Millisecond)
 		if millisecond < 100 {
 			b = append(b, '0')
 		}
 		if millisecond < 10 {
 			b = append(b, '0')
 		}
-		return append(b, strconv.Itoa(millisecond)...)
+		return strconv.AppendUint(b, uint64(millisecond), 10)
 	})
 	microseconds = AppendFunc(func(b []byte, t time.Time) []byte {
-		microsecond := int(t.Nanosecond()) / int(time.Microsecond)
+		microsecond := t.Nanosecond() / int(time.Microsecond)
 		if microsecond < 100000 {
 			b = append(b, '0')
 		}
@@ -41,10 +41,10 @@ func init() {
 		if microsecond < 10 {
 			b = append(b, '0')
 		}
-		return append(b, strconv.Itoa(microsecond)...)
+		return strconv.AppendUint(b, uint64(microsecond), 10)
 	})
 	unixseconds = AppendFunc(func(b []byte, t time.Time) []byte {
-		return append(b, strconv.FormatInt(t.Unix(), 10)...)
+		return strconv.AppendInt(b, t.Unix(), 10)
 	})
 }
 
@@ -54,7 +54,7 @@ func Milliseconds() Appender {
 	return milliseconds
 }
 
-// Microsecond returns the Appender suitable for creating a zero-padded,
+// Microseconds returns the Appender suitable for creating a zero-padded,
 // 6-digit microsecond textual representation.
 func Microseconds() Appender {
 	return microseconds

@@ -58,7 +58,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
 	github.com/lestrrat-go/jwx v1.2.31
-	github.com/lestrrat-go/strftime v1.0.6
+	github.com/lestrrat-go/strftime v1.2.3
 	github.com/lib/pq v1.12.3
 	github.com/mark3labs/mcp-go v1.10.0
 	github.com/markbates/goth v1.71.1
