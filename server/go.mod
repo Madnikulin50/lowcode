@@ -77,7 +77,7 @@ require (
 	github.com/spf13/cast v1.11.0
 	github.com/spf13/cobra v1.10.2
 	github.com/steinfletcher/apitest v1.8.0
-	github.com/steinfletcher/apitest-jsonpath v1.7.1
+	github.com/steinfletcher/apitest-jsonpath v1.8.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tidwall/btree v1.3.1
 	github.com/unitedrhino/go-cad v0.0.0-20261001090957-ddd91eea9618
