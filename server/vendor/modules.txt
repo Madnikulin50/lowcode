@@ -296,7 +296,7 @@ github.com/eino-contrib/ollama/envconfig
 github.com/eino-contrib/ollama/format
 github.com/eino-contrib/ollama/types/model
 github.com/eino-contrib/ollama/version
-# github.com/evanw/esbuild v0.14.38
+# github.com/evanw/esbuild v0.28.2
 ## explicit; go 1.13
 github.com/evanw/esbuild/internal/api_helpers
 github.com/evanw/esbuild/internal/ast
@@ -315,6 +315,7 @@ github.com/evanw/esbuild/internal/js_ast
 github.com/evanw/esbuild/internal/js_lexer
 github.com/evanw/esbuild/internal/js_parser
 github.com/evanw/esbuild/internal/js_printer
+github.com/evanw/esbuild/internal/linker
 github.com/evanw/esbuild/internal/logger
 github.com/evanw/esbuild/internal/renamer
 github.com/evanw/esbuild/internal/resolver

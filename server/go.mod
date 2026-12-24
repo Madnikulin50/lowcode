@@ -31,7 +31,7 @@ require (
 	github.com/doug-martin/goqu/v9 v9.18.0
 	github.com/edwvee/exiffix v0.0.0-20210922235313-0f6cbda5e58f
 	github.com/eino-contrib/ollama v0.1.0
-	github.com/evanw/esbuild v0.14.38
+	github.com/evanw/esbuild v0.28.2
 	github.com/fogleman/gg v1.3.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gabriel-vasile/mimetype v1.4.17
