@@ -61,7 +61,7 @@ require (
 	github.com/lestrrat-go/strftime v1.2.3
 	github.com/lib/pq v1.12.3
 	github.com/mark3labs/mcp-go v1.10.0
-	github.com/markbates/goth v1.71.1
+	github.com/markbates/goth v1.82.0
 	github.com/mat/besticon v3.12.0+incompatible
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/microcosm-cc/bluemonday v1.0.18

@@ -583,8 +583,8 @@ github.com/mailru/easyjson/jwriter
 github.com/mark3labs/mcp-go/mcp
 github.com/mark3labs/mcp-go/server
 github.com/mark3labs/mcp-go/tracing
-# github.com/markbates/goth v1.71.1
-## explicit; go 1.15
+# github.com/markbates/goth v1.82.0
+## explicit; go 1.23.0
 github.com/markbates/goth
 github.com/markbates/goth/gothic
 github.com/markbates/goth/providers/facebook
