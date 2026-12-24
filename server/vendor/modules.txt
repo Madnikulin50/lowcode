@@ -793,9 +793,10 @@ github.com/sirupsen/logrus
 # github.com/slongfield/pyfmt v0.0.0-20220222012616-ea85ff4c361f
 ## explicit; go 1.9
 github.com/slongfield/pyfmt
-# github.com/sony/sonyflake v1.0.0
-## explicit; go 1.12
+# github.com/sony/sonyflake v1.3.0
+## explicit; go 1.13
 github.com/sony/sonyflake
+github.com/sony/sonyflake/types
 # github.com/spf13/afero v1.12.0
 ## explicit; go 1.21
 github.com/spf13/afero
