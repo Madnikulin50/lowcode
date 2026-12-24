@@ -76,7 +76,7 @@ require (
 	github.com/spf13/afero v1.16.1
 	github.com/spf13/cast v1.11.0
 	github.com/spf13/cobra v1.10.2
-	github.com/steinfletcher/apitest v1.5.11
+	github.com/steinfletcher/apitest v1.8.0
 	github.com/steinfletcher/apitest-jsonpath v1.7.1
 	github.com/stretchr/testify v1.12.1
 	github.com/tidwall/btree v1.3.1
