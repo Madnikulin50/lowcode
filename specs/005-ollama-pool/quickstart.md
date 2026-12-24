@@ -159,7 +159,8 @@ cd client3/web/admin && yarn build
 - **Исправления надёжности**: `AcquireWait` (ожидание свободного слота с уведомлением `notifyCh`),
   cooldown только за транзиентные ошибки, порог health-fails с защитой активных генераций,
   динамический `aiLimiter`, шлюзовый retry mid-stream обрыва (`runAISchemaCall`) и патч
-  `return scanner.Err()` в vendor `eino-contrib/ollama/api/client.go`.
+  `return scanner.Err()` в `server/pkg/ollama/api/client.go` (минимальный форк
+  `eino-contrib/ollama`, подключён через `replace` в `server/go.mod`).
 - **Живой прогон ПТО**: задание `isso-3-10-kzh1-13-poolfix-1797855725` завершилось со статусом
   `done` (~67 мин). Все вызовы выполнены живьём (`reused_from_job_id` пустой). В пуле:
   `calls=17, errors=0` (`default` GPU `.78` — 13 вызовов, `host-local` — 4 вызова, `cpu-69`
