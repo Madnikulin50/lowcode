@@ -604,8 +604,8 @@ github.com/mattermost/xml-roundtrip-validator
 ## explicit; go 1.15
 # github.com/mattn/go-isatty v0.0.20
 ## explicit; go 1.15
-# github.com/mattn/go-sqlite3 v1.14.24
-## explicit; go 1.19
+# github.com/mattn/go-sqlite3 v1.14.55
+## explicit; go 1.21
 github.com/mattn/go-sqlite3
 # github.com/microcosm-cc/bluemonday v1.0.18
 ## explicit; go 1.16

@@ -63,7 +63,7 @@ require (
 	github.com/mark3labs/mcp-go v0.55.0
 	github.com/markbates/goth v1.71.1
 	github.com/mat/besticon v3.12.0+incompatible
-	github.com/mattn/go-sqlite3 v1.14.24
+	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/microcosm-cc/bluemonday v1.0.18
 	github.com/minio/minio-go/v6 v6.0.57
 	github.com/modern-go/reflect2 v1.0.2
