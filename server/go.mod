@@ -19,7 +19,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0
 	github.com/chromedp/cdproto v0.161.4
 	github.com/chromedp/chromedp v0.24.8
-	github.com/cloudwego/eino v0.9.12
+	github.com/cloudwego/eino v0.9.24
 	github.com/cloudwego/eino-ext/components/model/ollama v0.1.9
 	github.com/crewjam/saml v0.4.14
 	github.com/crusttech/go-oidc v0.0.0-20180918092017-982855dad3e1

@@ -198,7 +198,7 @@ github.com/cloudwego/base64x/internal/native
 github.com/cloudwego/base64x/internal/native/avx2
 github.com/cloudwego/base64x/internal/native/sse
 github.com/cloudwego/base64x/internal/rt
-# github.com/cloudwego/eino v0.9.12
+# github.com/cloudwego/eino v0.9.24
 ## explicit; go 1.18
 github.com/cloudwego/eino/callbacks
 github.com/cloudwego/eino/components
