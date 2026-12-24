@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -107,10 +108,10 @@ func dial(ctx context.Context, addr string, num int, opt *Options) (*connect, er
 	}
 
 	// warn only on the first connection in the pool
-	if num == 1 && !resources.ClientMeta.IsSupportedClickHouseVersion(connect.server.Version) {
+	if num == 1 && !proto.CheckMinVersion(resources.MinSupportedVersion, connect.server.Version) {
 		connect.logger.Warn("unsupported clickhouse version",
 			slog.String("version", connect.server.Version.String()),
-			slog.String("supported_versions", resources.ClientMeta.SupportedVersions()))
+			slog.String("minimum_supported_version", resources.MinSupportedVersion.String()))
 	}
 
 	return connect, nil
@@ -137,10 +138,32 @@ type connect struct {
 	maxCompressionBuffer int
 	readerMutex          sync.Mutex
 	closeMutex           sync.Mutex
+	wroteBytes           atomic.Bool
+	// clusterSalt signs queries on this connection.
+	clusterSalt string
+}
+
+func (c *connect) resetWriteState() {
+	c.wroteBytes.Store(false)
+}
+
+func (c *connect) hasWrittenBytes() bool {
+	return c.wroteBytes.Load()
 }
 
 func (c *connect) connID() int {
 	return c.id
+}
+
+// effectiveInitialUser returns the user for an interserver query.
+func (c *connect) effectiveInitialUser(queryUser string) string {
+	if c.opt.Cluster.Secret == "" {
+		return ""
+	}
+	if queryUser != "" {
+		return queryUser
+	}
+	return c.opt.Auth.Username
 }
 
 func (c *connect) getLogger() *slog.Logger {
@@ -183,20 +206,21 @@ func (c *connect) settings(querySettings Settings) []proto.Setting {
 	return settings
 }
 
-func (c *connect) isBad() bool {
+func (c *connect) healthCheck() error {
 	if c.isClosed() {
-		return true
+		return ErrConnectionClosed
 	}
 
-	if time.Since(c.connectedAt) >= c.opt.ConnMaxLifetime {
-		return true
+	if age := time.Since(c.connectedAt); age >= c.opt.ConnMaxLifetime {
+		return fmt.Errorf("%w: age %s exceeds max lifetime %s",
+			errConnMaxLifetimeExceeded, age.Round(time.Millisecond), c.opt.ConnMaxLifetime)
 	}
 
 	if err := c.connCheck(); err != nil {
-		return true
+		return fmt.Errorf("clickhouse: connection check failed: %w", err)
 	}
 
-	return false
+	return nil
 }
 
 func (c *connect) isReleased() bool {
@@ -440,6 +464,9 @@ func (c *connect) flush() error {
 	}
 
 	n, err := c.conn.Write(c.buffer.Buf)
+	if n > 0 {
+		c.wroteBytes.Store(true)
+	}
 	if err != nil {
 		return fmt.Errorf("write: %w", err)
 	}

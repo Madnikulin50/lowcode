@@ -1,3 +1,275 @@
+# v2.53.0, 2026-12-18 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## Highlights
+
+* **HTTP redirects are rejected** ([#2370](https://github.com/ClickHouse/clickhouse-go/pull/2370)): Behavior change, with no Go API change. The HTTP transport no longer follows redirects, in the ClickHouse API and in `database/sql`. A `301`, `302`, `303`, `307` or `308` response with a `Location` header now fails with `clickhouse.ErrHTTPRedirectNotAllowed`, wrapped in an `*HTTPError`. If your deployment is behind a proxy that redirects HTTP requests, configure the final endpoint directly. In `Options`, set `Addr`, `TLS` and `HttpUrlPath`. In a DSN, use `http_path` for the HTTP path and add `secure=true` for `https://`.
+* **`database/sql` no longer retries a query that may have reached the server** ([#2136](https://github.com/ClickHouse/clickhouse-go/pull/2136)): `ExecContext`, `QueryContext` and `PrepareContext` now return `driver.ErrBadConn` only when no byte of the request left the client. Before, a broken connection after the send made `database/sql` run the statement again, so one `INSERT ... SELECT` could store its rows twice. Behavior change: a connection that drops after the write, for example at a load balancer, now returns an error and is not retried. `Commit` also returns the real error instead of `ErrBadConn`.
+* **HTTP batch inserts return errors they lost before** ([#2305](https://github.com/ClickHouse/clickhouse-go/pull/2305)): When the server sends HTTP 200 and then reports the failure in `X-ClickHouse-Exception-Code`, `Batch.Send` and `InsertFormat` over HTTP now return the `*Exception`. `Batch.Send` over HTTP also encodes the block before it starts the request, so an encode error is returned and no request is sent.
+* **Experimental `driver.InputInserter`** ([#2306](https://github.com/ClickHouse/clickhouse-go/pull/2306)): Callers that already have ch-go columns can send them as one INSERT block with `InsertInput(ctx, query, input)`, with no row conversion. It works over Native and HTTP with the same pool, settings and compression as `PrepareBatch`. `driver.Conn` does not change. Get the interface with a type assertion. See "Insert ch-go columns (experimental)" in the README.
+* **Bind fixes for quotes and comments** ([#2363](https://github.com/ClickHouse/clickhouse-go/pull/2363), [#2024](https://github.com/ClickHouse/clickhouse-go/pull/2024)): Placeholders inside Unicode-quoted literals `‘…’` and identifiers `“…”` (ClickHouse 24.5+) and inside `//` line comments are no longer substituted. This removes false `have no arg` errors and values written into comment text.
+
+## What's Changed
+### Enhancements 🎉
+* feat: add the experimental `driver.InputInserter` to insert ch-go columns by @SpencerTorres in https://github.com/ClickHouse/clickhouse-go/pull/2306
+### Fixes 🐛
+* fix(std): do not retry a query that may already have reached the server by @alex09x in https://github.com/ClickHouse/clickhouse-go/pull/2136
+* fix(http): return insert errors that the HTTP batch insert lost by @SpencerTorres in https://github.com/ClickHouse/clickhouse-go/pull/2305
+* fix(bind): ignore placeholders in Unicode-quoted literals and identifiers by @joe-clickhouse in https://github.com/ClickHouse/clickhouse-go/pull/2363
+* fix: treat // as a single-line comment when binding query parameters by @RealPratham21 in https://github.com/ClickHouse/clickhouse-go/pull/2024
+* fix(http): reject HTTP redirects by @joe-clickhouse in https://github.com/ClickHouse/clickhouse-go/pull/2370
+### Other Changes 🛠
+* docs: post-quantum TLS and secure connections in examples by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2330
+
+## New Contributors
+* @alex09x made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2136
+* @RealPratham21 made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2024
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.52.0...v2.53.0
+
+
+# v2.52.0, 2026-12-01 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## Highlights
+
+* **Context deadlines no longer override `max_execution_time`** ([#2101](https://github.com/ClickHouse/clickhouse-go/pull/2101)): Context deadlines now only limit how long the client waits instead of setting `max_execution_time` to `deadline + 5s`. Explicit `max_execution_time` values from connection/DSN/query settings or server profiles are preserved. Over HTTP, queries can continue running on the server after the context expires unless `max_execution_time` or `cancel_http_readonly_queries_on_client_close` is configured.
+* **Deprecate `WithAsync` and `WithStdAsync` helpers** ([#2096](https://github.com/ClickHouse/clickhouse-go/pull/2096)): `WithAsync`, `WithStdAsync`, and `AsyncInsert` are deprecated in favor of `WithSettings` with `async_insert` and `wait_for_async_insert`.
+* **Reject unsupported legacy `JSON` shared data and `Dynamic` `SharedVariant`** ([#2004](https://github.com/ClickHouse/clickhouse-go/pull/2004)): Queries decoding legacy Native `JSON` overflow/shared data or `Dynamic` `SharedVariant` now return an error instead of corrupting stream alignment or returning binary bytes as strings. Set `output_format_native_use_flattened_dynamic_and_json_serialization=1` on ClickHouse 25.6+ to read these values.
+* **Prevent `ReadTimeout` failures on slow consumers** ([#2063](https://github.com/ClickHouse/clickhouse-go/pull/2063)): Native queries now reset the read deadline after each data block is handed to the consumer, so time spent blocked in a slow `rows.Next()` loop no longer triggers `i/o timeout`.
+* **Propagate mid-stream errors in `Batch.Append` from `Rows`** ([#2017](https://github.com/ClickHouse/clickhouse-go/pull/2017)): `appendRowsBlocks` now returns `rows.Err()`, invalidates the batch, and retires the connection on mid-stream source failures instead of silently succeeding.
+* **Fix `ConnOpenRandom` failover and migrate to `math/rand/v2`** ([#1810](https://github.com/ClickHouse/clickhouse-go/pull/1810)): `ConnOpenRandom` now picks a single random starting offset and walks all hosts once in round-robin order instead of re-rolling per attempt.
+* **HTTP read-only user compression & handshake fixes** ([#2121](https://github.com/ClickHouse/clickhouse-go/pull/2121), [#2125](https://github.com/ClickHouse/clickhouse-go/pull/2125)): Avoids sending compression settings for `readonly = 1` users, preserves caller-configured compression settings, and keeps first-query options off the HTTP server-info handshake (`serverTimezone()`).
+* **Bind typed nil `driver.Valuer` as `NULL` & preserve heredocs** ([#2029](https://github.com/ClickHouse/clickhouse-go/pull/2029)): Prevents panics on typed nil `driver.Valuer` pointers and skips parameter substitution inside `$$...$$` / `$tag$...$tag$` heredoc literals.
+
+## What's Changed
+
+### Enhancements
+* Migrate math/rand to math/rand/v2 by @antonio-mello-ai in https://github.com/ClickHouse/clickhouse-go/pull/1810
+
+### Fixes
+* Do not hold pool mutex while waiting for drain goroutine by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2095
+* fix: retire connections after query protocol errors by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/2027
+* fix: do not set compression settings over HTTP for read-only users by @xmasdev in https://github.com/ClickHouse/clickhouse-go/pull/2121
+* fix: don't count time blocked on a slow consumer against ReadTimeout by @ninadsutrave in https://github.com/ClickHouse/clickhouse-go/pull/2063
+* fix: do not derive max_execution_time from the context deadline by @tushar-signoz in https://github.com/ClickHouse/clickhouse-go/pull/2101
+* fix: decode control character escapes in Enum names by @xmasdev in https://github.com/ClickHouse/clickhouse-go/pull/2120
+* fix: bind complete named parameters containing dollar signs by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/2030
+* fix: preserve heredoc literals and bind typed nil Valuers as NULL by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/2029
+* fix: preserve LowCardinality float dictionary values by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/2010
+* fix(column): parse Tuple element names that contain a space by @spicysharkco in https://github.com/ClickHouse/clickhouse-go/pull/2074
+* fix: keep per-query options off the HTTP server-info query by @pcbeingused33 in https://github.com/ClickHouse/clickhouse-go/pull/2125
+* fix: return error from appendRowsBlocks on mid-stream failure by @cyrilou242 in https://github.com/ClickHouse/clickhouse-go/pull/2017
+* fix(json): reject unsupported legacy JSON shared data and Dynamic SharedVariant by @BetterAndBetterII in https://github.com/ClickHouse/clickhouse-go/pull/2004
+
+### Dependencies
+* chore(deps): bump github.com/testcontainers/testcontainers-go from 0.44.0 to 0.45.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2108
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.7 to 1.2.8 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2107
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.8 to 1.3.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2117
+* chore(deps): bump github.com/moby/moby/api from 1.56.1 to 1.57.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2133
+* chore(deps): bump github.com/moby/moby/client from 0.6.2 to 0.6.3 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2132
+* chore(deps): bump github.com/ClickHouse/ch-go from 0.75.0 to 0.76.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2147
+* chore(deps): bump golang.org/x/net from 0.62.0 to 0.63.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2159
+
+### Other Changes
+* chore: refresh CI ClickHouse server version matrix by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2106
+* chore: promote polyglotAI bot as peer co-codeowner by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2109
+* doc: fix typos in docs and examples by @xnervwang in https://github.com/ClickHouse/clickhouse-go/pull/2111
+* Add .github/ai-gate.yml for the AI review gate by @Flipmonster in https://github.com/ClickHouse/clickhouse-go/pull/2113
+* chore: deprecate `withasync` helpers by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2096
+* Add @ClickHouse/language-clients to CODEOWNERS by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2134
+* chore: remove PR link checker. by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2143
+* docs(agents): add the issue-priority skill for the Priority issue field by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2142
+* docs(agents): an unpublished dependency vulnerability stays private by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2145
+* docs(agents): state each classification and priority rule in one place by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2146
+* chore: improve pr linter CI runner by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2158
+* test: run ClickHouse core SQL tests through clickhouse-go by @ccoltx in https://github.com/ClickHouse/clickhouse-go/pull/2141
+* ci: run the upstream SQL tests on a pull request with the tests:run-core-sql label by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2162
+* docs(agents): add the native classes to the issue classification by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2169
+* Remove the cross-repo bug relay by @ccoltx in https://github.com/ClickHouse/clickhouse-go/pull/2174
+* chore: add slack notifications on head/cloud failures by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2171
+* chore: fix interserver secrets tests behind version gate by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2191
+* chore: skip low cardinality test on cloud by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2192
+
+## New Contributors
+* @xnervwang made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2111
+* @Flipmonster made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2113
+* @xmasdev made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2121
+* @ninadsutrave made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2063
+* @tushar-signoz made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2101
+* @antonio-mello-ai made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1810
+* @spicysharkco made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2074
+* @pcbeingused33 made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2125
+* @cyrilou242 made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2017
+* @BetterAndBetterII made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2004
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.51.0...v2.52.0
+
+# v2.51.0, 2026-11-09 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+
+### Bug fixes
+* chore: fix race resetConnection runs without watchdog by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2097
+* fix(column): reject non-IPv4 addresses in IPv4 appends by @fallintoplace in https://github.com/ClickHouse/clickhouse-go/pull/2020
+
+### Notes
+with #2020, now `AppendV4IPs(ips []netip.Addr) error` returns error. So it wouldn't panic in case non-ipv4 addresses. so if you were using it without error handling `AppendV4IPs` now it's better to handle the error `err = AppendV4IPs` to know the invalid ipv4 addresses.
+
+### Other Changes 🛠
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.6 to 1.2.7 by @coraxster in https://github.com/ClickHouse/clickhouse-go/pull/2088
+* chore(deps): bump github.com/ClickHouse/ch-go from 0.74.0 to 0.75.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2086
+* chore(deps): bump github.com/shopspring/decimal from 1.5.0 to 1.6.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2078
+* chore(deps): bump golang.org/x/net from 0.61.0 to 0.62.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2092
+
+* chore: refresh CI ClickHouse server version matrix by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/2037
+* chore(deps): bump github.com/paulmach/orb from 0.13.0 to 0.14.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2102
+* chore: make the fork PR able to run cloud runs on demand by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2103
+
+
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.50.0...v2.51.0
+
+# v2.50.0, 2026-10-26 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+
+### Improvements 🚀 
+* fix: respect WithAsync in PrepareBatch for Native and HTTP by @ccoltx in https://github.com/ClickHouse/clickhouse-go/pull/2068
+
+### Bug Fixes 🐛 
+* fix(nullable): clear pointer destinations on null rows by @014-code in https://github.com/ClickHouse/clickhouse-go/pull/1926
+* chore: handle the case where query goes to different replicas by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2081
+* chore: fix potential flaky cases on cloud  by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2083
+* chore: careful with logging the DSN url by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2082
+
+### Other Changes 🛠
+* chore(deps): bump github.com/moby/moby/client from 0.6.0 to 0.6.2 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2065
+* chore(deps): bump github.com/shopspring/decimal from 1.4.0 to 1.5.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2061
+* chore: upgrade golang 1.25 -> 1.26 by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2077
+* chore(deps): bump golang.org/x/net from 0.58.0 to 0.61.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2064
+* docs: note that the client works with Cloud and self-hosted by @mikelewisCH in https://github.com/ClickHouse/clickhouse-go/pull/2075
+* chore(deps): bump go.opentelemetry.io/otel/trace from 1.46.0 to 1.47.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2051
+
+## New Contributors
+* @ccoltx made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2068
+* @mikelewisCH made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2075
+* @014-code made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1926
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.49.0...v2.50.0
+
+# v2.49.0, 2026-10-08 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+
+### Improvements :rocket: 
+* chore: add debug visibility on bad connection pool by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1973
+* fix: honor CompressionZSTD for native block compression by @must108 in https://github.com/ClickHouse/clickhouse-go/pull/1840
+* fix(bind): treat []byte as String and time.Duration as Time by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/1978
+* fix(bind): handle `fmt.Stringer` in server-side query parameter switch by @adamgonen in https://github.com/ClickHouse/clickhouse-go/pull/2002
+* fix: preserve SETTINGS clause in PrepareBatch after column list by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1923
+* Add docs drift detector by @joe-clickhouse in https://github.com/ClickHouse/clickhouse-go/pull/2003
+* Add cluster interserver-secret authentication by @BorisTyshkevich in https://github.com/ClickHouse/clickhouse-go/pull/1855
+* fix(column): return error instead of panic on Decimal/BigInt overflow by @wucm667 in https://github.com/ClickHouse/clickhouse-go/pull/1857
+* fix(churl): validate each host of a comma separated DSN authority by @MaxFreedomPollard in https://github.com/ClickHouse/clickhouse-go/pull/2005
+* Correctly parse names from tuples when these are escaped by @koletzilla in https://github.com/ClickHouse/clickhouse-go/pull/2046
+
+### Bug fixes :bug: 
+* fix: clear scan destination on NULL for LowCardinality(Nullable(T)) by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1933
+* fix: preserve sql.NullBool values in columnar appends by @fallintoplace in https://github.com/ClickHouse/clickhouse-go/pull/1954
+* Fix clickhouse proxy issue: hosts as query string DSN not parsed, also add alt_hosts support for DSN by @kokizzu in https://github.com/ClickHouse/clickhouse-go/pull/1546
+* fix: preserve original case for DSN query parameter values by @tank-500m in https://github.com/ClickHouse/clickhouse-go/pull/1802
+* fix: scan Enum8/Enum16 columns into integer destinations by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1921
+* fix: bind Int128/UInt128/Int256/UInt256 (big.Int) params as numeric values by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1922
+* fix: close connections leaked during pool shutdown (#1831) by @Laotree in https://github.com/ClickHouse/clickhouse-go/pull/1833
+* fix: respect backticks when splitting column names in PrepareBatch by @Laotree in https://github.com/ClickHouse/clickhouse-go/pull/1829
+* fix: escape control characters in native TCP query parameters by @Laotree in https://github.com/ClickHouse/clickhouse-go/pull/1834
+* fix(chcol): return true from HasType when the Variant carries a type by @MaxFreedomPollard in https://github.com/ClickHouse/clickhouse-go/pull/2006
+* fix: parse Map key types containing commas by @fallintoplace in https://github.com/ClickHouse/clickhouse-go/pull/1941
+
+### Other Changes 🛠
+* doc: fix typos in README by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1956
+* chore(deps): bump go.opentelemetry.io/otel/trace from 1.44.0 to 1.45.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1957
+* Docs: own and sync ClickHouse documentation by @Blargian in https://github.com/ClickHouse/clickhouse-go/pull/1929
+* doc: clarify server side param's escape characters by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1977
+* chore(deps): bump github.com/testcontainers/testcontainers-go from 0.43.0 to 0.44.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1974
+* test: add unit coverage for churl DSN parsing, query parameter bindin… by @nguyenvantuan2391996 in https://github.com/ClickHouse/clickhouse-go/pull/1979
+* chore(deps): bump golang.org/x/net from 0.57.0 to 0.58.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1981
+* chore(deps): bump github.com/stretchr/testify from 1.11.1 to 1.12.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1980
+* chore(deps): bump github.com/moby/go-archive from 0.2.0 to 0.3.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1982
+* chore(deps): bump github.com/stretchr/testify from 1.12.0 to 1.12.1 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1987
+* chore(deps): bump github.com/gorilla/websocket from 1.4.2 to 1.5.3 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1994
+* chore: refresh CI ClickHouse server version matrix by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1996
+* chore(deps): bump go.opentelemetry.io/otel/trace from 1.45.0 to 1.46.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1998
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.2 to 1.2.3 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1999
+* chore(deps): bump github.com/moby/moby/api from 1.55.0 to 1.56.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2009
+* chore(deps): bump github.com/moby/moby/client from 0.5.1 to 0.6.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2008
+* fix(ci): repair docs drift workflow condition by @joe-clickhouse in https://github.com/ClickHouse/clickhouse-go/pull/2039
+* chore(deps): bump github.com/moby/moby/api from 1.56.0 to 1.56.1 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2054
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.3 to 1.2.6 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/2052
+* chore: fix redirect links to permalinks by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2058
+* chore: flaky tests fixes by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2057
+* chore:  remove unwanted deps and test database cleanups by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2059
+* chore: change the CI runner by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/2060
+
+## New Contributors
+* @Blargian made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1929
+* @nguyenvantuan2391996 made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1979
+* @adamgonen made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2002
+* @tank-500m made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1802
+* @MaxFreedomPollard made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2006
+* @joe-clickhouse made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2003
+* @BorisTyshkevich made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1855
+* @koletzilla made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/2046
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.48.0...v2.49.0
+
+# v2.48.0, 2026-08-04 <!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+
+### Enhancements :rocket: 
+* fix: bind float params as typed Float literals (#1862) by @arpitjain099 in https://github.com/ClickHouse/clickhouse-go/pull/1894
+ * fix: make format time helpers fully timezone aware by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1904
+* ci: add StressHouse PR-vs-main benchmark workflow by @alex-clickhouse in https://github.com/ClickHouse/clickhouse-go/pull/1912
+* feat: support structured Exception for HTTP protocol by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1910
+* feat: support arbitrary input/output formats (experimental, HTTP only). **breaking change** if you depend on `driver.Conn` interface. By @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1928
+
+### Bug fixes :bug: 
+* fix: render bool query parameters as true/false (Array(Bool)) by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1892
+* fix: escaping for string keys in Map parameter binding by @destinyoooo in https://github.com/ClickHouse/clickhouse-go/pull/1897
+* chore: fix the `formatValue` helper for complex types by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1899
+* fix: gurantee datetime string format in JSON by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1907
+* fix: use atomic.Int64 for clickhouse.connID (386 alignment) by @forkwhileant in https://github.com/ClickHouse/clickhouse-go/pull/1905
+* fix(resources): simplify minimum server version check  by @the-onewho-knocks in https://github.com/ClickHouse/clickhouse-go/pull/1902
+* fix: preserve per-query JWT in QueryOptions.clone() by @AndreZiviani in https://github.com/ClickHouse/clickhouse-go/pull/1914
+* Remove stray HTTP compression debug output by @fallintoplace in https://github.com/ClickHouse/clickhouse-go/pull/1937
+* fix: return errors when scanning Tuple maps by @fallintoplace in https://github.com/ClickHouse/clickhouse-go/pull/1944
+
+### Other Changes 🛠
+* chore(deps): bump github.com/andybalholm/brotli from 1.2.1 to 1.2.2 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1893
+* chore: refactor agent SKILL for code review by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1880
+* Add Code of Conduct by @laeg in https://github.com/ClickHouse/clickhouse-go/pull/1900
+* chore(deps): bump golang.org/x/net from 0.56.0 to 0.57.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1903
+* chore: correct permission to resolve review comment by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1906
+* docs(agent instructions): integration-test hygiene conventions by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1911
+* chore: refresh CI ClickHouse server version matrix by @polyglotAI-bot in https://github.com/ClickHouse/clickhouse-go/pull/1931
+* docs: fix Enum8/Enum16 type mappings in TYPES.md by @sankalpsthakur in https://github.com/ClickHouse/clickhouse-go/pull/1930
+* chore(deps): bump github.com/moby/moby/client from 0.5.0 to 0.5.1 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1935
+* chore(deps): bump github.com/ClickHouse/ch-go from 0.73.0 to 0.74.0 by @dependabot[bot] in https://github.com/ClickHouse/clickhouse-go/pull/1939
+* use fable for code review by @mshustov in https://github.com/ClickHouse/clickhouse-go/pull/1947
+* perf: make `safeLen()` linear runtime in exception parser by @kavirajk in https://github.com/ClickHouse/clickhouse-go/pull/1949
+
+## New Contributors
+* @arpitjain099 made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1894
+* @destinyoooo made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1897
+* @laeg made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1900
+* @forkwhileant made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1905
+* @the-onewho-knocks made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1902
+* @AndreZiviani made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1914
+* @sankalpsthakur made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1930
+* @fallintoplace made their first contribution in https://github.com/ClickHouse/clickhouse-go/pull/1937
+
+**Full Changelog**: https://github.com/ClickHouse/clickhouse-go/compare/v2.47.0...v2.48.0
+
 # v2.47.0, 2026-06-26 <!-- Release notes generated using configuration in .github/release.yml at main -->
 
 ## What's Changed

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"math/rand"
+	"math/rand/v2"
 	"net"
 	"reflect"
 	"sync/atomic"
@@ -59,6 +59,11 @@ func (o *stdConnOpener) Connect(ctx context.Context) (_ driver.Conn, err error) 
 		return nil, ErrAcquireConnNoAddress
 	}
 
+	var offset int
+	if o.opt.ConnOpenStrategy == ConnOpenRandom {
+		offset = rand.IntN(len(o.opt.Addr))
+	}
+
 	for i := range o.opt.Addr {
 		var num int
 		switch o.opt.ConnOpenStrategy {
@@ -67,8 +72,7 @@ func (o *stdConnOpener) Connect(ctx context.Context) (_ driver.Conn, err error) 
 		case ConnOpenRoundRobin:
 			num = (connID + i) % len(o.opt.Addr)
 		case ConnOpenRandom:
-			random := rand.Int()
-			num = (random + i) % len(o.opt.Addr)
+			num = (offset + i) % len(o.opt.Addr)
 		}
 		if conn, err = dialFunc(ctx, o.opt.Addr[num], connID, o.opt); err == nil {
 			// Create a logger with connection-specific context
@@ -112,10 +116,12 @@ func Connector(opt *Options) driver.Connector {
 		opt = &Options{}
 	}
 
+	validationErr := opt.validate()
 	o := opt.setDefaults()
 	logger := o.logger().With(slog.String("component", "std-driver"))
 
 	return &stdConnOpener{
+		err:    validationErr,
 		opt:    o,
 		logger: logger,
 	}
@@ -126,10 +132,12 @@ func OpenDB(opt *Options) *sql.DB {
 		opt = &Options{}
 	}
 
+	validationErr := opt.validate()
 	o := opt.setDefaults()
 	logger := o.logger().With(slog.String("component", "std-driver"))
 
 	db := sql.OpenDB(&stdConnOpener{
+		err:    validationErr,
 		opt:    o,
 		logger: logger,
 	})
@@ -145,7 +153,10 @@ func OpenDB(opt *Options) *sql.DB {
 }
 
 type stdConnect interface {
-	isBad() bool
+	resetWriteState()
+	hasWrittenBytes() bool
+	// healthCheck reports why the connection is unusable; nil means healthy.
+	healthCheck() error
 	close() error
 	query(ctx context.Context, release nativeTransportRelease, query string, args ...any) (*rows, error)
 	exec(ctx context.Context, query string, args ...any) error
@@ -173,6 +184,9 @@ func (std *stdDriver) Open(dsn string) (_ driver.Conn, err error) {
 		std.logger.Error("dsn parsing error", slog.Any("error", err))
 		return nil, err
 	}
+	if err := opt.validate(); err != nil {
+		return nil, err
+	}
 	o := opt.setDefaults()
 	logger := o.logger().With(slog.String("component", "std-driver"))
 	o.ClientInfo.Comment = []string{"database/sql"}
@@ -182,8 +196,8 @@ func (std *stdDriver) Open(dsn string) (_ driver.Conn, err error) {
 var _ driver.Driver = (*stdDriver)(nil)
 
 func (std *stdDriver) ResetSession(ctx context.Context) error {
-	if std.conn.isBad() {
-		std.logger.Debug("resetting session because connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("resetting session because connection is bad", slog.Any("reason", err))
 		return driver.ErrBadConn
 	}
 	return nil
@@ -192,8 +206,8 @@ func (std *stdDriver) ResetSession(ctx context.Context) error {
 var _ driver.SessionResetter = (*stdDriver)(nil)
 
 func (std *stdDriver) Ping(ctx context.Context) error {
-	if std.conn.isBad() {
-		std.logger.Debug("ping: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("ping: connection is bad", slog.Any("reason", err))
 		return driver.ErrBadConn
 	}
 
@@ -203,8 +217,8 @@ func (std *stdDriver) Ping(ctx context.Context) error {
 var _ driver.Pinger = (*stdDriver)(nil)
 
 func (std *stdDriver) Begin() (driver.Tx, error) {
-	if std.conn.isBad() {
-		std.logger.Debug("begin: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("begin: connection is bad", slog.Any("reason", err))
 		return nil, driver.ErrBadConn
 	}
 
@@ -212,8 +226,8 @@ func (std *stdDriver) Begin() (driver.Tx, error) {
 }
 
 func (std *stdDriver) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
-	if std.conn.isBad() {
-		std.logger.Debug("begin tx: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("begin tx: connection is bad", slog.Any("reason", err))
 		return nil, driver.ErrBadConn
 	}
 
@@ -229,10 +243,7 @@ func (std *stdDriver) Commit() error {
 	}()
 
 	if err := std.commit(); err != nil {
-		if isConnBrokenError(err) {
-			std.logger.Debug("commit got EOF error: resetting connection")
-			return driver.ErrBadConn
-		}
+		std.closeOnBrokenError(err)
 		std.logger.Error("commit error", slog.Any("error", err))
 		return err
 	}
@@ -251,12 +262,28 @@ func (std *stdDriver) CheckNamedValue(nv *driver.NamedValue) error { return nil 
 
 var _ driver.NamedValueChecker = (*stdDriver)(nil)
 
+// unsent reports a broken connection before any request byte was written.
+func (std *stdDriver) unsent(err error) bool {
+	return isConnBrokenError(err) && !std.conn.hasWrittenBytes()
+}
+
+// closeOnBrokenError closes the connection after a broken-connection error.
+// A bare io.EOF is a clean end of stream and keeps the connection open.
+func (std *stdDriver) closeOnBrokenError(err error) {
+	if err != io.EOF && isConnBrokenError(err) {
+		if closeErr := std.conn.close(); closeErr != nil {
+			std.logger.Debug("failed to close broken connection", slog.Any("error", closeErr))
+		}
+	}
+}
+
 func (std *stdDriver) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
-	if std.conn.isBad() {
-		std.logger.Debug("exec context: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("exec context: connection is bad", slog.Any("reason", err))
 		return nil, driver.ErrBadConn
 	}
 
+	std.conn.resetWriteState()
 	var err error
 	if asyncOpt := queryOptionsAsync(ctx); asyncOpt.ok {
 		err = std.conn.asyncInsert(ctx, query, asyncOpt.wait, rebind(args)...)
@@ -265,10 +292,11 @@ func (std *stdDriver) ExecContext(ctx context.Context, query string, args []driv
 	}
 
 	if err != nil {
-		if isConnBrokenError(err) {
+		if std.unsent(err) {
 			std.logger.Error("exec context got a fatal error, resetting connection", slog.Any("error", err))
 			return nil, driver.ErrBadConn
 		}
+		std.closeOnBrokenError(err)
 		std.logger.Error("exec context error", slog.Any("error", err))
 		return nil, err
 	}
@@ -276,17 +304,19 @@ func (std *stdDriver) ExecContext(ctx context.Context, query string, args []driv
 }
 
 func (std *stdDriver) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
-	if std.conn.isBad() {
-		std.logger.Debug("query context: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("query context: connection is bad", slog.Any("reason", err))
 		return nil, driver.ErrBadConn
 	}
 
+	std.conn.resetWriteState()
 	r, err := std.conn.query(ctx, func(nativeTransport, error) {}, query, rebind(args)...)
-	if isConnBrokenError(err) {
+	if std.unsent(err) {
 		std.logger.Error("query context got a fatal error, resetting connection", slog.Any("error", err))
 		return nil, driver.ErrBadConn
 	}
 	if err != nil {
+		std.closeOnBrokenError(err)
 		std.logger.Error("query context error", slog.Any("error", err))
 		return nil, err
 	}
@@ -301,17 +331,19 @@ func (std *stdDriver) Prepare(query string) (driver.Stmt, error) {
 }
 
 func (std *stdDriver) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
-	if std.conn.isBad() {
-		std.logger.Debug("prepare context: connection is bad")
+	if err := std.conn.healthCheck(); err != nil {
+		std.logger.Debug("prepare context: connection is bad", slog.Any("reason", err))
 		return nil, driver.ErrBadConn
 	}
 
+	std.conn.resetWriteState()
 	batch, err := std.conn.prepareBatch(ctx, func(nativeTransport, error) {}, func(context.Context) (nativeTransport, error) { return nil, nil }, query, chdriver.PrepareBatchOptions{})
 	if err != nil {
-		if isConnBrokenError(err) {
+		if std.unsent(err) {
 			std.logger.Error("prepare context got a fatal error, resetting connection", slog.Any("error", err))
 			return nil, driver.ErrBadConn
 		}
+		std.closeOnBrokenError(err)
 		std.logger.Error("prepare context error", slog.Any("error", err))
 		return nil, err
 	}

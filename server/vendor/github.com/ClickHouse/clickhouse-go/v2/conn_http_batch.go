@@ -235,31 +235,43 @@ func (b *httpBatch) Send() (err error) {
 	}
 
 	options := queryOptions(b.ctx)
+	options.applyBatchAsyncInsertSettings()
 	headers := make(map[string]string)
 	switch b.conn.compression {
 	case CompressionGZIP, CompressionDeflate, CompressionBrotli:
 		headers["Content-Encoding"] = b.conn.compression.String()
 	case CompressionZSTD, CompressionLZ4:
-		options.settings["decompress"] = "1"
-		options.settings["compress"] = "1"
+		b.conn.applyNativeCompressionSettings(options.settings, true)
+	}
+
+	// Encode before starting the request, so that an encode error fails Send
+	// instead of reaching the server as an empty body that inserts nothing.
+	b.conn.buffer.Reset()
+	if err := b.conn.writeData(b.block); err != nil {
+		return fmt.Errorf("batch: %w", err)
 	}
 
 	compressionWriter := b.conn.compressionPool.Get()
-	defer b.conn.compressionPool.Put(compressionWriter)
 	pipeReader, pipeWriter := io.Pipe()
 	connWriter := compressionWriter.reset(pipeWriter)
 
+	done := make(chan struct{})
 	go func() {
-		var err error
-		defer pipeWriter.CloseWithError(err)
-		defer connWriter.Close()
-		b.conn.buffer.Reset()
-		if err = b.conn.writeData(b.block); err != nil {
-			return
+		defer close(done)
+		_, err := connWriter.Write(b.conn.buffer.Buf)
+		if err == nil {
+			// Without HTTP compression connWriter is pipeWriter.
+			err = connWriter.Close()
 		}
-		if _, err = connWriter.Write(b.conn.buffer.Buf); err != nil {
-			return
-		}
+		pipeWriter.CloseWithError(err)
+	}()
+	// The goroutine reads the connection buffer and uses compressionWriter,
+	// so wait for it before they go back to their pools. Closing pipeReader
+	// unblocks a write that the HTTP client is no longer reading.
+	defer func() {
+		pipeReader.CloseWithError(io.ErrClosedPipe)
+		<-done
+		b.conn.compressionPool.Put(compressionWriter)
 	}()
 
 	options.settings["query"] = b.query
@@ -272,7 +284,11 @@ func (b *httpBatch) Send() (err error) {
 	if err != nil {
 		return fmt.Errorf("batch sendStreamQuery: %w", err)
 	}
-	discardAndClose(res.Body)
+	// A 200 status is not yet success: a failure after the server flushed its
+	// headers arrives in-band, in the response body.
+	if err := b.conn.insertResponseError(res); err != nil {
+		return fmt.Errorf("batch: %w", err)
+	}
 
 	b.conn.logger.Debug("batch: send complete")
 	b.block.Reset()

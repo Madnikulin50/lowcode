@@ -2,6 +2,8 @@
 
 Golang SQL database client for [ClickHouse](https://clickhouse.com/).
 
+The client works with both ClickHouse Cloud and self-hosted ClickHouse. You can [start a free Cloud trial](https://console.clickhouse.cloud/signUp?utm_medium=referral&utm_source=github&utm_campaign=readme&utm_content=clickhouse-go) or [install ClickHouse](https://clickhouse.com/docs/get-started/setup/install) locally.
+
 ## Install
 
 ```sh
@@ -30,12 +32,14 @@ Both support TCP and HTTP transport. When in doubt, use the native interface.
 * Failover and load balancing
 * [Bulk write support](examples/clickhouse_api/batch.go) (for `database/sql` [use](examples/std/batch.go) `begin->prepare->(in loop exec)->commit`)
 * [PrepareBatch options](#preparebatch-options)
-* [AsyncInsert](benchmark/v2/write-async/main.go) (more details in [Async insert](#async-insert) section)
+* [Async insert](benchmark/v2/write-async/main.go) (more details in [Async insert](#async-insert) section)
 * Named and numeric placeholders support
 * LZ4/ZSTD/LZ4HC/GZIP/Deflate/Brotli compression support
 * External data
-* [Query parameters](examples/std/query_parameters.go)
+* [Server-side query parameters](https://clickhouse.com/docs/integrations/language-clients/go/clickhouse-api#server-side-query-parameters)
 * Structured logging via `log/slog` ([Logger option](#logging))
+* [Arbitrary input/output formats](#arbitrary-inputoutput-formats-experimental) — stream results or inserts as raw `CSV`, `JSONEachRow`, `Parquet`, ... (experimental, HTTP protocol only)
+* [Insert ch-go columns](#insert-ch-go-columns-experimental) — insert a pre-encoded `ch-go` `proto.Input` with no row conversion (experimental)
 * JWT authentication support
 * Wide type support: BFloat16, QBit, Dynamic, Variant, Time, Time64, LineString, MultiLineString, and more
 
@@ -44,7 +48,7 @@ Support for the ClickHouse protocol advanced features using `Context`:
 * Query ID
 * Quota Key
 * Settings
-* [Query parameters](examples/clickhouse_api/query_parameters.go)
+* [Server-side query parameters](https://clickhouse.com/docs/integrations/language-clients/go/clickhouse-api#server-side-query-parameters)
 * OpenTelemetry
 * Execution events:
 	* Logs
@@ -68,10 +72,11 @@ The client is tested against the currently [supported versions](https://github.c
 | >= 2.28        | 1.22, 1.23             |
 | >= 2.29        | 1.21, 1.22, 1.23, 1.24 |
 | >= 2.41        | 1.24, 1.25             |
+| >= 2.50        | 1.26, 1.27             |
 
 ## Documentation
 
-[https://clickhouse.com/docs/en/integrations/go](https://clickhouse.com/docs/en/integrations/go)
+[https://clickhouse.com/docs/integrations/language-clients/go/index](https://clickhouse.com/docs/integrations/language-clients/go/index)
 
 # `clickhouse` interface (formerly `native` interface)
 
@@ -134,6 +139,8 @@ conn := clickhouse.OpenDB(&clickhouse.Options{
 		Password: "",
 	},
 	TLS: &tls.Config{
+		// For local tests only: InsecureSkipVerify turns off the check of the
+		// server certificate. See TLS/SSL for a configuration with a CA.
 		InsecureSkipVerify: true,
 	},
 	Settings: clickhouse.Settings{
@@ -162,7 +169,7 @@ conn.SetConnMaxLifetime(time.Hour)
 
 ## DSN
 
-* hosts  - comma-separated list of single address hosts for load-balancing and failover
+* hosts/alt_hosts - comma-separated lists of additional single address hosts for load-balancing and failover; `hosts` are prepended before, and `alt_hosts` appended after, the host(s) given in the URL authority (which may itself be a comma-separated list)
 * username/password - auth credentials
 * database - select the current default database
 * dial_timeout -  a duration string is a possibly signed sequence of decimal numbers, each with optional fraction and a unit suffix such as "300ms", "1s". Valid time units are "ms", "s", "m". (default 30s)
@@ -179,7 +186,7 @@ conn.SetConnMaxLifetime(time.Hour)
 * block_buffer_size - size of block buffer (default 2)
 * read_timeout - a duration string is a possibly signed sequence of decimal numbers, each with optional fraction and a unit suffix such as "300ms", "1s". Valid time units are "ms", "s", "m" (default 5m).
 * max_compression_buffer - max size (bytes) of compression buffer during column by column compression (default 10MiB)
-* client_info_product - optional list (comma separated) of product name and version pair separated with `/`. This value will be pass a part of client info. e.g. `client_info_product=my_app/1.0,my_module/0.1` More details in [Client info](#client-info) section.
+* client_info_product - optional list (comma separated) of product name and version pair separated with `/`. This value will be passed as part of client info. e.g. `client_info_product=my_app/1.0,my_module/0.1` More details in [Client info](#client-info) section.
 * http_proxy - HTTP proxy address
 * http_path - URL path for HTTP requests (e.g. for proxies or custom endpoints that require a specific path)
 * tls_server_name - set TLS SNI/verification name (sets `tls.Config.ServerName` when `secure=true`)
@@ -218,8 +225,8 @@ The following connection settings are available in both DSN strings and the `cli
 * **debug** - Enable debug output (boolean value)
 
 ### SSL/TLS Settings
-* **secure** - Establish secure connection (default: false)
-* **skip_verify** - Skip certificate verification (default: false)
+* **secure** - Establish secure connection (default: false). The default connection is plain text, with no encryption and no key exchange: set `secure=true` for a server that is not on your machine. See [TLS/SSL](#tlsssl).
+* **skip_verify** - Skip certificate verification (default: false). Needs `secure=true`. Without it, the client ignores `skip_verify` and connects in plain text. For local tests only.
 
 ### Client Information
 * **client_info_product** - Comma-separated list of product name and version pairs (e.g., `my_app/1.0,my_module/0.1`)
@@ -230,7 +237,7 @@ The following connection settings are available in both DSN strings and the `cli
 Example:
 
 ```sh
-clickhouse://username:password@host1:9000,host2:9000/database?dial_timeout=200ms&read_timeout=30s&max_execution_time=60
+clickhouse://username:password@host1:9440,host2:9440/database?secure=true&dial_timeout=200ms&read_timeout=30s&max_execution_time=60
 ```
 
 ### HTTP Support
@@ -240,7 +247,7 @@ The native format can be used over the HTTP protocol. This is useful in scenario
 This can be achieved by modifying the DSN to specify the HTTP protocol.
 
 ```sh
-http://host1:8123,host2:8123/database?dial_timeout=200ms&max_execution_time=60
+https://host1:8443,host2:8443/database?secure=true&dial_timeout=200ms&max_execution_time=60
 ```
 
 Alternatively, use `OpenDB` and specify the interface type.
@@ -264,13 +271,15 @@ conn := clickhouse.OpenDB(&clickhouse.Options{
 })
 ```
 
+This example connects in plain text to a server on the local machine. To use TLS, see [HTTPS](#https).
+
 #### Proxy support
 
 HTTP proxy can be set in the DSN string by specifying the `http_proxy` parameter.
 (make sure to URL encode the proxy address)
 
 ```sh
-http://host1:8123,host2:8123/database?dial_timeout=200ms&max_execution_time=60&http_proxy=http%3A%2F%2Fproxy%3A8080
+https://host1:8443,host2:8443/database?secure=true&dial_timeout=200ms&max_execution_time=60&http_proxy=http%3A%2F%2Fproxy%3A8080
 ```
 
 If you are using `clickhouse.OpenDB`, set the `HTTPProxyURL` field in the `clickhouse.Options`.
@@ -292,7 +301,7 @@ When using the HTTP protocol there are two independent compression layers:
 
 1. **HTTP web compression** (whole request/response body). This uses HTTP headers (`Accept-Encoding` and `Content-Encoding`). In ClickHouse, response compression is controlled by the `enable_http_compression` setting (pass it via `Options.Settings` or DSN query params). In clickhouse-go this mode is used when `Compression.Method` is `gzip`, `deflate`, or `br`.
 
-2. **ClickHouse native block compression over HTTP** (Native format blocks). This uses ClickHouse HTTP query parameters: `compress=1` (server compresses response blocks) and `decompress=1` (server expects a compressed request body). In clickhouse-go this mode is used when `Compression.Method` is `lz4` or `zstd`.
+2. **ClickHouse native block compression over HTTP** (Native format blocks). This uses ClickHouse HTTP query parameters: `compress=1` (server compresses response blocks) and `decompress=1` (server expects a compressed request body), plus `network_compression_method` to select the block codec (`LZ4` or `ZSTD`). In clickhouse-go this mode is used when `Compression.Method` is `lz4` or `zstd`.
 
 Avoid enabling both at the same time unless you've measured it, as it can waste CPU by compressing already-compressed native blocks.
 
@@ -315,9 +324,61 @@ conn := clickhouse.OpenDB(&clickhouse.Options{
 	...
     })
 ```
-This minimal tls.Config is normally all that is necessary to connect to the secure native port (normally 9440) on a ClickHouse server. If the ClickHouse server does not have a valid certificate (expired, wrong host name, not signed by a publicly recognized root Certificate Authority), InsecureSkipVerify can be to `true`, but that is strongly discouraged.
+This minimal tls.Config is normally all that is necessary to connect to the secure native port (normally 9440) on a ClickHouse server. Without `secure=true` or a `TLS` config, the connection is plain text: the data and the password are not encrypted. On the native protocol, a custom `DialContext` replaces the TLS dial of the client: the client does not apply `TLS` to the connection that `DialContext` returns, so the dialer must open the TLS connection (for example with `tls.Dialer`). On HTTP, return a plain connection from `DialContext`: the client adds TLS.
+
+If the server certificate is signed by a private Certificate Authority (CA), add the CA certificate to `RootCAs`:
+
+```go
+caCert, err := os.ReadFile("CAroot.crt")
+if err != nil {
+	return err
+}
+caCertPool := x509.NewCertPool()
+if !caCertPool.AppendCertsFromPEM(caCert) {
+	return errors.New("no CA certificate found in CAroot.crt")
+}
+conn, err := clickhouse.Open(&clickhouse.Options{
+	Addr: []string{"clickhouse.example.com:9440"},
+	TLS: &tls.Config{
+		RootCAs: caCertPool,
+	},
+})
+```
+
+Set `InsecureSkipVerify: true` (or `skip_verify=true` in the DSN) only for local tests. It turns off the check of the server certificate: the client then accepts any certificate, also one from an attacker on the network path.
 
 If additional TLS parameters are necessary the application code should set the desired fields in the tls.Config struct. That can include specific cipher suites, forcing a particular TLS version (like 1.2 or 1.3), adding an internal CA certificate chain, adding a client certificate (and private key) if required by the ClickHouse server, and most of the other options that come with a more specialized security setup.
+
+### Post-quantum TLS
+
+With TLS on, the client offers the hybrid post-quantum key exchange `X25519MLKEM768` in TLS 1.3 by default: you do not need to set anything. The client requires Go 1.26 or newer. The Go `crypto/tls` package offers `X25519MLKEM768` by default from Go 1.24, and also `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` from Go 1.26. ClickHouse supports `X25519MLKEM768` from version 25.11 (and 25.8.23 in the 25.8 LTS release). A proxy or load balancer that ends the TLS connection in front of the server negotiates the key exchange that it supports. See [Does ClickHouse use post-quantum cryptography?](https://clickhouse.com/docs/resources/support-center/knowledge-base/general-faqs/post-quantum-cryptography)
+
+The client also offers the classical groups, for example `X25519`. Thus it also connects to a server that does not support a hybrid group: the server then selects a classical group.
+
+These settings turn off the hybrid key exchange:
+
+* `tls.Config.CurvePreferences`: a list that is not empty. The client then offers only the groups in the list. To keep the post-quantum key exchange, add `tls.X25519MLKEM768`. To also connect to a server without it, add the classical groups that the server supports, for example `tls.X25519`, `tls.CurveP256` and `tls.CurveP384`. A list with `tls.X25519` as its only classical group fails with `tls: handshake failure` against a server that supports only `P-256` or `P-384`. The order of the list does not matter: Go uses its own order.
+* `tls.Config.MaxVersion` lower than `tls.VersionTLS13`: the hybrid key exchange is available only in TLS 1.3.
+* The `GODEBUG` settings `tlsmlkem=0` and `tlssecpmlkem=0`. How they combine with `CurvePreferences` depends on the Go version, see the `crypto/tls` docs.
+
+For more information, see [`tls.Config.CurvePreferences`](https://pkg.go.dev/crypto/tls#Config.CurvePreferences).
+
+To refuse a server that does not support a hybrid key exchange, set:
+
+```go
+TLS: &tls.Config{
+	MinVersion: tls.VersionTLS13,
+	CurvePreferences: []tls.CurveID{
+		tls.X25519MLKEM768,
+		tls.SecP256r1MLKEM768,
+		tls.SecP384r1MLKEM1024,
+	},
+},
+```
+
+With this config, the connection to a server without a hybrid group fails with the error `tls: handshake failure`. `Open` does not connect: the error comes from the first `Ping` or query.
+
+A plain text connection (the default, ports 9000 and 8123) has no key exchange and no encryption.
 
 ### Server Certificate SAN (Go)
 
@@ -330,7 +391,7 @@ tls: failed to verify certificate: x509: certificate relies on legacy Common Nam
 Fix: regenerate the **server** certificate with SANs matching how you connect (DNS and/or IP). For example:
 
 ```bash
-openssl req -newkey rsa:2048 -nodes \
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes \
   -subj "/CN=clickhouse" \
   -addext "subjectAltName = DNS:clickhouse.local,IP:127.0.0.1" \
   -keyout clickhouse.key -out clickhouse.csr
@@ -345,34 +406,145 @@ If you must connect to an IP address but your certificate SAN only contains a DN
 
 To connect using HTTPS either:
 
-- Use `https` in your dsn string e.g.
+- Use `https` and `secure=true` in your dsn string e.g.
 
     ```sh
-    https://host1:8443,host2:8443/database?dial_timeout=200ms&max_execution_time=60
+    https://host1:8443,host2:8443/database?secure=true&dial_timeout=200ms&max_execution_time=60
     ```
+
+    An `https` DSN without `secure=true` returns the error `https without TLS`.
 
 - Use `Protocol: clickhouse.HTTP` with a `TLS` config e.g.
 
 ```go
 conn := clickhouse.OpenDB(&clickhouse.Options{
-	Addr: []string{"127.0.0.1:8443"},
+	Addr: []string{"clickhouse.example.com:8443"},
 	Auth: clickhouse.Auth{
 		Database: "default",
 		Username: "default",
-		Password: "",
+		Password: "<password>",
 	},
-	Protocol:  clickhouse.HTTP,
+	TLS:      &tls.Config{},
+	Protocol: clickhouse.HTTP,
 })
 ```
+
+## Cluster interserver-secret authentication
+
+Native protocol only. Lets a client authenticate as a trusted ClickHouse cluster peer using the cluster's shared secret instead of a user password, then run each query as an arbitrary `initial_user` chosen per-call. This is the same wire protocol that ClickHouse itself uses for distributed queries.
+
+> **Read [Security model](#security-model) before adopting this feature.** The cluster secret authorizes impersonation of any user on the cluster — including superusers — and so any process holding it must be treated as a cluster-admin-equivalent service.
+
+### When to use it
+
+- You operate the ClickHouse cluster yourself (you control `<remote_servers><secret>…</secret></remote_servers>`).
+- You run a *trusted internal service* — query router, multi-tenant gateway, internal admin tool — that authenticates end-users at its own layer and needs to attribute queries back to those users in `system.query_log`.
+- You target ClickHouse versions older than 25.11 (where `EXECUTE AS` does not exist) or want a single mechanism that works across the whole supported range.
+
+This feature is **not** intended to be exposed to arbitrary end-user clients.
+
+### Usage
+
+Configure on `Options` (never via DSN — see *Why not DSN* below):
+
+```go
+conn, err := clickhouse.Open(&clickhouse.Options{
+    Addr: []string{"clickhouse:9440"},
+    TLS:  &tls.Config{ServerName: "clickhouse.internal"}, // strongly recommended
+    Auth: clickhouse.Auth{
+        Database: "default",
+        Username: "router_fallback_user", // fallback when WithInitialUser is not set; cannot default to "default"
+    },
+    Cluster: clickhouse.ClusterCredentials{
+        Name:   "my_cluster",                                  // matches <remote_servers> entry
+        Secret: os.Getenv("CLICKHOUSE_CLUSTER_SECRET"),
+    },
+})
+
+ctx := clickhouse.Context(context.Background(),
+    clickhouse.WithInitialUser("alice"),
+)
+rows, err := conn.Query(ctx, "SELECT 1")
+```
+
+Server side, the named cluster must have a `<secret>` matching what the client sends:
+
+```xml
+<remote_servers>
+    <my_cluster>
+        <secret>same-secret-as-client</secret>
+        <shard><replica><host>clickhouse</host><port>9000</port></replica></shard>
+    </my_cluster>
+</remote_servers>
+```
+
+The user named in `WithInitialUser` (or `Auth.Username` if no `WithInitialUser` is set) must exist on the server. The server runs the query as that user without a password check, since the cluster-secret signature already proves the caller is trusted.
+
+Each query is signed with `SHA256(salt + secret + body + id + initial_user)` (the layout `TCPHandler::processQuery` expects). The driver advertises protocol revision 54460, which omits the V2 nonce/external-roles fields added in 54462+ — sufficient for typical impersonation use, and compatible with any modern server.
+
+A runnable example: [examples/clickhouse_api/cluster_secret.go](examples/clickhouse_api/cluster_secret.go).
+
+### Security model
+
+**The cluster secret is the highest-privilege credential in your ClickHouse deployment.** Anything that holds it can become any user on the cluster, including superusers. Treat any process holding it as a cluster-admin-equivalent service.
+
+Concrete operating practices:
+
+- **Source the secret from a secret manager**, not from environment variables baked into container images. Rotate the secret on any application compromise; rotation is cluster-wide (every server config and every client app must be updated together).
+- **Scope blast radius with per-cluster-name secrets.** ClickHouse `<remote_servers>` accepts multiple cluster entries; give each trusted application its own `<my_app_cluster><secret>…</secret></my_app_cluster>` so a leaked secret only impersonates within that one application boundary, not across the whole cluster.
+- **Prefer per-cluster-name secrets over per-tenant** if you operate multi-tenant infrastructure. The wire protocol does not give the server a way to scope which `initial_user` a holder of a given secret may claim — that is an *operational* boundary, not a *cryptographic* one.
+- **Require TLS for any non-loopback connection.** The protocol the driver speaks is V1 (no nonce); without TLS, an on-path attacker who captures a signed query frame can replay it on the same connection. The driver emits a `Warn` log line when interserver-secret mode is used without TLS.
+- **Audit `system.query_log` regularly** for unexpected `(user, address)` combinations. Interserver-secret queries appear with `is_initial_query = 0` and the impersonated user in both `user` and `initial_user`, so they are distinguishable from normal logins.
+- **Never put the secret in a DSN.** See *Why not DSN* below.
+
+The driver enforces fail-closed defaults at `Open()`:
+
+| Misconfiguration | Sentinel error |
+|---|---|
+| `Cluster.Secret` set without `Cluster.Name` | `ErrClusterSecretRequiresName` |
+| `Cluster.Secret` set with `Protocol: HTTP` | `ErrClusterSecretNeedsNative` |
+| `Cluster.Secret` set without an explicit `Auth.Username` | `ErrClusterSecretRequiresUsername` |
+| `Cluster.Secret` set with `GetJWT` | `ErrClusterSecretWithJWT` |
+
+The third check exists because `Auth.Username` defaults to `"default"` when blank. Without that check, a caller who configures `Cluster.Secret` and forgets `WithInitialUser` would silently run queries as `default` — typically a superuser. The driver therefore requires you to name the fallback user explicitly.
+
+`ClusterCredentials.String()` and `GoString()` redact `Secret`, so accidental logging via `slog.Any("opt", opt)` or `fmt.Sprintf("%+v", opt)` cannot leak it.
+
+### Why not DSN
+
+`Cluster.Secret` is sensitive cluster-wide credential material. DSNs are passed as connection strings to `database/sql`, and frequently end up in startup logs, error messages, config files, and stack traces. The driver intentionally has no DSN parameter for the cluster secret — configure it via `Options{}` only, sourcing the value from a secret manager or env var that your process loads at startup.
+
+### Comparison with `EXECUTE AS`
+
+ClickHouse 25.11 introduced [`EXECUTE AS`](https://clickhouse.com/docs/reference/statements/execute_as) for in-SQL impersonation. It is the right choice for many cases, but the two features have different tradeoffs:
+
+| | Cluster interserver-secret (this feature) | `EXECUTE AS` |
+|---|---|---|
+| Server version | Stable since ClickHouse 21.6 (revision 54441) | 25.11+ |
+| Server config | Requires `<remote_servers><my_cluster><secret>...</secret></my_cluster></remote_servers>` in the server config (often already present in clustered deployments). | Requires `GRANT IMPERSONATE` always; on 25.11–26.2 also requires `access_control_improvements.allow_impersonate_user = 1` ([relocated to that section in 26.2](https://github.com/ClickHouse/ClickHouse/pull/96451), [enabled by default in 26.3 LTS](https://github.com/ClickHouse/ClickHouse/pull/97870)). Both features need *some* server-side config — neither is config-free. |
+| Authorization grain | **Coarse**: one secret per `<cluster>` entry impersonates *any* user that exists on the server. Scoping is operational only (per-cluster-name in `<remote_servers>`). | **Fine**: `GRANT IMPERSONATE ON <user> TO <holder>` is per-target-user; `GRANT IMPERSONATE ON * TO <holder>` is the broad form. Cryptographically scoped by SQL grants. |
+| Holding identity | A 32+ byte shared secret in the application's process memory, sourced from a secret manager. | A SQL user that owns only `GRANT IMPERSONATE` (no other privileges required). Authenticates with any normal mechanism — password, certificate, JWT. |
+| Credential rotation | Cluster-wide: every server config and every client app must update together. | Per-holder: rotate that user's password/JWT/cert independently of cluster config. |
+| Connection model | Per-query identity carried in a protocol header field | Session-level (`EXECUTE AS u;`) or wraps each SQL statement (`EXECUTE AS u SELECT …`) |
+| Connection pooling | Reuses connections across users freely | Session-level `EXECUTE AS` makes pool reuse hard; per-query form forces SQL surgery on every call |
+| Parameterized queries | Works with `Conn.QueryRow(ctx, "SELECT ?")` | The literal SQL must start with `EXECUTE AS`, so binding has to be reworked |
+| Identity in query text | No — identity is in a protocol field, no SQL injection surface for the impersonation identity. | Yes — `EXECUTE AS <user>` is part of the SQL text. Dynamic-SQL bugs in any layer become impersonation bugs. |
+| Stability | Path that ClickHouse itself uses for every distributed query, exercised constantly | Recently shipped, with [open](https://github.com/ClickHouse/ClickHouse/issues/99572) [bugs](https://github.com/ClickHouse/ClickHouse/issues/100695) |
+| Audit signal in `system.query_log` | `is_initial_query=0` plus the impersonated user in both `user` and `initial_user` — clear protocol-level marker. | `system.query_log.user` is the impersonated user; the actual authenticated user has to be recovered via the `authenticatedUser()` SQL function inside the query, or via `system.session_log` joined on `query_id`. |
+| Audit signal of who held the credential | None inherent — interserver auth events do not produce a per-app `system.session_log` entry; you rely on application-side logs and `(initial_address, initial_user)` patterns. | `system.session_log` records the holder's logins, giving a per-credential-holder audit trail at the database layer. |
+
+**Honest framing of the security trade.** `EXECUTE AS` has *better* authorization grain and a *better* per-holder audit story; cluster interserver-secret has a coarser scope by design. Neither credential is more or less phishable than the other in absolute terms — both live as material in process memory or a secret manager, both can be stolen, both should be rotated on compromise. The interserver-secret advantage is not "no credential to steal" — it is **operational**: connection-pool reuse, no SQL surgery, no SQL-injection surface for the identity field, version coverage that includes every supported ClickHouse release, and reuse of a code path that ClickHouse itself runs continuously.
+
+In short: prefer `EXECUTE AS` when (a) you are on 25.11+, (b) impersonation pairs are few and stable enough to express as `GRANT IMPERSONATE` statements, (c) you want fine-grained per-pair authorization, and (d) you can tolerate the connection-pool friction. Reach for cluster interserver-secret when you need a uniform, version-portable mechanism in a trusted internal service that runs queries under many short-lived `initial_user` identities and is willing to accept the coarser grain in exchange for protocol-level efficiency.
 
 ## Client info
 
 
 Clickhouse-go implements [client info](https://docs.google.com/document/d/1924Dvy79KXIhfqKpi1EBVY3133pIdoMwgCQtZ-uhEKs/edit#heading=h.ah33hoz5xei2) as a part of language client specification. `client_name` for native protocol and HTTP `User-Agent` header values are provided with the exact client info string.
 
-Users can extend client options with additional product information included in client info. This might be useful for analysis [on a server side](https://clickhouse.com/docs/en/operations/system-tables/query_log/).
+Users can extend client options with additional product information included in client info. This might be useful for analysis [on a server side](https://clickhouse.com/docs/reference/system-tables/query_log).
 
-Order is the highest abstraction to the lowest level implementation left to right.
+Products are ordered from the highest to the lowest abstraction level, left to right.
 
 Usage examples for [native API](examples/clickhouse_api/client_info.go) and [database/sql](examples/std/client_info.go)  are provided.
 
@@ -393,17 +565,131 @@ The `Debug` and `Debugf` fields in `Options` are deprecated in favour of `Logger
 
 ## Async insert
 
-[Async insert](https://clickhouse.com/docs/optimize/asynchronous-inserts) is supported via `WithAsync()` helper on both Native and HTTP protocols. You can use it for both Go standard interface `OpenDB` and also ClickHouse interface `Open()`.
+[Async insert](https://clickhouse.com/docs/concepts/features/operations/insert/asyncinserts) is controlled by the `async_insert` and `wait_for_async_insert` server settings. Set them with `WithSettings()` on both Native and HTTP protocols, for both Go standard interface `OpenDB` and ClickHouse interface `Open()`:
 
-**NOTE**: You can use `WithSettings()` manually to add any async related settings. `WithAsync()` is just a simple wrapper that does that for you.
+```go
+ctx = clickhouse.Context(ctx, clickhouse.WithSettings(clickhouse.Settings{
+	"async_insert":          1,
+	"wait_for_async_insert": 1,
+}))
+```
 
-We have following examples to show Async Insert in action.
+We have the following examples to show Async Insert in action.
 1. [Native with Open](examples/clickhouse_api/async_native.go)
 1. [HTTP with Open](examples/clickhouse_api/async_http.go)
 1. [Native with OpenDB](examples/std/async_native.go)
 1. [HTTP with OpenDB](examples/std/async_http.go)
 
-**NOTE**: The old `AsyncInsert()` api is deprecated and will be removed in future versions. We highly recommend to use `WithAsync()` api for all the Async Insert use cases.
+**NOTE**: ClickHouse 26.2 and later enable async insert by default. Thus, with a low insert rate, each `INSERT` takes 50 ms or more, with all clients. If you insert one row at a time, send many rows in one batch, or disable async insert with `WithSettings(clickhouse.Settings{"async_insert": 0})`. For more information, see [Async insert is the default on ClickHouse 26.2 and later](https://clickhouse.com/docs/integrations/language-clients/go/clickhouse-api#async-insert-default).
+
+**NOTE**: `WithAsync()`, `WithStdAsync()` and `AsyncInsert()` are deprecated and will be removed in the next major version. `WithAsync(false)` does not disable async insert: it sets `async_insert=1` and `wait_for_async_insert=0`. Use `WithSettings()` instead. For the replacements, see [`WithAsync` and `AsyncInsert` are deprecated](https://clickhouse.com/docs/integrations/language-clients/go/clickhouse-api#async-insert-deprecated).
+
+## Arbitrary input/output formats (experimental)
+
+`QueryFormat` and `InsertFormat` on the native `clickhouse.Conn` interface stream query results and insert payloads as raw bytes in any [format the server supports](https://clickhouse.com/docs/reference/formats) (`CSV`, `JSONEachRow`, `Parquet`, `ArrowStream`, ...), with all encoding and parsing done server-side:
+
+```go
+// Results as a raw byte stream in the requested format.
+stream, err := conn.QueryFormat(ctx, "Parquet", "SELECT * FROM events WHERE date = {date:Date}", date)
+defer stream.Close() // holds a connection until closed
+_, err = io.Copy(file, stream)
+
+// Insert a payload pre-encoded in the given format from any io.Reader.
+err = conn.InsertFormat(ctx, "Parquet", "INSERT INTO events", file)
+```
+
+See [format.go](examples/clickhouse_api/format.go) for runnable examples and the `driver.Conn` godoc for the full contract. Key points:
+
+- **Experimental**: the API may change or be removed in a future minor release.
+- **HTTP protocol only**: over the native TCP protocol both methods return `ErrFormatNativeUnsupported`. Connect with `Options{Protocol: clickhouse.HTTP}` or an `http://` DSN.
+- **Native API only**: `database/sql` has no representation for raw format streams; open a native connection for this workload.
+- Pass the format as the argument — a trailing `FORMAT` clause in the query is rejected, since the server would honour it over the requested format.
+- The payload is always the **raw, uncompressed** format bytes. Wire compression via `Options.Compression` is transparent (the driver compresses inserts and decompresses results itself) — do not pass pre-compressed data such as a `.parquet.gz` file, it would be compressed twice.
+
+## Insert ch-go columns (experimental)
+
+`InsertInput` sends columns that the caller has built with [ch-go](https://github.com/ClickHouse/ch-go) (`proto.Input`) as one block of an `INSERT`, with no row conversion in the driver. It works over the native and the HTTP protocol, with the same pool, settings and compression as `PrepareBatch`. It is not part of `driver.Conn`: the `Conn` from `clickhouse.Open` implements the separate `driver.InputInserter` interface, which you get with a type assertion:
+
+```go
+var ts proto.ColDateTime64
+var body proto.ColStr
+// ... append rows to ts and body ...
+input := proto.Input{{Name: "ts", Data: &ts}, {Name: "body", Data: &body}}
+
+ins, ok := conn.(driver.InputInserter)
+if !ok {
+	// conn is a wrapper or a mock: use PrepareBatch, or forward InsertInput.
+}
+err := ins.InsertInput(ctx, "INSERT INTO db.logs "+input.Columns(), input)
+```
+
+See the `driver.InputInserter` godoc for the full contract. Key points:
+
+- **Experimental**: the API may change or be removed in a future minor release.
+- **Type assertion**: a `driver.Conn` that wraps or mocks the real connection does not implement `driver.InputInserter` unless it forwards `InsertInput`; when the assertion fails, fall back to `PrepareBatch` or add a forwarding method to the wrapper.
+- **Native API only**: `database/sql` has no equivalent.
+- The `INSERT` statement must list the columns of the input, in the same order; `input.Columns()` makes that list.
+- All columns must have the same number of rows. The driver does not keep the input after the call, so you can `Reset` and reuse the columns.
+
+## Query Parameters
+
+ClickHouse supports server-side parameterized queries using the `{name:Type}` syntax (requires ClickHouse ≥ 22.8). Parameters are sent separately from the query text — the server substitutes them after parsing, which prevents SQL injection.
+
+### Usage
+
+**Native interface** — pass parameters via context:
+
+```go
+ctx := clickhouse.Context(context.Background(), clickhouse.WithParameters(clickhouse.Parameters{
+    "id":   "42",
+    "name": "Alice",
+}))
+row := conn.QueryRow(ctx, "SELECT {id:UInt64}, {name:String}")
+```
+
+Or use `clickhouse.Named` as query arguments:
+
+```go
+row := conn.QueryRow(ctx,
+    "SELECT {id:UInt64}, {name:String}",
+    clickhouse.Named("id", "42"),
+    clickhouse.Named("name", "Alice"),
+)
+```
+
+**`database/sql` interface** — use `sql.Named`:
+
+```go
+row := db.QueryRowContext(ctx,
+    "SELECT {id:UInt64}, {name:String}",
+    sql.Named("id", 42),
+    sql.Named("name", "Alice"),
+)
+```
+
+### Escaping: `Named` strings vs `WithParameters`
+
+There are two ways to supply parameter values and they differ in how escaping is handled.
+
+**`Named` (or the std API's `sql.Named`) with a `string`/`*string` or `[]byte`/`*[]byte` value** treats the Go value as the literal parameter value. Control characters — tab, newline, carriage return, NUL — and backslashes are escaped automatically, so the value round-trips byte-for-byte on both protocols; a literal tab or newline no longer needs manual escaping:
+
+```go
+row := conn.QueryRow(ctx,
+    "SELECT {s:String}",
+    clickhouse.Named("s", "line 1\nline 2"), // literal newline — works as-is
+)
+```
+
+**`WithParameters`/`Parameters`** sends values as pre-formatted server-side text (`Escaped` format). Nothing is escaped for you — pass an already-escaped value (e.g. `['a', 'b']` for an `Array(String)`, or a literal `\n` for a newline), a raw tab/newline is rejected, and a top-level `NULL` uses the `\N` marker. Callers who need the literal-value behavior should prefer `Named`.
+
+`Named` and `WithParameters` share the same transport; the encoding still differs by protocol:
+
+| Protocol | How parameters are encoded |
+|---|---|
+| Native TCP | quoted `Field` dump (`readQuoted`) over a TSV-escaped value |
+| HTTP | URL query parameters (`param_<name>=<value>`), TSV-decoded by the server |
+
+See full examples: [native API](examples/clickhouse_api/query_parameters.go) · [database/sql](examples/std/query_parameters.go)
 
 ## PrepareBatch options
 
@@ -510,7 +796,7 @@ Indicative numbers measured on: Linux 6.19.6-arch1-1 · Intel Core Ultra 7 258V 
 
 ## ClickHouse alternatives - ch-go
 
-Versions of this client >=2.3.x utilise [ch-go](https://github.com/ClickHouse/ch-go) for their low level encoding/decoding. This low lever client provides a high performance columnar interface and should be used in performance critical use cases. This client provides more familar row-oriented and `database/sql` semantics at the cost of some performance. See [TYPES.md](TYPES.md) for the full mapping between Go and ClickHouse types.
+Versions of this client >=2.3.x utilise [ch-go](https://github.com/ClickHouse/ch-go) for their low level encoding/decoding. This low level client provides a high performance columnar interface and should be used in performance critical use cases. This client provides more familiar row-oriented and `database/sql` semantics at the cost of some performance. See [TYPES.md](TYPES.md) for the full mapping between Go and ClickHouse types.
 
 Both clients are supported by ClickHouse.
 

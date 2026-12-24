@@ -3,18 +3,13 @@ package column
 import (
 	"fmt"
 	"reflect"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/ClickHouse/ch-go/proto"
 )
 
-// column names which match this must be escaped - see https://clickhouse.com/docs/en/sql-reference/syntax/#identifiers
-var escapeColRegex = regexp.MustCompile("^[a-zA-Z_][0-9a-zA-Z_]*$")
-
 // to escape and unescape special chars
-var colEscape = strings.NewReplacer("`", "\\`", "\\", "\\\\")
 var colUnEscape = strings.NewReplacer("\\`", "`", "\\\\", "\\")
 
 type Type string
@@ -26,6 +21,42 @@ func (t Type) params() string {
 	default:
 		return string(t[start+1 : end])
 	}
+}
+
+func indexTopLevelComma(s string) int {
+	var (
+		depth   int
+		quote   byte
+		escaped bool
+	)
+	for i := range len(s) {
+		if escaped {
+			escaped = false
+			continue
+		}
+		if quote != 0 {
+			switch s[i] {
+			case '\\':
+				escaped = true
+			case quote:
+				quote = 0
+			}
+			continue
+		}
+		switch s[i] {
+		case '\'', '"', '`':
+			quote = s[i]
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case ',':
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 type Error struct {

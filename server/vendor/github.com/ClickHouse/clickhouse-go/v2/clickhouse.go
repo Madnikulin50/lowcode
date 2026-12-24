@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
-	"math/rand"
+	"math/rand/v2"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -27,15 +28,23 @@ type (
 )
 
 var (
-	ErrBatchInvalid              = errors.New("clickhouse: batch is invalid. check appended data is correct")
-	ErrBatchAlreadySent          = errors.New("clickhouse: batch has already been sent")
-	ErrBatchNotSent              = errors.New("clickhouse: invalid retry, batch not sent yet")
-	ErrAcquireConnTimeout        = errors.New("clickhouse: acquire conn timeout. you can increase the number of max open conn or the dial timeout")
-	ErrUnsupportedServerRevision = errors.New("clickhouse: unsupported server revision")
-	ErrBindMixedParamsFormats    = errors.New("clickhouse [bind]: mixed named, numeric or positional parameters")
-	ErrAcquireConnNoAddress      = errors.New("clickhouse: no valid address supplied")
-	ErrServerUnexpectedData      = errors.New("code: 101, message: Unexpected packet Data received from client")
-	ErrConnectionClosed          = errors.New("clickhouse: connection is closed")
+	ErrBatchInvalid                  = errors.New("clickhouse: batch is invalid. check appended data is correct")
+	ErrBatchAlreadySent              = errors.New("clickhouse: batch has already been sent")
+	ErrBatchNotSent                  = errors.New("clickhouse: invalid retry, batch not sent yet")
+	ErrAcquireConnTimeout            = errors.New("clickhouse: acquire conn timeout. you can increase the number of max open conn or the dial timeout")
+	ErrUnsupportedServerRevision     = errors.New("clickhouse: unsupported server revision")
+	ErrBindMixedParamsFormats        = errors.New("clickhouse [bind]: mixed named, numeric or positional parameters")
+	ErrAcquireConnNoAddress          = errors.New("clickhouse: no valid address supplied")
+	ErrServerUnexpectedData          = errors.New("code: 101, message: Unexpected packet Data received from client")
+	ErrConnectionClosed              = errors.New("clickhouse: connection is closed")
+	ErrClusterSecretRequiresName     = errors.New("clickhouse: cluster secret requires a cluster name")
+	ErrClusterSecretNeedsNative      = errors.New("clickhouse: cluster secret is only supported with the native protocol")
+	ErrClusterSecretRequiresUsername = errors.New("clickhouse: cluster secret requires an explicit auth username so the impersonated user is never the implicit \"default\"")
+	ErrClusterSecretWithJWT          = errors.New("clickhouse: cluster secret cannot be combined with JWT authentication")
+	ErrFormatNativeUnsupported       = errors.New("clickhouse: QueryFormat and InsertFormat are only supported over the HTTP protocol, where the server converts every format; connect with Options{Protocol: clickhouse.HTTP} or an http:// DSN")
+	ErrHTTPRedirectNotAllowed        = errors.New("clickhouse: HTTP redirects are not allowed; configure the target endpoint directly")
+
+	errConnMaxLifetimeExceeded = errors.New("clickhouse: connection max lifetime exceeded")
 )
 
 type OpError struct {
@@ -66,7 +75,21 @@ func Open(opt *Options) (driver.Conn, error) {
 	if opt == nil {
 		opt = &Options{}
 	}
+	if err := opt.validate(); err != nil {
+		return nil, err
+	}
 	o := opt.setDefaults()
+	if o.Cluster.Secret != "" {
+		// The secret permits impersonating any cluster user.
+		o.logger().Warn("clickhouse: cluster interserver-secret mode enabled — connection holds impersonation rights for any user on the cluster",
+			slog.String("cluster", o.Cluster.Name),
+			slog.Bool("tls", o.TLS != nil))
+		if o.TLS == nil {
+			// V1 signatures can be replayed without TLS.
+			o.logger().Warn("clickhouse: interserver-secret mode without TLS is not recommended — query bodies and signed query frames are sent in cleartext",
+				slog.String("cluster", o.Cluster.Name))
+		}
+	}
 
 	conn := &clickhouse{
 		opt:       o,
@@ -86,10 +109,13 @@ type nativeTransport interface {
 	query(ctx context.Context, release nativeTransportRelease, query string, args ...any) (*rows, error)
 	queryRow(ctx context.Context, release nativeTransportRelease, query string, args ...any) *row
 	prepareBatch(ctx context.Context, release nativeTransportRelease, acquire nativeTransportAcquire, query string, opts driver.PrepareBatchOptions) (driver.Batch, error)
+	queryFormat(ctx context.Context, release nativeTransportRelease, format string, query string, args ...any) (io.ReadCloser, error)
+	insertFormat(ctx context.Context, release nativeTransportRelease, format string, query string, data io.Reader) error
 	exec(ctx context.Context, query string, args ...any) error
 	asyncInsert(ctx context.Context, query string, wait bool, args ...any) error
 	ping(context.Context) error
-	isBad() bool
+	// healthCheck reports why the connection is unusable; nil means healthy.
+	healthCheck() error
 	connID() int
 	connectedAtTime() time.Time
 	isReleased() bool
@@ -114,7 +140,7 @@ type connectionPooler interface {
 
 type clickhouse struct {
 	opt    *Options
-	connID int64
+	connID atomic.Int64
 
 	idle connectionPooler
 	open chan struct{}
@@ -128,7 +154,7 @@ type clickhouse struct {
 // Deprecated: the contributor list was removed to avoid holding it in memory
 // for the lifetime of the process. This method is retained only for backwards
 // compatibility and will be removed in a future major version.
-func (clickhouse) Contributors() []string {
+func (ch *clickhouse) Contributors() []string {
 	return []string{}
 }
 
@@ -211,7 +237,8 @@ func getPrepareBatchOptions(opts ...driver.PrepareBatchOption) driver.PrepareBat
 	return options
 }
 
-// Deprecated: use context aware `WithAsync()` for any async operations
+// Deprecated: use Exec with WithSettings, with `async_insert` and
+// `wait_for_async_insert`, instead. See WithAsync.
 func (ch *clickhouse) AsyncInsert(ctx context.Context, query string, wait bool, args ...any) error {
 	conn, err := ch.acquire(ctx)
 	if err != nil {
@@ -255,7 +282,7 @@ func (ch *clickhouse) dial(ctx context.Context) (conn nativeTransport, err error
 		return nil, err
 	}
 
-	connID := int(atomic.AddInt64(&ch.connID, 1))
+	connID := int(ch.connID.Add(1))
 
 	dialFunc := func(ctx context.Context, addr string, opt *Options) (DialResult, error) {
 		var conn nativeTransport
@@ -283,6 +310,11 @@ func (ch *clickhouse) dial(ctx context.Context) (conn nativeTransport, err error
 }
 
 func DefaultDialStrategy(ctx context.Context, connID int, opt *Options, dial Dial) (r DialResult, err error) {
+	var offset int
+	if opt.ConnOpenStrategy == ConnOpenRandom && len(opt.Addr) > 0 {
+		offset = rand.IntN(len(opt.Addr))
+	}
+
 	for i := range opt.Addr {
 		var num int
 		switch opt.ConnOpenStrategy {
@@ -291,8 +323,7 @@ func DefaultDialStrategy(ctx context.Context, connID int, opt *Options, dial Dia
 		case ConnOpenRoundRobin:
 			num = (connID + i) % len(opt.Addr)
 		case ConnOpenRandom:
-			random := rand.Int()
-			num = (random + i) % len(opt.Addr)
+			num = (offset + i) % len(opt.Addr)
 		}
 
 		if r, err = dial(ctx, opt.Addr[num], opt); err == nil {
@@ -342,13 +373,14 @@ func (ch *clickhouse) acquire(ctx context.Context) (conn nativeTransport, err er
 	}
 
 	if err == nil && conn != nil {
-		if !conn.isBad() {
+		if badErr := conn.healthCheck(); badErr == nil {
 			conn.setReleased(false)
 			conn.getLogger().Debug("connection acquired from pool")
 			return conn, nil
+		} else {
+			conn.getLogger().Debug("closing bad connection from pool", slog.Any("reason", badErr))
+			conn.close()
 		}
-
-		conn.close()
 	}
 
 	if conn, err = ch.dial(ctx); err != nil {
@@ -409,8 +441,10 @@ func (ch *clickhouse) release(conn nativeTransport, err error) {
 
 func (ch *clickhouse) Close() (err error) {
 	ch.closeOnce.Do(func() {
-		err = ch.idle.Close()
+		// Mark closed first so release() short-circuits to conn.close(); Put() also
+		// closes anything that still reaches the pool after the drain below.
 		ch.closed.Store(true)
+		err = ch.idle.Close()
 	})
 
 	return

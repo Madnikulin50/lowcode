@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ClickHouse/ch-go/compress"
@@ -206,6 +207,10 @@ func dialHttp(ctx context.Context, addr string, num int, opt *Options) (*httpCon
 	if err != nil {
 		return nil, err
 	}
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+	rt = &redirectRejectingRoundTripper{base: rt}
 
 	conn := httpConnect{
 		id:          num,
@@ -214,7 +219,8 @@ func dialHttp(ctx context.Context, addr string, num int, opt *Options) (*httpCon
 		logger:      logger,
 		opt:         opt,
 		client: &http.Client{
-			Transport: rt,
+			Transport:     rt,
+			CheckRedirect: rejectHTTPRedirect,
 		},
 		url:             u,
 		revision:        ClientTCPProtocolVersion, // Preflight uses hardcoded revision, may break older versions.
@@ -224,16 +230,65 @@ func dialHttp(ctx context.Context, addr string, num int, opt *Options) (*httpCon
 		blockCompressor: compress.NewWriter(compress.Level(compression.Level), compress.Method(compression.Method)),
 		compressionPool: compressionPool,
 		blockBufferSize: opt.BlockBufferSize,
+		waitEndOfQuery:  settingEnabled(opt.Settings, "wait_end_of_query"),
 	}
 
 	handshake, err := conn.queryHello(ctx, func(nativeTransport, error) {})
 	if err != nil {
+		_ = conn.close()
 		return nil, fmt.Errorf("failed to query server hello: %w", err)
 	}
 	conn.handshake = handshake
 	conn.revision = conn.handshake.Revision
 
 	return &conn, nil
+}
+
+// redirectRejectingRoundTripper returns an error for redirect responses before
+// net/http parses Location; this deliberate deviation from the RoundTripper
+// contract is safe on this private client.
+type redirectRejectingRoundTripper struct {
+	base http.RoundTripper
+}
+
+func (rt *redirectRejectingRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := rt.base.RoundTrip(req)
+	if err != nil {
+		return nil, err
+	}
+	if isHTTPRedirect(resp) {
+		if resp.Body != nil {
+			_ = resp.Body.Close()
+		}
+		return nil, &HTTPError{StatusCode: resp.StatusCode, Err: ErrHTTPRedirectNotAllowed}
+	}
+	return resp, nil
+}
+
+func (rt *redirectRejectingRoundTripper) CloseIdleConnections() {
+	if closer, ok := rt.base.(interface{ CloseIdleConnections() }); ok {
+		closer.CloseIdleConnections()
+	}
+}
+
+func rejectHTTPRedirect(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}
+
+func isHTTPRedirect(resp *http.Response) bool {
+	if resp == nil || resp.Header.Get("Location") == "" {
+		return false
+	}
+	switch resp.StatusCode {
+	case http.StatusMovedPermanently,
+		http.StatusFound,
+		http.StatusSeeOther,
+		http.StatusTemporaryRedirect,
+		http.StatusPermanentRedirect:
+		return true
+	default:
+		return false
+	}
 }
 
 func createHTTPRoundTripper(opt *Options) (http.RoundTripper, error) {
@@ -278,12 +333,32 @@ type httpConnect struct {
 	encodeRevision  uint64
 	url             *url.URL
 	client          *http.Client
+	wroteBytes      atomic.Bool
 	buffer          *chproto.Buffer
 	compression     CompressionMethod
 	blockCompressor *compress.Writer
 	compressionPool Pool[HTTPReaderWriter]
 	blockBufferSize uint8
 	handshake       proto.ServerHandshake
+	waitEndOfQuery  bool // connection-level wait_end_of_query from Options.Settings
+	// compressionSettings reports whether requests can set network_compression_method and
+	// network_zstd_compression_level. It is false until the server hello query returns, and
+	// it stays false for a user with readonly = 1, because the server rejects a request
+	// that changes a setting for such a user.
+	compressionSettings bool
+}
+
+func (h *httpConnect) resetWriteState() {
+	h.wroteBytes.Store(false)
+}
+
+func (h *httpConnect) hasWrittenBytes() bool {
+	return h.wroteBytes.Load()
+}
+
+func isHTTPConnEstablishError(err error) bool {
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && (opErr.Op == "dial" || opErr.Op == "proxyconnect")
 }
 
 func (h *httpConnect) serverVersion() (*ServerVersion, error) {
@@ -313,14 +388,24 @@ func (h *httpConnect) setReleased(released bool) {
 func (h *httpConnect) freeBuffer() {
 }
 
-func (h *httpConnect) isBad() bool {
-	return h.client == nil
+func (h *httpConnect) healthCheck() error {
+	if h.client == nil {
+		return ErrConnectionClosed
+	}
+	return nil
 }
 
 func (h *httpConnect) queryHello(ctx context.Context, release nativeTransportRelease) (proto.ServerHandshake, error) {
 	h.logger.Debug("querying server info via HTTP")
-	ctx = Context(ctx, ignoreExternalTables())
-	query := "SELECT displayName(), version(), revision(), timezone()"
+	// Settings, the query id, parameters, external tables and the user location
+	// belong to the caller's statement, not to this handshake. A caller's
+	// session_timezone would be stored as the connection timezone, and a setting
+	// that changes Native encoding would make this response undecodable. The JWT
+	// stays: this context is the dial context, and HTTPS reads it into
+	// Authorization. Cancellation and the dial deadline stay on ctx.
+	// Connection-level settings stay on the connection URL.
+	ctx = contextWithoutQueryOptions(ctx)
+	query := "SELECT displayName(), version(), revision(), serverTimezone(), toUInt8(getSetting('readonly'))"
 	rows, err := h.query(ctx, release, query)
 	if err != nil {
 		return proto.ServerHandshake{}, fmt.Errorf("failed to query server hello info: %w", err)
@@ -336,9 +421,16 @@ func (h *httpConnect) queryHello(ctx context.Context, release nativeTransportRel
 		versionStr  string
 		revision    uint32
 		tz          string
+		readOnly    uint8
 	)
-	if err := rows.Scan(&displayName, &versionStr, &revision, &tz); err != nil {
+	if err := rows.Scan(&displayName, &versionStr, &revision, &tz, &readOnly); err != nil {
 		return proto.ServerHandshake{}, err
+	}
+	// Only readonly = 1 stops a user from changing settings. With readonly = 2 the user can.
+	h.compressionSettings = readOnly != 1
+	if !h.compressionSettings && (h.compression == CompressionLZ4 || h.compression == CompressionZSTD) {
+		h.logger.Debug("user has readonly = 1: network_compression_method and network_zstd_compression_level are not sent, the server default codec is used",
+			slog.String("compression", h.compression.String()))
 	}
 
 	location, err := timezone.Load(tz)
@@ -403,6 +495,50 @@ func createCompressionPool(compression *Compression) (Pool[HTTPReaderWriter], er
 	return pool, nil
 }
 
+// applyNativeCompressionSettings adds the request parameters for LZ4 and ZSTD compression of
+// native blocks. compress and decompress are HTTP parameters, so every user can send them.
+// The codec and the ZSTD level are settings. They are sent only when the user can change
+// settings and the caller did not set them in Options.Settings or for the query.
+func (h *httpConnect) applyNativeCompressionSettings(settings Settings, requestCompressed bool) {
+	if h.compression != CompressionLZ4 && h.compression != CompressionZSTD {
+		return
+	}
+
+	settings["compress"] = "1"
+	if requestCompressed {
+		settings["decompress"] = "1"
+	}
+
+	if !h.compressionSettings {
+		return
+	}
+
+	var (
+		level        int
+		connSettings Settings
+	)
+	if h.opt != nil {
+		connSettings = h.opt.Settings
+		if h.opt.Compression != nil {
+			level = h.opt.Compression.Level
+		}
+	}
+	isSet := func(name string) bool {
+		if _, ok := settings[name]; ok {
+			return true
+		}
+		_, ok := connSettings[name]
+		return ok
+	}
+
+	if !isSet("network_compression_method") {
+		settings["network_compression_method"] = strings.ToUpper(h.compression.String())
+	}
+	if h.compression == CompressionZSTD && level > 0 && !isSet("network_zstd_compression_level") {
+		settings["network_zstd_compression_level"] = level
+	}
+}
+
 func (h *httpConnect) writeData(block *proto.Block) error {
 	// Saving offset of compressible data
 	start := len(h.buffer.Buf)
@@ -434,6 +570,11 @@ func (h *httpConnect) readData(reader *chproto.Reader, timezone *time.Location, 
 		defer reader.DisableCompression()
 	}
 
+	captureMark := 0
+	if captureBuffer != nil {
+		captureMark = captureBuffer.Len()
+	}
+
 	// Try to decode the block
 	if err := block.Decode(reader, h.revision); err != nil {
 		// Decode failed - check if captured data contains exception marker
@@ -447,19 +588,33 @@ func (h *httpConnect) readData(reader *chproto.Reader, timezone *time.Location, 
 		// exception block max size 16KiB.
 		maxSize := int64(16 * 1024)
 
-		// Try to read any remaining data
+		// Drain the remaining data up to the limit. A single Read may legally
+		// return a short chunk and miss or truncate the exception block.
 		lr := &limitedReader{reader: reader, limit: 2 * maxSize} // allocating 2 * maxSize for just in case
-		buf := make([]byte, maxSize)
-		n, readErr := lr.Read(buf)
-		if n > 0 && captureBuffer != nil {
-			captureBuffer.Write(buf[:n])
+		remaining, readErr := io.ReadAll(lr)
+		if len(remaining) > 0 && captureBuffer != nil {
+			captureBuffer.Write(remaining)
 		}
 		if readErr != nil {
 			h.logger.Error("HTTP read data: decode error while parsing exception block", slog.Any("error", err))
 		}
 
-		// Check if the captured data contains the exception marker
-		if captureBuffer != nil && bytes.Contains(captureBuffer.Bytes(), []byte("__exception__")) {
+		// A plain io.EOF with nothing read in this call and nothing left to
+		// drain is the normal end of the stream. It must not enter exception
+		// detection: an earlier, successfully decoded block may legitimately
+		// contain the literal "__exception__" marker as user data. A genuine
+		// mid-stream exception breaks block decoding instead, surfacing as a
+		// parse error or io.ErrUnexpectedEOF.
+		if errors.Is(err, io.EOF) && (captureBuffer == nil || captureBuffer.Len() == captureMark) {
+			return nil, err
+		}
+
+		// Check if the captured data holds a framed exception block. The CRLF
+		// framing requirement (see isFramedException) keeps result data that
+		// merely contains the bare "__exception__" bytes from being misread as
+		// an exception when the decode failed for an unrelated reason, e.g. a
+		// truncated stream.
+		if captureBuffer != nil && isFramedException(captureBuffer.Bytes()) {
 			// This is an exception block, parse it
 			return nil, parseExceptionFromBytes(captureBuffer.Bytes())
 		}
@@ -503,9 +658,11 @@ func (lr *limitedReader) Read(p []byte) (n int, err error) {
 //	\r\n
 //	__exception__
 //	\r\n
+//
+// Older servers (e.g. 25.8) write the bare error message directly after the
+// first marker, with no tag, no trailer line and no closing marker.
 func parseExceptionFromBytes(data []byte) error {
 	const (
-		exceptionMarker    = "__exception__"
 		exceptionMarkerLen = len(exceptionMarker)
 		exceptionTagLen    = 16 // bytes
 	)
@@ -517,6 +674,17 @@ func parseExceptionFromBytes(data []byte) error {
 	if firstMarker < 0 {
 		return fmt.Errorf("exception marker not found")
 	}
+
+	// Locate the message by its stable "Code: NNN." prefix rather than by
+	// fixed offsets — the framing varies across server versions (see above).
+	if msg, ok := exceptionTextFromBlock(dataStr); ok {
+		if ex := parseHTTPException(msg, "", ""); ex != nil {
+			return ex
+		}
+	}
+
+	// No "Code: NNN." found — fall back to offset-based extraction assuming
+	// the framed format, yielding a plain (untyped) error.
 
 	// Skip past first __exception__\r\n
 	pos := firstMarker + exceptionMarkerLen
@@ -537,7 +705,7 @@ func parseExceptionFromBytes(data []byte) error {
 		// If we can't find second marker, just extract what we can
 		errorMsg := strings.TrimSpace(dataStr[pos:])
 		if len(errorMsg) > 0 {
-			return fmt.Errorf("ClickHouse exception: %s", errorMsg)
+			return midStreamException(errorMsg)
 		}
 		return fmt.Errorf("ClickHouse exception occurred but could not parse details")
 	}
@@ -560,7 +728,7 @@ func parseExceptionFromBytes(data []byte) error {
 		return fmt.Errorf("ClickHouse exception occurred but message is empty")
 	}
 
-	return fmt.Errorf("ClickHouse exception: %s", errorMsg)
+	return midStreamException(errorMsg)
 }
 
 func (h *httpConnect) sendStreamQuery(ctx context.Context, r io.Reader, options *QueryOptions, headers map[string]string) (*http.Response, error) {
@@ -590,6 +758,8 @@ func (h *httpConnect) sendQuery(ctx context.Context, query string, options *Quer
 	return res, nil
 }
 
+// readRawResponse reads an error response body, capped at maxErrorBodySize so
+// a misbehaving server or proxy cannot exhaust memory.
 func (h *httpConnect) readRawResponse(response *http.Response) (body []byte, err error) {
 	rw := h.compressionPool.Get()
 	defer h.compressionPool.Put(rw)
@@ -598,15 +768,23 @@ func (h *httpConnect) readRawResponse(response *http.Response) (body []byte, err
 	if err != nil {
 		return nil, err
 	}
-	if h.compression == CompressionLZ4 || h.compression == CompressionZSTD {
-		chReader := chproto.NewReader(reader)
-		chReader.EnableCompression()
-		reader = chReader
-	}
 
-	body, err = io.ReadAll(reader)
+	body, err = io.ReadAll(io.LimitReader(reader, maxErrorBodySize))
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
+	}
+
+	if h.compression == CompressionLZ4 || h.compression == CompressionZSTD {
+		// The server native-compresses an error body only when the failing
+		// request asked for it (compress=1 on the query path); exec and async
+		// insert error bodies arrive as plain text on the same connection.
+		// Try to decompress the buffered bytes and fall back to them raw.
+		chReader := chproto.NewReader(bytes.NewReader(body))
+		chReader.EnableCompression()
+		decompressed, derr := io.ReadAll(io.LimitReader(chReader, maxErrorBodySize))
+		if (derr == nil || errors.Is(derr, io.EOF)) && len(decompressed) > 0 {
+			return decompressed, nil
+		}
 	}
 	return body, nil
 }
@@ -709,17 +887,32 @@ func (h *httpConnect) executeRequest(req *http.Request) (*http.Response, error) 
 	}
 	resp, err := h.client.Do(req)
 	if err != nil {
+		if !isHTTPConnEstablishError(err) {
+			h.wroteBytes.Store(true)
+		}
+		var httpErr *HTTPError
+		if errors.As(err, &httpErr) && errors.Is(httpErr, ErrHTTPRedirectNotAllowed) {
+			return nil, httpErr
+		}
 		return nil, err
 	}
+	h.wroteBytes.Store(true)
 
 	if resp.StatusCode != http.StatusOK {
 		defer discardAndClose(resp.Body)
 		msgBytes, err := h.readRawResponse(resp)
 		if err != nil {
-			return nil, fmt.Errorf("[HTTP %d] failed to read response: %w", resp.StatusCode, err)
+			// Body is unreadable (e.g. a plain-text error body on a connection
+			// whose reader expects native compression). The exception code
+			// header can still yield a typed *Exception, with a degraded message.
+			if ex := parseHTTPException("", resp.Header.Get(exceptionCodeHeader), resp.Header.Get(exceptionNameHeader)); ex != nil {
+				ex.Message = fmt.Sprintf("failed to read response body: %v", err)
+				return nil, &HTTPError{StatusCode: resp.StatusCode, Err: ex}
+			}
+			return nil, &HTTPError{StatusCode: resp.StatusCode, Err: fmt.Errorf("failed to read response: %w", err)}
 		}
 
-		return nil, fmt.Errorf("[HTTP %d] response body: \"%s\"", resp.StatusCode, string(msgBytes))
+		return nil, newHTTPError(resp.StatusCode, resp.Header, msgBytes)
 	}
 	return resp, nil
 }

@@ -40,42 +40,27 @@ type namedCol struct {
 func (col *Tuple) parse(t Type, sc *ServerContext) (_ Interface, err error) {
 	col.chType = t
 	var (
-		element       []rune
 		elements      []namedCol
-		brackets      int
-		appendElement = func() {
+		appendElement = func(element string) {
 			if len(element) != 0 {
-				cType := strings.TrimSpace(string(element))
-				name := ""
-				if parts := strings.SplitN(cType, " ", 2); len(parts) == 2 {
-					if !strings.Contains(parts[0], "(") {
-						name = parts[0]
-						cType = parts[1]
-					}
-				}
+				name, colType := splitTupleElement(element)
 				elements = append(elements, namedCol{
 					name:    name,
-					colType: Type(strings.TrimSpace(cType)),
+					colType: Type(colType),
 				})
 			}
 		}
 	)
-	for _, r := range t.params() {
-		switch r {
-		case '(':
-			brackets++
-		case ')':
-			brackets--
-		case ',':
-			if brackets == 0 {
-				appendElement()
-				element = element[:0]
-				continue
-			}
+	params := t.params()
+	for {
+		i := indexTopLevelComma(params)
+		if i < 0 {
+			break
 		}
-		element = append(element, r)
+		appendElement(params[:i])
+		params = params[i+1:]
 	}
-	appendElement()
+	appendElement(params)
 	isNamed := true
 	col.index = make(map[string]int)
 	for i, ct := range elements {
@@ -215,16 +200,58 @@ func getStructFieldValue(field reflect.Value, name string) (reflect.Value, bool)
 			return field.Field(i), true
 		}
 	}
+	// element names are stored unquoted, keep backquoted tags such as "`56`" working
+	for i := 0; i < tField.NumField(); i++ {
+		if tag := tField.Field(i).Tag.Get("json"); tag != "" && unescapeColName(tag) == name {
+			return field.Field(i), true
+		}
+		if tag := tField.Field(i).Tag.Get("ch"); tag != "" && unescapeColName(tag) == name {
+			return field.Field(i), true
+		}
+	}
 	sField := field.FieldByName(name)
 	return sField, sField.IsValid()
 }
 
 func unescapeColName(colName string) string {
 	s := []rune(colName)
-	if s[0:1][0] == '`' && s[len(s)-1:][0] == '`' {
+	if len(s) >= 2 && s[0] == '`' && s[len(s)-1] == '`' {
 		return colUnEscape.Replace(string(s[1 : len(s)-1]))
 	}
 	return colUnEscape.Replace(colName)
+}
+
+// tupleNameUnescape undoes the escapes the server writes in a quoted name: a backslash before the quote or before a
+// backslash, and \b \f \n \r \t \0 for those control characters
+var tupleNameUnescape = strings.NewReplacer(`\\`, `\`, "\\`", "`", `\"`, `"`,
+	`\b`, "\b", `\f`, "\f", `\n`, "\n", `\r`, "\r", `\t`, "\t", `\0`, "\x00")
+
+// splitTupleElement splits one Tuple element into its name and type. A name in backticks or double quotes is the
+// text between the quotes, unescaped, so it may contain spaces, commas and parentheses; the server backquotes names
+// that are not plain identifiers and, since 26.5, reserved words such as `values` and `from`
+// (ClickHouse/ClickHouse#102338), and double quotes are read the same way. An element that is only a quoted name
+// stays a type, and a quote that never closes is read as part of an unquoted name. An unquoted name ends at the
+// first whitespace, unless that first word holds a parenthesis, as in Decimal(9, 2): then the element is a type
+// without a name.
+func splitTupleElement(element string) (name, colType string) {
+	element = strings.TrimSpace(element)
+	if element != "" && (element[0] == '`' || element[0] == '"') {
+		for i := 1; i < len(element); i++ {
+			switch element[i] {
+			case '\\':
+				i++
+			case element[0]:
+				if colType = strings.TrimSpace(element[i+1:]); colType == "" {
+					return "", element
+				}
+				return tupleNameUnescape.Replace(element[1:i]), colType
+			}
+		}
+	}
+	if i := strings.IndexAny(element, " \t\n\r\f\v"); i > 0 && !strings.Contains(element[:i], "(") {
+		return element[:i], strings.TrimSpace(element[i:])
+	}
+	return "", element
 }
 
 func (col *Tuple) scanMap(targetMap reflect.Value, row int) error {
@@ -235,7 +262,7 @@ func (col *Tuple) scanMap(targetMap reflect.Value, row int) error {
 		}
 	}
 	for _, c := range col.columns {
-		colName := unescapeColName(c.Name())
+		colName := c.Name()
 		switch dCol := c.(type) {
 		case *Tuple:
 			switch targetMap.Type().Elem().Kind() {
@@ -422,7 +449,7 @@ func (col *Tuple) scan(targetType reflect.Type, row int) (reflect.Value, error) 
 		}
 		rMap := reflect.MakeMap(targetType)
 		if err := col.scanMap(rMap, row); err != nil {
-			return reflect.Value{}, nil
+			return reflect.Value{}, err
 		}
 		return rMap, nil
 	case reflect.Slice:
@@ -552,6 +579,10 @@ func (col *Tuple) AppendRow(v any) error {
 				continue
 			}
 			if _, ok := col.index[name]; !ok {
+				// element names are stored unquoted, keep backquoted tags such as "`56`" working
+				name = unescapeColName(name)
+			}
+			if _, ok := col.index[name]; !ok {
 				return &Error{
 					ColumnType: string(col.chType),
 					Err:        fmt.Errorf("sub column '%s' does not exist in %s", name, col.Name()),
@@ -582,7 +613,7 @@ func (col *Tuple) AppendRow(v any) error {
 			}
 		}
 		for _, key := range value.MapKeys() {
-			name := getMapFieldName(key.Interface().(string))
+			name := key.Interface().(string)
 			if _, ok := col.index[name]; !ok {
 				return &Error{
 					ColumnType: string(col.chType),
@@ -692,12 +723,4 @@ func getStructFieldName(field reflect.StructField) (string, bool) {
 		return tag, false
 	}
 	return name, false
-}
-
-// ensures numeric keys and ` are escaped properly
-func getMapFieldName(name string) string {
-	if !escapeColRegex.MatchString(name) {
-		return fmt.Sprintf("`%s`", colEscape.Replace(name))
-	}
-	return colEscape.Replace(name)
 }
