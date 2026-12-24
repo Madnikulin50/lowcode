@@ -364,8 +364,8 @@ github.com/go-chi/chi/v5/middleware
 # github.com/go-chi/cors v1.2.2
 ## explicit; go 1.14
 github.com/go-chi/cors
-# github.com/go-chi/httprate v0.5.3
-## explicit; go 1.14
+# github.com/go-chi/httprate v0.16.1
+## explicit; go 1.23.0
 github.com/go-chi/httprate
 # github.com/go-chi/jwtauth v1.2.0
 ## explicit; go 1.15
@@ -515,8 +515,8 @@ github.com/klauspost/compress/zstd/internal/xxhash
 # github.com/klauspost/cpuid v1.2.3
 ## explicit
 github.com/klauspost/cpuid
-# github.com/klauspost/cpuid/v2 v2.2.9
-## explicit; go 1.20
+# github.com/klauspost/cpuid/v2 v2.2.10
+## explicit; go 1.22
 github.com/klauspost/cpuid/v2
 # github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
 ## explicit; go 1.24.1
@@ -887,6 +887,9 @@ github.com/yargevad/filepathx
 # github.com/yosida95/uritemplate/v3 v3.0.2
 ## explicit; go 1.14
 github.com/yosida95/uritemplate/v3
+# github.com/zeebo/xxh3 v1.0.2
+## explicit; go 1.17
+github.com/zeebo/xxh3
 # go.etcd.io/bbolt v1.5.1
 ## explicit; go 1.26.0
 go.etcd.io/bbolt
