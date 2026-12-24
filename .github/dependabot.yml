@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  # Основной сервер. Каталог vendor/ коммитится, dependabot сам запускает
+  # `go mod vendor` и обновляет его в том же PR.
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Патч- и минорные обновления одним PR в неделю.
+      go-minor-patch:
+        update-types: [minor, patch]
+    # Мажорные версии приходят отдельными PR (по одному на модуль).
+    ignore:
+      # Локальные форки в server/pkg/* подключены через replace.
+      - dependency-name: github.com/doug-martin/goqu/v9
+      - dependency-name: github.com/PaesslerAG/gval
+      - dependency-name: github.com/eino-contrib/ollama
+
+  - package-ecosystem: gomod
+    directory: /extra/server-discovery
+    schedule:
+      interval: monthly
+    groups:
+      go-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]
