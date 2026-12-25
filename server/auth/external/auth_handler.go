@@ -53,10 +53,7 @@ func (eh *externalSamlAuthHandler) CompleteUserAuth(w http.ResponseWriter, r *ht
 	if session != nil {
 		sess := session.(samlsp.JWTSessionClaims)
 
-		if sess.StandardClaims.Valid() != nil {
-			return nil, sess.StandardClaims.Valid()
-		}
-
+		// claims validity (expiry etc.) is already checked by the session codec in GetSession
 		u = &types.ExternalAuthUser{}
 		u.Provider = "saml"
 
@@ -65,9 +62,9 @@ func (eh *externalSamlAuthHandler) CompleteUserAuth(w http.ResponseWriter, r *ht
 
 		// try to get email from jwt claims
 		if u.Email == "" {
-			u.Email = sess.StandardClaims.Subject
-			u.Name = sess.StandardClaims.Subject
-			u.NickName = sess.StandardClaims.Subject
+			u.Email = sess.RegisteredClaims.Subject
+			u.Name = sess.RegisteredClaims.Subject
+			u.NickName = sess.RegisteredClaims.Subject
 		} else {
 			u.Name = sess.Attributes.Get(eh.service.IDPUserMeta.Name)
 			u.NickName = sess.Attributes.Get(eh.service.IDPUserMeta.Handle)

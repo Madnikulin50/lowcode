@@ -10,6 +10,7 @@ import (
 
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
+	dsig "github.com/russellhaering/goxmldsig"
 	"go.uber.org/zap"
 )
 
@@ -50,6 +51,9 @@ type (
 		Certificate *x509.Certificate
 		PrivateKey  *rsa.PrivateKey
 		IdpMeta     *saml.EntityDescriptor
+
+		// Clock is an optional time source (tests only); nil means the real clock
+		Clock *dsig.Clock
 	}
 )
 
@@ -68,6 +72,7 @@ func NewSamlSPService(log *zap.Logger, args SamlSPArgs) (s *SamlSPService, err e
 		MetadataURL: *args.Host.ResolveReference(metadataURL),
 		AcsURL:      *args.Host.ResolveReference(acsURL),
 		SloURL:      *args.Host.ResolveReference(logoutURL),
+		Clock:       args.Clock,
 	}
 
 	if args.SignRequests {
@@ -84,6 +89,7 @@ func NewSamlSPService(log *zap.Logger, args SamlSPArgs) (s *SamlSPService, err e
 		Key:         sp.Key,
 		Certificate: sp.Certificate,
 		IDPMetadata: args.IdpMeta,
+		Clock:       args.Clock,
 	}
 
 	// internal samlsp service

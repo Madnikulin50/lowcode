@@ -7,20 +7,50 @@ import (
 	"crypto/x509"
 	"net/http"
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
 	s "github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
-	"github.com/golang-jwt/jwt/v4"
 	"github.com/madnikulin50/lowcode/server/auth/handlers"
 	"github.com/madnikulin50/lowcode/server/auth/saml"
 	"github.com/madnikulin50/lowcode/server/system/service"
 	"github.com/madnikulin50/lowcode/server/system/types"
+	dsig "github.com/russellhaering/goxmldsig"
 	"github.com/steinfletcher/apitest"
 	"go.uber.org/zap"
 )
+
+const (
+	samlFixtureRelayState    = "tCu5PV6EgxcvUAa9e57uJ2g-bTkqnNkyyHHaOu15yEfZjgWKt02AtXGe"
+	samlFixtureRequestID     = "id-7bffb26d6bee4b5bdf86f8dc4da2cfc117d89d0f"
+	samlFixtureTrackerPrefix = "saml_"
+)
+
+func samlFixtureTime() time.Time {
+	tm, _ := time.Parse("2006-01-2 15:04:05", "2021-05-17 09:17:10")
+	return tm
+}
+
+// samlTrackedRequestCookie mints the cookie that the SP would have set when it
+// redirected the user to the idp; the recorded idp response answers this request
+func samlTrackedRequestCookie(t *testing.T, srvc *saml.SamlSPService) *apitest.Cookie {
+	tracker, ok := srvc.Handler().RequestTracker.(samlsp.CookieRequestTracker)
+	if !ok {
+		t.Fatalf("unexpected request tracker type %T", srvc.Handler().RequestTracker)
+	}
+
+	value, err := tracker.Codec.Encode(samlsp.TrackedRequest{
+		Index:         samlFixtureRelayState,
+		SAMLRequestID: samlFixtureRequestID,
+		URI:           handlers.GetLinks().SamlInit,
+	})
+	if err != nil {
+		t.Fatalf("could not encode tracked request: %v", err)
+	}
+
+	return apitest.NewCookie(samlFixtureTrackerPrefix + samlFixtureRelayState).Value(value)
+}
 
 func loadSAMLService() (srvc *saml.SamlSPService, err error) {
 	var (
@@ -70,6 +100,9 @@ func loadSAMLService() (srvc *saml.SamlSPService, err error) {
 		PrivateKey:  keyPair.PrivateKey.(*rsa.PrivateKey),
 
 		IdpMeta: md,
+
+		// the recorded idp response is valid only around this moment
+		Clock: dsig.NewFakeClockAt(samlFixtureTime()),
 	})
 
 	srvc.Handler().ServiceProvider.AllowIDPInitiated = true
@@ -80,26 +113,15 @@ func loadSAMLService() (srvc *saml.SamlSPService, err error) {
 func TestAuthExternalSAMLSuccess(t *testing.T) {
 	var (
 		h = newHelper(t)
-
-		cookieSessionIDPtoSP = apitest.
-					NewCookie("saml_tCu5PV6EgxcvUAa9e57uJ2g-bTkqnNkyyHHaOu15yEfZjgWKt02AtXGe").
-					Value(strings.TrimSpace(string(readStaticFile("static/idp_to_sp.cookie"))))
-
-		cookieTokenIDPtoSPAfterLogin = apitest.
-						NewCookie("token").
-						Value(strings.TrimSpace(string(readStaticFile("static/idp_to_sp_token.cookie"))))
-
-		may21 = func() time.Time {
-			tm, _ := time.Parse("2006-01-2 15:04:05", "2021-05-17 09:17:10")
-			return tm
-		}
 	)
+
+	srvc, err := loadSAMLService()
+	h.a.NoError(err)
+
+	cookieSessionIDPtoSP := samlTrackedRequestCookie(t, srvc)
 
 	s.MaxClockSkew = time.Hour
 	s.MaxIssueDelay = time.Hour
-
-	jwt.TimeFunc = may21
-	s.TimeNow = may21
 
 	// first step, there is no session cookie, redirect to idp
 	// in this case, host from parsed metadata
@@ -129,24 +151,33 @@ func TestAuthExternalSAMLSuccess(t *testing.T) {
 	h.apiInit().
 		Post(handlers.GetLinks().SamlCallback).
 		Header("Content-Type", "application/x-www-form-urlencoded").
-		FormData("RelayState", "tCu5PV6EgxcvUAa9e57uJ2g-bTkqnNkyyHHaOu15yEfZjgWKt02AtXGe").
+		FormData("RelayState", samlFixtureRelayState).
 		Cookies(cookieSessionIDPtoSP).
 		FormData("SAMLResponse", string(readStaticFile("static/idp_to_sp.post"))).
 		Expect(t).
 		Assert(func(res *http.Response, req *http.Request) error {
 			loc, _ := res.Location()
 
-			h.a.NotNil(getSessionCookie("token", res.Cookies()...))
+			// the response first expires the old token cookie, then sets the new one
+			var tokenCookie *http.Cookie
+			for _, c := range res.Cookies() {
+				if c.Name == "token" && c.Value != "" {
+					tokenCookie = c
+				}
+			}
+
+			h.a.NotNil(tokenCookie)
 			h.a.Equal(http.StatusFound, res.StatusCode)
 			h.a.Equal(handlers.GetLinks().SamlInit, loc.String())
 
 			cookies = append(cookies, cookieSessionIDPtoSP)
+			if tokenCookie != nil {
+				// the SP session issued right after a successful idp response
+				cookies = append(cookies, apitest.NewCookie("token").Value(tokenCookie.Value))
+			}
 			return nil
 		}).
 		End()
-
-	// idp sends a token session cookie also
-	cookies = append(cookies, cookieTokenIDPtoSPAfterLogin)
 
 	// once everything is set and the external authentication via
 	// internal Corteza services is done, redirect to default path (profile)
