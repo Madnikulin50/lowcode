@@ -1,8 +1,8 @@
 version: 2
 
 updates:
-  # Основной сервер. Каталог vendor/ коммитится, dependabot сам запускает
-  # `go mod vendor` и обновляет его в том же PR.
+  # Основной сервер. Каталог vendor/ в git не отслеживается, PR меняют
+  # только go.mod и go.sum.
   - package-ecosystem: gomod
     directory: /server
     schedule:
