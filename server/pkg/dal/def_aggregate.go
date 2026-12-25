@@ -259,7 +259,7 @@ func (def *Aggregate) init(ctx context.Context, src Iterator) (exec *aggregate, 
 			if isSystemField(s.Column) {
 				continue
 			}
-			err = fmt.Errorf("prepare aggregate %v on sort: %w", def.Ident, err)
+			err = fmt.Errorf("prepare aggregate %v on sort: unknown attribute %q", def.Ident, s.Column)
 			continue
 		}
 	}

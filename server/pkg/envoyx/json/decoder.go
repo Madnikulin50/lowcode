@@ -88,6 +88,8 @@ func Decoder(r io.Reader, ident string) (out *decoder, err error) {
 		out.count++
 	}
 
+	// The scan above exhausted the json decoder; a fresh one is needed to read from the start.
+	err = out.Reset(context.Background())
 	return
 }
 

@@ -446,7 +446,7 @@ func (a *aggregator) completePartials(ctx context.Context) {
 			}
 			a.aggregates[i] = calcStdDev(*a.list[i])
 		}
-		if attr.inIdent == "" && attr.eval != nil {
+		if attr.isPostExpr() {
 			hasExprs = true
 		}
 
@@ -457,7 +457,7 @@ func (a *aggregator) completePartials(ctx context.Context) {
 			record[attr.outIdent] = a.aggregates[i]
 		}
 		for i, attr := range a.def {
-			if attr.inIdent != "" {
+			if !attr.isPostExpr() {
 				continue
 			}
 			out, e := attr.eval.Eval(ctx, record)
@@ -475,6 +475,15 @@ func (a *aggregator) completePartials(ctx context.Context) {
 }
 
 // Utilities
+
+// isPostExpr indicates the root of the definition is not an aggregate function
+// (such as div(sum(a), sum(b))) so it is evaluated over the computed aggregates.
+//
+// Expressions nested inside an aggregate function (sum(add(a, 2))) are
+// evaluated per row and must not be applied to the aggregated result again.
+func (d aggregateDef) isPostExpr() bool {
+	return d.aggOp == "" && d.inIdent == "" && d.eval != nil
+}
 
 func unpackMappingSource(n *ql.ASTNode) (ident string, expr *ql.ASTNode, err error) {
 	// Check if first arg of agg. fnc. is an attr.
