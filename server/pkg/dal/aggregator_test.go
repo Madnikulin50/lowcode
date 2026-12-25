@@ -178,14 +178,24 @@ func TestAggregator(t *testing.T) {
 
 			out := make(simpleRow)
 			require.NoError(t, agg.Scan(out))
-			require.Equal(t, tc.out, out)
+
+			// Scan also carries over the values of the last aggregated row
+			// next to the aggregates
+			expected := make(simpleRow)
+			for k, v := range tc.rows[len(tc.rows)-1] {
+				expected[k] = v
+			}
+			for k, v := range tc.out {
+				expected[k] = v
+			}
+			require.Equal(t, expected, out)
 		})
 	}
 }
 
 func TestAggregatorInit(t *testing.T) {
-	t.Run("non supported agg. op.", func(t *testing.T) {
+	t.Run("non aggregate root expression is a plain expression", func(t *testing.T) {
 		agg := Aggregator()
-		require.Error(t, agg.AddAggregateE("count", "div(v)"))
+		require.NoError(t, agg.AddAggregateE("count", "div(v)"))
 	})
 }

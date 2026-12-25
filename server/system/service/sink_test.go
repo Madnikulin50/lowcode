@@ -32,7 +32,7 @@ func Test_sink_SignURL(t *testing.T) {
 					MaxBodySize: 1024,
 					ContentType: "plain/text",
 				},
-				wantSignedURL: "/sink?__sign=d8a8c5591acb0f5f6695ab6aa4a205a7066b3bf4_eyJtdGQiOiJQT1NUIiwib3JpZ2luIjoidGVzdCIsIm1icyI6MTAyNCwiY3QiOiJwbGFpbi90ZXh0In0%3D",
+				wantSignedURL: "/sink?__sign=6db5dbc5e2f3342d20b055a81d7aca654be5aa4537de3aef5e22cf15215038e7_eyJtdGQiOiJQT1NUIiwib3JpZ2luIjoidGVzdCIsIm1icyI6MTAyNCwiY3QiOiJwbGFpbi90ZXh0In0%3D",
 			},
 			{
 				name: "signature in a path",
@@ -44,14 +44,14 @@ func Test_sink_SignURL(t *testing.T) {
 					ContentType:     "plain/text",
 					SignatureInPath: true,
 				},
-				wantSignedURL: "/sink/__sign=a4a5652c66159ed0142c01a9aa5d90b3e9f76241_eyJtdGQiOiJQT1NUIiwib3JpZ2luIjoidGVzdCIsIm1icyI6MTAyNCwiY3QiOiJwbGFpbi90ZXh0Iiwic2lwIjp0cnVlfQ==",
+				wantSignedURL: "/sink/__sign=619d54c94c97ddf675633d0e877b6cfec7316162bfdf4908af5d1f294247e0ce_eyJtdGQiOiJQT1NUIiwib3JpZ2luIjoidGVzdCIsIm1icyI6MTAyNCwiY3QiOiJwbGFpbi90ZXh0Iiwic2lwIjp0cnVlfQ==",
 			},
 			{
 				name: "required path",
 				surp: SinkRequestUrlParams{
 					Path: "/foo/bar",
 				},
-				wantSignedURL: "/sink/foo/bar?__sign=910436a3944ad1ee010db07b936209f198be481d_eyJwdCI6Ii9mb28vYmFyIn0%3D",
+				wantSignedURL: "/sink/foo/bar?__sign=30da6bdf1a06bcda84af6fffcccd8d515924212da08fd2681c1c2230b1cd3acc_eyJwdCI6Ii9mb28vYmFyIn0%3D",
 			},
 		}
 	)

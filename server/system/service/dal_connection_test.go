@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/madnikulin50/lowcode/server/pkg/dal"
@@ -19,9 +21,9 @@ import (
 
 type allowAllDalConnAC struct{}
 
-func (allowAllDalConnAC) CanGrant(context.Context) bool                              { return true }
-func (allowAllDalConnAC) CanSearchDalConnections(context.Context) bool               { return true }
-func (allowAllDalConnAC) CanCreateDalConnection(context.Context) bool                { return true }
+func (allowAllDalConnAC) CanGrant(context.Context) bool                { return true }
+func (allowAllDalConnAC) CanSearchDalConnections(context.Context) bool { return true }
+func (allowAllDalConnAC) CanCreateDalConnection(context.Context) bool  { return true }
 func (allowAllDalConnAC) CanReadDalConnection(context.Context, *types.DalConnection) bool {
 	return true
 }
@@ -73,11 +75,17 @@ func newDalConnFixture(t *testing.T) (*dalConnection, store.Storer) {
 	}, s
 }
 
+var connFixtureSeq atomic.Uint64
+
+func nextConnFixtureSeq() uint64 { return connFixtureSeq.Add(1) }
+
 func chConnFixture(dsn string, handle ...string) *types.DalConnection {
 	h := "syslog-clickhouse"
 	if len(handle) > 0 {
 		h = handle[0]
 	}
+	// in-memory sqlite uses a shared cache, so rows from other tests may still be around
+	h += "-" + strconv.FormatUint(nextConnFixtureSeq(), 10)
 	return &types.DalConnection{
 		Handle: h,
 		Type:   types.DalConnectionResourceType,
@@ -161,7 +169,7 @@ func TestDalConnectionDSNRequiresKeysAndMigratesLegacy(t *testing.T) {
 
 	loaded, err := svc.FindByID(ctx, 777)
 	req.NoError(err)
-	upd := chConnFixture("clickhouse://default:"+secrets.Mask+"@clickhouse:9000/syslog")
+	upd := chConnFixture("clickhouse://default:" + secrets.Mask + "@clickhouse:9000/syslog")
 	upd.ID = loaded.ID
 	upd.UpdatedAt = loaded.UpdatedAt
 	_, err = svc.Update(ctx, upd)
