@@ -4488,6 +4488,310 @@ var (
 		}
 	}
 
+	// licenseActivationTable represents licenseActivations store table
+	//
+	// This value is auto-generated
+	licenseActivationTable = goqu.T("system_license_activations")
+
+	// licenseActivationSelectQuery assembles select query for fetching licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"license_ref",
+			"serial",
+			"revision",
+			"customer",
+			"token",
+			"token_sha256",
+			"issued_at",
+			"not_before",
+			"expires_at",
+			"grace_hours",
+			"binding_mode",
+			"binding_source",
+			"fingerprint_hash",
+			"activated_at",
+			"activated_by",
+		).From(licenseActivationTable)
+	}
+
+	// licenseActivationInsertQuery assembles query inserting licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationInsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseActivation) *goqu.InsertDataset {
+		return d.Insert(licenseActivationTable).
+			Rows(goqu.Record{
+				"id":               res.ID,
+				"license_ref":      res.LicenseRef,
+				"serial":           res.Serial,
+				"revision":         res.Revision,
+				"customer":         res.Customer,
+				"token":            res.Token,
+				"token_sha256":     res.TokenSHA256,
+				"issued_at":        res.IssuedAt,
+				"not_before":       res.NotBefore,
+				"expires_at":       res.ExpiresAt,
+				"grace_hours":      res.GraceHours,
+				"binding_mode":     res.BindingMode,
+				"binding_source":   res.BindingSource,
+				"fingerprint_hash": res.FingerprintHash,
+				"activated_at":     res.ActivatedAt,
+				"activated_by":     res.ActivatedBy,
+			})
+	}
+
+	// licenseActivationUpsertQuery assembles (insert+on-conflict) query for replacing licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseActivation) *goqu.InsertDataset {
+		var target = `,id`
+
+		return licenseActivationInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"license_ref":      res.LicenseRef,
+						"serial":           res.Serial,
+						"revision":         res.Revision,
+						"customer":         res.Customer,
+						"token":            res.Token,
+						"token_sha256":     res.TokenSHA256,
+						"issued_at":        res.IssuedAt,
+						"not_before":       res.NotBefore,
+						"expires_at":       res.ExpiresAt,
+						"grace_hours":      res.GraceHours,
+						"binding_mode":     res.BindingMode,
+						"binding_source":   res.BindingSource,
+						"fingerprint_hash": res.FingerprintHash,
+						"activated_at":     res.ActivatedAt,
+						"activated_by":     res.ActivatedBy,
+					},
+				),
+			)
+	}
+
+	// licenseActivationUpdateQuery assembles query for updating licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LicenseActivation) *goqu.UpdateDataset {
+		return d.Update(licenseActivationTable).
+			Set(goqu.Record{
+				"license_ref":      res.LicenseRef,
+				"serial":           res.Serial,
+				"revision":         res.Revision,
+				"customer":         res.Customer,
+				"token":            res.Token,
+				"token_sha256":     res.TokenSHA256,
+				"issued_at":        res.IssuedAt,
+				"not_before":       res.NotBefore,
+				"expires_at":       res.ExpiresAt,
+				"grace_hours":      res.GraceHours,
+				"binding_mode":     res.BindingMode,
+				"binding_source":   res.BindingSource,
+				"fingerprint_hash": res.FingerprintHash,
+				"activated_at":     res.ActivatedAt,
+				"activated_by":     res.ActivatedBy,
+			}).
+			Where(licenseActivationPrimaryKeys(res))
+	}
+
+	// licenseActivationDeleteQuery assembles delete query for removing licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(licenseActivationTable).Where(ee...)
+	}
+
+	// licenseActivationDeleteQuery assembles delete query for removing licenseActivations
+	//
+	// This function is auto-generated
+	licenseActivationTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(licenseActivationTable)
+	}
+
+	// licenseActivationPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	licenseActivationPrimaryKeys = func(res *systemType.LicenseActivation) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// licenseNamespaceTable represents licenseNamespaces store table
+	//
+	// This value is auto-generated
+	licenseNamespaceTable = goqu.T("system_license_namespaces")
+
+	// licenseNamespaceSelectQuery assembles select query for fetching licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"namespace_id",
+			"slot_key",
+			"created_at",
+			"created_by",
+		).From(licenseNamespaceTable)
+	}
+
+	// licenseNamespaceInsertQuery assembles query inserting licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceInsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseNamespace) *goqu.InsertDataset {
+		return d.Insert(licenseNamespaceTable).
+			Rows(goqu.Record{
+				"id":           res.ID,
+				"namespace_id": res.NamespaceID,
+				"slot_key":     res.SlotKey,
+				"created_at":   res.CreatedAt,
+				"created_by":   res.CreatedBy,
+			})
+	}
+
+	// licenseNamespaceUpsertQuery assembles (insert+on-conflict) query for replacing licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseNamespace) *goqu.InsertDataset {
+		var target = `,id`
+
+		return licenseNamespaceInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"namespace_id": res.NamespaceID,
+						"slot_key":     res.SlotKey,
+						"created_at":   res.CreatedAt,
+						"created_by":   res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// licenseNamespaceUpdateQuery assembles query for updating licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LicenseNamespace) *goqu.UpdateDataset {
+		return d.Update(licenseNamespaceTable).
+			Set(goqu.Record{
+				"namespace_id": res.NamespaceID,
+				"slot_key":     res.SlotKey,
+				"created_at":   res.CreatedAt,
+				"created_by":   res.CreatedBy,
+			}).
+			Where(licenseNamespacePrimaryKeys(res))
+	}
+
+	// licenseNamespaceDeleteQuery assembles delete query for removing licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(licenseNamespaceTable).Where(ee...)
+	}
+
+	// licenseNamespaceDeleteQuery assembles delete query for removing licenseNamespaces
+	//
+	// This function is auto-generated
+	licenseNamespaceTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(licenseNamespaceTable)
+	}
+
+	// licenseNamespacePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	licenseNamespacePrimaryKeys = func(res *systemType.LicenseNamespace) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// licenseStateTable represents licenseStates store table
+	//
+	// This value is auto-generated
+	licenseStateTable = goqu.T("system_license_state")
+
+	// licenseStateSelectQuery assembles select query for fetching licenseStates
+	//
+	// This function is auto-generated
+	licenseStateSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"active_activation_id",
+			"last_observed_at",
+			"updated_at",
+		).From(licenseStateTable)
+	}
+
+	// licenseStateInsertQuery assembles query inserting licenseStates
+	//
+	// This function is auto-generated
+	licenseStateInsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseState) *goqu.InsertDataset {
+		return d.Insert(licenseStateTable).
+			Rows(goqu.Record{
+				"id":                   res.ID,
+				"active_activation_id": res.ActiveActivationID,
+				"last_observed_at":     res.LastObservedAt,
+				"updated_at":           res.UpdatedAt,
+			})
+	}
+
+	// licenseStateUpsertQuery assembles (insert+on-conflict) query for replacing licenseStates
+	//
+	// This function is auto-generated
+	licenseStateUpsertQuery = func(d goqu.DialectWrapper, res *systemType.LicenseState) *goqu.InsertDataset {
+		var target = `,id`
+
+		return licenseStateInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"active_activation_id": res.ActiveActivationID,
+						"last_observed_at":     res.LastObservedAt,
+						"updated_at":           res.UpdatedAt,
+					},
+				),
+			)
+	}
+
+	// licenseStateUpdateQuery assembles query for updating licenseStates
+	//
+	// This function is auto-generated
+	licenseStateUpdateQuery = func(d goqu.DialectWrapper, res *systemType.LicenseState) *goqu.UpdateDataset {
+		return d.Update(licenseStateTable).
+			Set(goqu.Record{
+				"active_activation_id": res.ActiveActivationID,
+				"last_observed_at":     res.LastObservedAt,
+				"updated_at":           res.UpdatedAt,
+			}).
+			Where(licenseStatePrimaryKeys(res))
+	}
+
+	// licenseStateDeleteQuery assembles delete query for removing licenseStates
+	//
+	// This function is auto-generated
+	licenseStateDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(licenseStateTable).Where(ee...)
+	}
+
+	// licenseStateDeleteQuery assembles delete query for removing licenseStates
+	//
+	// This function is auto-generated
+	licenseStateTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(licenseStateTable)
+	}
+
+	// licenseStatePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	licenseStatePrimaryKeys = func(res *systemType.LicenseState) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// llmModelTable represents llmModels store table
 	//
 	// This value is auto-generated

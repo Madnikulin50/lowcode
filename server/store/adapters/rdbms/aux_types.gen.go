@@ -621,6 +621,43 @@ type (
 		Value      labelsType.LabelValue `db:"value"`
 	}
 
+	// auxLicenseActivation is an auxiliary structure used for transporting to/from RDBMS store
+	auxLicenseActivation struct {
+		ID              uint64     `db:"id"`
+		LicenseRef      string     `db:"license_ref"`
+		Serial          string     `db:"serial"`
+		Revision        uint64     `db:"revision"`
+		Customer        string     `db:"customer"`
+		Token           string     `db:"token"`
+		TokenSHA256     string     `db:"token_sha256"`
+		IssuedAt        time.Time  `db:"issued_at"`
+		NotBefore       *time.Time `db:"not_before"`
+		ExpiresAt       *time.Time `db:"expires_at"`
+		GraceHours      int        `db:"grace_hours"`
+		BindingMode     string     `db:"binding_mode"`
+		BindingSource   string     `db:"binding_source"`
+		FingerprintHash string     `db:"fingerprint_hash"`
+		ActivatedAt     time.Time  `db:"activated_at"`
+		ActivatedBy     uint64     `db:"activated_by"`
+	}
+
+	// auxLicenseNamespace is an auxiliary structure used for transporting to/from RDBMS store
+	auxLicenseNamespace struct {
+		ID          uint64    `db:"id"`
+		NamespaceID uint64    `db:"namespace_id"`
+		SlotKey     string    `db:"slot_key"`
+		CreatedAt   time.Time `db:"created_at"`
+		CreatedBy   uint64    `db:"created_by"`
+	}
+
+	// auxLicenseState is an auxiliary structure used for transporting to/from RDBMS store
+	auxLicenseState struct {
+		ID                 uint64     `db:"id"`
+		ActiveActivationID uint64     `db:"active_activation_id"`
+		LastObservedAt     *time.Time `db:"last_observed_at"`
+		UpdatedAt          *time.Time `db:"updated_at"`
+	}
+
 	// auxLlmModel is an auxiliary structure used for transporting to/from RDBMS store
 	auxLlmModel struct {
 		ID            uint64     `db:"id"`
@@ -3106,6 +3143,150 @@ func (aux *auxLabel) scan(row scanner) error {
 		&aux.ResourceID,
 		&aux.Name,
 		&aux.Value,
+	)
+}
+
+// encodes LicenseActivation to auxLicenseActivation
+//
+// This function is auto-generated
+func (aux *auxLicenseActivation) encode(res *systemType.LicenseActivation) (_ error) {
+	aux.ID = res.ID
+	aux.LicenseRef = res.LicenseRef
+	aux.Serial = res.Serial
+	aux.Revision = res.Revision
+	aux.Customer = res.Customer
+	aux.Token = res.Token
+	aux.TokenSHA256 = res.TokenSHA256
+	aux.IssuedAt = res.IssuedAt
+	aux.NotBefore = res.NotBefore
+	aux.ExpiresAt = res.ExpiresAt
+	aux.GraceHours = res.GraceHours
+	aux.BindingMode = res.BindingMode
+	aux.BindingSource = res.BindingSource
+	aux.FingerprintHash = res.FingerprintHash
+	aux.ActivatedAt = res.ActivatedAt
+	aux.ActivatedBy = res.ActivatedBy
+	return
+}
+
+// decodes LicenseActivation from auxLicenseActivation
+//
+// This function is auto-generated
+func (aux auxLicenseActivation) decode() (res *systemType.LicenseActivation, _ error) {
+	res = new(systemType.LicenseActivation)
+	res.ID = aux.ID
+	res.LicenseRef = aux.LicenseRef
+	res.Serial = aux.Serial
+	res.Revision = aux.Revision
+	res.Customer = aux.Customer
+	res.Token = aux.Token
+	res.TokenSHA256 = aux.TokenSHA256
+	res.IssuedAt = aux.IssuedAt
+	res.NotBefore = aux.NotBefore
+	res.ExpiresAt = aux.ExpiresAt
+	res.GraceHours = aux.GraceHours
+	res.BindingMode = aux.BindingMode
+	res.BindingSource = aux.BindingSource
+	res.FingerprintHash = aux.FingerprintHash
+	res.ActivatedAt = aux.ActivatedAt
+	res.ActivatedBy = aux.ActivatedBy
+	return
+}
+
+// scans row and fills auxLicenseActivation fields
+//
+// This function is auto-generated
+func (aux *auxLicenseActivation) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.LicenseRef,
+		&aux.Serial,
+		&aux.Revision,
+		&aux.Customer,
+		&aux.Token,
+		&aux.TokenSHA256,
+		&aux.IssuedAt,
+		&aux.NotBefore,
+		&aux.ExpiresAt,
+		&aux.GraceHours,
+		&aux.BindingMode,
+		&aux.BindingSource,
+		&aux.FingerprintHash,
+		&aux.ActivatedAt,
+		&aux.ActivatedBy,
+	)
+}
+
+// encodes LicenseNamespace to auxLicenseNamespace
+//
+// This function is auto-generated
+func (aux *auxLicenseNamespace) encode(res *systemType.LicenseNamespace) (_ error) {
+	aux.ID = res.ID
+	aux.NamespaceID = res.NamespaceID
+	aux.SlotKey = res.SlotKey
+	aux.CreatedAt = res.CreatedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes LicenseNamespace from auxLicenseNamespace
+//
+// This function is auto-generated
+func (aux auxLicenseNamespace) decode() (res *systemType.LicenseNamespace, _ error) {
+	res = new(systemType.LicenseNamespace)
+	res.ID = aux.ID
+	res.NamespaceID = aux.NamespaceID
+	res.SlotKey = aux.SlotKey
+	res.CreatedAt = aux.CreatedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxLicenseNamespace fields
+//
+// This function is auto-generated
+func (aux *auxLicenseNamespace) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.NamespaceID,
+		&aux.SlotKey,
+		&aux.CreatedAt,
+		&aux.CreatedBy,
+	)
+}
+
+// encodes LicenseState to auxLicenseState
+//
+// This function is auto-generated
+func (aux *auxLicenseState) encode(res *systemType.LicenseState) (_ error) {
+	aux.ID = res.ID
+	aux.ActiveActivationID = res.ActiveActivationID
+	aux.LastObservedAt = res.LastObservedAt
+	aux.UpdatedAt = res.UpdatedAt
+	return
+}
+
+// decodes LicenseState from auxLicenseState
+//
+// This function is auto-generated
+func (aux auxLicenseState) decode() (res *systemType.LicenseState, _ error) {
+	res = new(systemType.LicenseState)
+	res.ID = aux.ID
+	res.ActiveActivationID = aux.ActiveActivationID
+	res.LastObservedAt = aux.LastObservedAt
+	res.UpdatedAt = aux.UpdatedAt
+	return
+}
+
+// scans row and fills auxLicenseState fields
+//
+// This function is auto-generated
+func (aux *auxLicenseState) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ActiveActivationID,
+		&aux.LastObservedAt,
+		&aux.UpdatedAt,
 	)
 }
 

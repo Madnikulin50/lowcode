@@ -1660,6 +1660,323 @@ var DataPrivacyRequestComment = &dal.Model{
 	},
 }
 
+var LicenseActivation = &dal.Model{
+	Ident:        "system_license_activations",
+	ResourceType: types.LicenseActivationResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "LicenseRef",
+			Type:  &dal.TypeText{Length: 36},
+			Store: &dal.CodecAlias{Ident: "license_ref"},
+		},
+
+		&dal.Attribute{
+			Ident: "Serial",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "serial"},
+		},
+
+		&dal.Attribute{
+			Ident: "Revision",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "revision"},
+		},
+
+		&dal.Attribute{
+			Ident: "Customer",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "customer"},
+		},
+
+		&dal.Attribute{
+			Ident: "Token",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "token"},
+		},
+
+		&dal.Attribute{
+			Ident: "TokenSHA256",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "token_sha256"},
+		},
+
+		&dal.Attribute{
+			Ident: "IssuedAt",
+			Type:  &dal.TypeTimestamp{Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "issued_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "NotBefore",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "not_before"},
+		},
+
+		&dal.Attribute{
+			Ident: "ExpiresAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "expires_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "GraceHours",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "grace_hours"},
+		},
+
+		&dal.Attribute{
+			Ident: "BindingMode",
+			Type:  &dal.TypeText{Length: 16},
+			Store: &dal.CodecAlias{Ident: "binding_mode"},
+		},
+
+		&dal.Attribute{
+			Ident: "BindingSource",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "binding_source"},
+		},
+
+		&dal.Attribute{
+			Ident: "FingerprintHash",
+			Type:  &dal.TypeText{Length: 80},
+			Store: &dal.CodecAlias{Ident: "fingerprint_hash"},
+		},
+
+		&dal.Attribute{
+			Ident: "ActivatedAt",
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "activated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "ActivatedBy",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "activated_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_license_activations_activatedAt",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ActivatedAt",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_license_activations_licenseRef",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "LicenseRef",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_license_activations_serial",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "Serial",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:  "system_license_activations_uniqueLicenseRevision",
+			Type:   "BTREE",
+			Unique: true,
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "LicenseRef",
+				},
+
+				{
+					AttributeIdent: "Revision",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:  "system_license_activations_uniqueTokenSha256",
+			Type:   "BTREE",
+			Unique: true,
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "TokenSHA256",
+				},
+			},
+		},
+	},
+}
+
+var LicenseNamespace = &dal.Model{
+	Ident:        "system_license_namespaces",
+	ResourceType: types.LicenseNamespaceResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "NamespaceID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "namespace_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "SlotKey",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "slot_key"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt",
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:  "system_license_namespaces_uniqueNamespace",
+			Type:   "BTREE",
+			Unique: true,
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "NamespaceID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:  "system_license_namespaces_uniqueSlotKey",
+			Type:   "BTREE",
+			Unique: true,
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "SlotKey",
+				},
+			},
+		},
+	},
+}
+
+var LicenseState = &dal.Model{
+	Ident:        "system_license_state",
+	ResourceType: types.LicenseStateResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "ActiveActivationID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "active_activation_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "LastObservedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "last_observed_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+	},
+}
+
 var LlmModel = &dal.Model{
 	Ident:        "system_llm_models",
 	ResourceType: types.LlmModelResourceType,
@@ -3544,6 +3861,9 @@ func init() {
 		DalSensitivityLevel,
 		DataPrivacyRequest,
 		DataPrivacyRequestComment,
+		LicenseActivation,
+		LicenseNamespace,
+		LicenseState,
 		LlmModel,
 		LlmServer,
 		Notification,

@@ -191,6 +191,7 @@ func initBridge() {
 	service.StartRuleChainRecordTriggers(engine)
 	riskstore.EnsurePersistence()
 	service.StartRiskRecordTriggers()
+	service.StartRansomRecordTriggers()
 	handlers.SetOnChainMissing(func(ctx context.Context, chainID string) {
 		ensureChainAvailable(ctx, engine, chainID)
 	})

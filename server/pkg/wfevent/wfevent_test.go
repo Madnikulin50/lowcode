@@ -72,8 +72,8 @@ func TestEmit_DeliversToMatchingSubscribersOnly(t *testing.T) {
 
 func TestDefinitions(t *testing.T) {
 	defs := Definitions()
-	require.Len(t, defs, 4)
-	require.Len(t, RequireRunAs(), 4)
+	require.Len(t, defs, 6)
+	require.Len(t, RequireRunAs(), 6)
 
 	seen := map[string]bool{}
 	for _, d := range defs {
@@ -83,6 +83,9 @@ func TestDefinitions(t *testing.T) {
 		require.NotEmpty(t, d.Properties)
 		require.NotEmpty(t, d.Constraints)
 	}
+
+	require.True(t, seen["ransom:incident/onCreate"])
+	require.True(t, seen["ransom:incident/onEscalated"])
 }
 
 // The point of the event is that a workflow can read it: the encoded variables

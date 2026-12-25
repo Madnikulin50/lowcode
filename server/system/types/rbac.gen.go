@@ -383,6 +383,36 @@ func VaultItemRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for LicenseState by calling LicenseStateRbacResource fn
+//
+// RBAC resource is in the corteza::system:license-state/... format
+//
+// This function is auto-generated
+func (r LicenseState) RbacResource() string {
+	return LicenseStateRbacResource(r.ID)
+}
+
+// LicenseStateRbacResource returns string representation of RBAC resource for LicenseState
+//
+// RBAC resource is in the corteza::system:license-state/... format
+//
+// This function is auto-generated
+func LicenseStateRbacResource(id uint64) string {
+	cpts := []interface{}{LicenseStateResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(LicenseStateRbacResourceTpl(), cpts...)
+
+}
+
+func LicenseStateRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for LlmServer by calling LlmServerRbacResource fn
 //
 // RBAC resource is in the corteza::system:llm-server/... format

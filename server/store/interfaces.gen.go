@@ -85,6 +85,9 @@ type (
 		FederationSharedModules
 		Flags
 		Labels
+		LicenseActivations
+		LicenseNamespaces
+		LicenseStates
 		LlmModels
 		LlmServers
 		Notifications
@@ -617,6 +620,42 @@ type (
 		TruncateLabels(ctx context.Context) error
 		LookupLabelByKindResourceIDName(ctx context.Context, kind string, resourceID uint64, name string) (*labelsType.Label, error)
 		DeleteExtraLabels(ctx context.Context, kind string, resourceId uint64, name ...string) error
+	}
+
+	LicenseActivations interface {
+		SearchLicenseActivations(ctx context.Context, f systemType.LicenseActivationFilter) (systemType.LicenseActivationSet, systemType.LicenseActivationFilter, error)
+		CreateLicenseActivation(ctx context.Context, rr ...*systemType.LicenseActivation) error
+		UpdateLicenseActivation(ctx context.Context, rr ...*systemType.LicenseActivation) error
+		UpsertLicenseActivation(ctx context.Context, rr ...*systemType.LicenseActivation) error
+		DeleteLicenseActivation(ctx context.Context, rr ...*systemType.LicenseActivation) error
+
+		DeleteLicenseActivationByID(ctx context.Context, id uint64) error
+		TruncateLicenseActivations(ctx context.Context) error
+		LookupLicenseActivationByID(ctx context.Context, id uint64) (*systemType.LicenseActivation, error)
+	}
+
+	LicenseNamespaces interface {
+		SearchLicenseNamespaces(ctx context.Context, f systemType.LicenseNamespaceFilter) (systemType.LicenseNamespaceSet, systemType.LicenseNamespaceFilter, error)
+		CreateLicenseNamespace(ctx context.Context, rr ...*systemType.LicenseNamespace) error
+		UpdateLicenseNamespace(ctx context.Context, rr ...*systemType.LicenseNamespace) error
+		UpsertLicenseNamespace(ctx context.Context, rr ...*systemType.LicenseNamespace) error
+		DeleteLicenseNamespace(ctx context.Context, rr ...*systemType.LicenseNamespace) error
+
+		DeleteLicenseNamespaceByID(ctx context.Context, id uint64) error
+		TruncateLicenseNamespaces(ctx context.Context) error
+		LookupLicenseNamespaceByID(ctx context.Context, id uint64) (*systemType.LicenseNamespace, error)
+	}
+
+	LicenseStates interface {
+		SearchLicenseStates(ctx context.Context, f systemType.LicenseStateFilter) (systemType.LicenseStateSet, systemType.LicenseStateFilter, error)
+		CreateLicenseState(ctx context.Context, rr ...*systemType.LicenseState) error
+		UpdateLicenseState(ctx context.Context, rr ...*systemType.LicenseState) error
+		UpsertLicenseState(ctx context.Context, rr ...*systemType.LicenseState) error
+		DeleteLicenseState(ctx context.Context, rr ...*systemType.LicenseState) error
+
+		DeleteLicenseStateByID(ctx context.Context, id uint64) error
+		TruncateLicenseStates(ctx context.Context) error
+		LookupLicenseStateByID(ctx context.Context, id uint64) (*systemType.LicenseState, error)
 	}
 
 	LlmModels interface {
@@ -3396,6 +3435,174 @@ func LookupLabelByKindResourceIDName(ctx context.Context, s Labels, kind string,
 // This function is auto-generated
 func DeleteExtraLabels(ctx context.Context, s Labels, kind string, resourceId uint64, name ...string) error {
 	return s.DeleteExtraLabels(ctx, kind, resourceId, name...)
+}
+
+// SearchLicenseActivations returns all matching LicenseActivations from store
+//
+// This function is auto-generated
+func SearchLicenseActivations(ctx context.Context, s LicenseActivations, f systemType.LicenseActivationFilter) (systemType.LicenseActivationSet, systemType.LicenseActivationFilter, error) {
+	return s.SearchLicenseActivations(ctx, f)
+}
+
+// CreateLicenseActivation creates one or more LicenseActivations in store
+//
+// This function is auto-generated
+func CreateLicenseActivation(ctx context.Context, s LicenseActivations, rr ...*systemType.LicenseActivation) error {
+	return s.CreateLicenseActivation(ctx, rr...)
+}
+
+// UpdateLicenseActivation updates one or more (existing) LicenseActivations in store
+//
+// This function is auto-generated
+func UpdateLicenseActivation(ctx context.Context, s LicenseActivations, rr ...*systemType.LicenseActivation) error {
+	return s.UpdateLicenseActivation(ctx, rr...)
+}
+
+// UpsertLicenseActivation creates new or updates existing one or more LicenseActivations in store
+//
+// This function is auto-generated
+func UpsertLicenseActivation(ctx context.Context, s LicenseActivations, rr ...*systemType.LicenseActivation) error {
+	return s.UpsertLicenseActivation(ctx, rr...)
+}
+
+// DeleteLicenseActivation deletes one or more LicenseActivations from store
+//
+// This function is auto-generated
+func DeleteLicenseActivation(ctx context.Context, s LicenseActivations, rr ...*systemType.LicenseActivation) error {
+	return s.DeleteLicenseActivation(ctx, rr...)
+}
+
+// DeleteLicenseActivationByID deletes one or more LicenseActivations from store
+//
+// This function is auto-generated
+func DeleteLicenseActivationByID(ctx context.Context, s LicenseActivations, id uint64) error {
+	return s.DeleteLicenseActivationByID(ctx, id)
+}
+
+// TruncateLicenseActivations Deletes all LicenseActivations from store
+//
+// This function is auto-generated
+func TruncateLicenseActivations(ctx context.Context, s LicenseActivations) error {
+	return s.TruncateLicenseActivations(ctx)
+}
+
+// LookupLicenseActivationByID searches for a license activation by ID
+//
+// This function is auto-generated
+func LookupLicenseActivationByID(ctx context.Context, s LicenseActivations, id uint64) (*systemType.LicenseActivation, error) {
+	return s.LookupLicenseActivationByID(ctx, id)
+}
+
+// SearchLicenseNamespaces returns all matching LicenseNamespaces from store
+//
+// This function is auto-generated
+func SearchLicenseNamespaces(ctx context.Context, s LicenseNamespaces, f systemType.LicenseNamespaceFilter) (systemType.LicenseNamespaceSet, systemType.LicenseNamespaceFilter, error) {
+	return s.SearchLicenseNamespaces(ctx, f)
+}
+
+// CreateLicenseNamespace creates one or more LicenseNamespaces in store
+//
+// This function is auto-generated
+func CreateLicenseNamespace(ctx context.Context, s LicenseNamespaces, rr ...*systemType.LicenseNamespace) error {
+	return s.CreateLicenseNamespace(ctx, rr...)
+}
+
+// UpdateLicenseNamespace updates one or more (existing) LicenseNamespaces in store
+//
+// This function is auto-generated
+func UpdateLicenseNamespace(ctx context.Context, s LicenseNamespaces, rr ...*systemType.LicenseNamespace) error {
+	return s.UpdateLicenseNamespace(ctx, rr...)
+}
+
+// UpsertLicenseNamespace creates new or updates existing one or more LicenseNamespaces in store
+//
+// This function is auto-generated
+func UpsertLicenseNamespace(ctx context.Context, s LicenseNamespaces, rr ...*systemType.LicenseNamespace) error {
+	return s.UpsertLicenseNamespace(ctx, rr...)
+}
+
+// DeleteLicenseNamespace deletes one or more LicenseNamespaces from store
+//
+// This function is auto-generated
+func DeleteLicenseNamespace(ctx context.Context, s LicenseNamespaces, rr ...*systemType.LicenseNamespace) error {
+	return s.DeleteLicenseNamespace(ctx, rr...)
+}
+
+// DeleteLicenseNamespaceByID deletes one or more LicenseNamespaces from store
+//
+// This function is auto-generated
+func DeleteLicenseNamespaceByID(ctx context.Context, s LicenseNamespaces, id uint64) error {
+	return s.DeleteLicenseNamespaceByID(ctx, id)
+}
+
+// TruncateLicenseNamespaces Deletes all LicenseNamespaces from store
+//
+// This function is auto-generated
+func TruncateLicenseNamespaces(ctx context.Context, s LicenseNamespaces) error {
+	return s.TruncateLicenseNamespaces(ctx)
+}
+
+// LookupLicenseNamespaceByID searches for a license namespace slot by ID
+//
+// This function is auto-generated
+func LookupLicenseNamespaceByID(ctx context.Context, s LicenseNamespaces, id uint64) (*systemType.LicenseNamespace, error) {
+	return s.LookupLicenseNamespaceByID(ctx, id)
+}
+
+// SearchLicenseStates returns all matching LicenseStates from store
+//
+// This function is auto-generated
+func SearchLicenseStates(ctx context.Context, s LicenseStates, f systemType.LicenseStateFilter) (systemType.LicenseStateSet, systemType.LicenseStateFilter, error) {
+	return s.SearchLicenseStates(ctx, f)
+}
+
+// CreateLicenseState creates one or more LicenseStates in store
+//
+// This function is auto-generated
+func CreateLicenseState(ctx context.Context, s LicenseStates, rr ...*systemType.LicenseState) error {
+	return s.CreateLicenseState(ctx, rr...)
+}
+
+// UpdateLicenseState updates one or more (existing) LicenseStates in store
+//
+// This function is auto-generated
+func UpdateLicenseState(ctx context.Context, s LicenseStates, rr ...*systemType.LicenseState) error {
+	return s.UpdateLicenseState(ctx, rr...)
+}
+
+// UpsertLicenseState creates new or updates existing one or more LicenseStates in store
+//
+// This function is auto-generated
+func UpsertLicenseState(ctx context.Context, s LicenseStates, rr ...*systemType.LicenseState) error {
+	return s.UpsertLicenseState(ctx, rr...)
+}
+
+// DeleteLicenseState deletes one or more LicenseStates from store
+//
+// This function is auto-generated
+func DeleteLicenseState(ctx context.Context, s LicenseStates, rr ...*systemType.LicenseState) error {
+	return s.DeleteLicenseState(ctx, rr...)
+}
+
+// DeleteLicenseStateByID deletes one or more LicenseStates from store
+//
+// This function is auto-generated
+func DeleteLicenseStateByID(ctx context.Context, s LicenseStates, id uint64) error {
+	return s.DeleteLicenseStateByID(ctx, id)
+}
+
+// TruncateLicenseStates Deletes all LicenseStates from store
+//
+// This function is auto-generated
+func TruncateLicenseStates(ctx context.Context, s LicenseStates) error {
+	return s.TruncateLicenseStates(ctx)
+}
+
+// LookupLicenseStateByID searches for the license state singleton by ID
+//
+// This function is auto-generated
+func LookupLicenseStateByID(ctx context.Context, s LicenseStates, id uint64) (*systemType.LicenseState, error) {
+	return s.LookupLicenseStateByID(ctx, id)
 }
 
 // SearchLlmModels returns all matching LlmModels from store

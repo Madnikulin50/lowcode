@@ -582,6 +582,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "keys.rotate",
 		},
 		{
+			"type": types.LicenseStateResourceType,
+			"any":  types.LicenseStateRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.LicenseStateResourceType,
+			"any":  types.LicenseStateRbacResource(0),
+			"op":   "activate",
+		},
+		{
+			"type": types.LicenseStateResourceType,
+			"any":  types.LicenseStateRbacResource(0),
+			"op":   "assign",
+		},
+		{
 			"type": types.LlmServerResourceType,
 			"any":  types.LlmServerRbacResource(0),
 			"op":   "read",

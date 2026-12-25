@@ -20,6 +20,11 @@ import (
 const (
 	ResourceAnomalyFinding = "anomaly:finding"
 	ResourceRiskAssessment = "risk:assessment"
+	// ResourceRansomIncident — события инцидентов шифровальщиков (specs/009).
+	// Эмитятся слушателем compose:record (compose/service/ransom_trigger.go),
+	// поэтому срабатывают при создании/эскалации инцидента любым писателем
+	// (backup-агент через compose REST или платформенный syslog-сканер).
+	ResourceRansomIncident = "ransom:incident"
 
 	OnCreate    = "onCreate"
 	OnReopen    = "onReopen"
@@ -31,6 +36,7 @@ const (
 	PropRule       = "rule"
 	PropAssessment = "assessment"
 	PropBinding    = "binding"
+	PropIncident   = "incident"
 )
 
 type (
@@ -128,12 +134,19 @@ func Definitions() []Def {
 		"assessment.level", "assessment.previousLevel", "assessment.bindingID", "assessment.modelID",
 		"binding.moduleID", "binding.namespaceID",
 	}
+	incident := []Prop{{PropIncident, "Any"}}
+	incidentConstraints := []string{
+		"incident.incidentID", "incident.severity", "incident.status",
+		"incident.signalSource", "incident.sourceID", "incident.hostname",
+	}
 
 	return []Def{
 		{ResourceAnomalyFinding, OnCreate, finding, findingConstraints},
 		{ResourceAnomalyFinding, OnReopen, finding, findingConstraints},
 		{ResourceRiskAssessment, OnAssessed, risk, riskConstraints},
 		{ResourceRiskAssessment, OnEscalated, risk, riskConstraints},
+		{ResourceRansomIncident, OnCreate, incident, incidentConstraints},
+		{ResourceRansomIncident, OnEscalated, incident, incidentConstraints},
 	}
 }
 

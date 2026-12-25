@@ -1134,6 +1134,96 @@ var System = Component{
 			},
 		}},
 
+		{Handle: "license-activation", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_license_activations",
+				Attributes:       AttributesFromStruct(systemtypes.LicenseActivation{}),
+				Indexes: map[string]Index{
+					"primary":             {Attribute: "id"},
+					"unique_token_sha256": {Attribute: "token_sha256"},
+					"unique_license_revision": {
+						Attributes: []string{"license_ref", "revision"},
+					},
+					"license_ref":  {Attribute: "license_ref"},
+					"serial":       {Attribute: "serial"},
+					"activated_at": {Attribute: "activated_at"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"id":           {GoType: "[]uint64", Ident: "id", ExpIdent: "ID", StoreIdent: "id"},
+					"license_ref":  {GoType: "string", Ident: "licenseRef", ExpIdent: "LicenseRef", StoreIdent: "license_ref"},
+					"serial":       {GoType: "string", Ident: "serial", ExpIdent: "Serial", StoreIdent: "serial"},
+					"token_sha256": {GoType: "string", Ident: "tokenSHA256", ExpIdent: "TokenSHA256", StoreIdent: "token_sha256"},
+				},
+				Query:   []string{"serial", "customer"},
+				ByValue: []string{"id", "license_ref", "serial", "token_sha256"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for a license activation by ID"},
+				},
+			},
+		}},
+
+		{Handle: "license-state", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_license_state",
+				Attributes:       AttributesFromStruct(systemtypes.LicenseState{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"id": {GoType: "[]uint64", Ident: "id", ExpIdent: "ID", StoreIdent: "id"},
+				},
+				ByValue: []string{"id"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":     {Description: "Read license status, fingerprints, namespaces and history"},
+				"activate": {Description: "Precheck and activate signed license token"},
+				"assign":   {Description: "Assign and release namespace license slots"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for the license state singleton by ID"},
+				},
+			},
+		}},
+
+		{Handle: "license-namespace", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_license_namespaces",
+				Attributes:       AttributesFromStruct(systemtypes.LicenseNamespace{}),
+				Indexes: map[string]Index{
+					"primary":          {Attribute: "id"},
+					"unique_namespace": {Attribute: "namespace_id"},
+					"unique_slot_key":  {Attribute: "slot_key"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"id":            {GoType: "[]uint64", Ident: "id", ExpIdent: "ID", StoreIdent: "id"},
+					"namespace_id":  {GoType: "uint64", Ident: "namespaceID", StoreIdent: "namespace_id"},
+					"namespace_ids": {GoType: "[]uint64", Ident: "namespaceIDs", StoreIdent: "namespace_id"},
+					"slot_key":      {GoType: "string", Ident: "slotKey", StoreIdent: "slot_key"},
+				},
+				ByValue: []string{"id", "namespace_id", "namespace_ids", "slot_key"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for a license namespace slot by ID"},
+				},
+			},
+		}},
+
 		{Handle: "llm-server", Resource: Resource{
 			Features: Features{Labels: boolPtr(false)},
 			Model: Model{

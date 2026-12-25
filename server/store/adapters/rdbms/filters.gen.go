@@ -151,6 +151,15 @@ type (
 		// optional label filter function called after the generated function
 		Label func(*Store, labelsType.LabelFilter) ([]goqu.Expression, labelsType.LabelFilter, error)
 
+		// optional licenseActivation filter function called after the generated function
+		LicenseActivation func(*Store, systemType.LicenseActivationFilter) ([]goqu.Expression, systemType.LicenseActivationFilter, error)
+
+		// optional licenseNamespace filter function called after the generated function
+		LicenseNamespace func(*Store, systemType.LicenseNamespaceFilter) ([]goqu.Expression, systemType.LicenseNamespaceFilter, error)
+
+		// optional licenseState filter function called after the generated function
+		LicenseState func(*Store, systemType.LicenseStateFilter) ([]goqu.Expression, systemType.LicenseStateFilter, error)
+
 		// optional llmModel filter function called after the generated function
 		LlmModel func(*Store, systemType.LlmModelFilter) ([]goqu.Expression, systemType.LlmModelFilter, error)
 
@@ -1356,6 +1365,85 @@ func LabelFilter(d drivers.Dialect, f labelsType.LabelFilter) (ee []goqu.Express
 
 	if len(f.ResourceID) > 0 {
 		ee = append(ee, goqu.C("rel_resource").In(f.ResourceID))
+	}
+
+	return ee, f, err
+}
+
+// LicenseActivationFilter returns logical expressions
+//
+// This function is called from Store.QueryLicenseActivations() and can be extended
+// by setting Store.Filters.LicenseActivation. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LicenseActivationFilter(d drivers.Dialect, f systemType.LicenseActivationFilter) (ee []goqu.Expression, _ systemType.LicenseActivationFilter, err error) {
+
+	if len(f.ID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ID))
+	}
+
+	if val := strings.TrimSpace(f.LicenseRef); len(val) > 0 {
+		ee = append(ee, goqu.C("license_ref").Eq(f.LicenseRef))
+	}
+
+	if val := strings.TrimSpace(f.Serial); len(val) > 0 {
+		ee = append(ee, goqu.C("serial").Eq(f.Serial))
+	}
+
+	if val := strings.TrimSpace(f.TokenSHA256); len(val) > 0 {
+		ee = append(ee, goqu.C("token_sha256").Eq(f.TokenSHA256))
+	}
+
+	if f.Query != "" {
+		ee = append(ee, goqu.Or(
+			goqu.C("serial").ILike("%"+f.Query+"%"),
+			goqu.C("customer").ILike("%"+f.Query+"%"),
+		))
+	}
+
+	return ee, f, err
+}
+
+// LicenseNamespaceFilter returns logical expressions
+//
+// This function is called from Store.QueryLicenseNamespaces() and can be extended
+// by setting Store.Filters.LicenseNamespace. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LicenseNamespaceFilter(d drivers.Dialect, f systemType.LicenseNamespaceFilter) (ee []goqu.Expression, _ systemType.LicenseNamespaceFilter, err error) {
+
+	if len(f.ID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ID))
+	}
+
+	if f.NamespaceID > 0 {
+		ee = append(ee, goqu.C("namespace_id").Eq(f.NamespaceID))
+	}
+
+	if len(f.NamespaceIDs) > 0 {
+		ee = append(ee, goqu.C("namespace_id").In(f.NamespaceIDs))
+	}
+
+	if val := strings.TrimSpace(f.SlotKey); len(val) > 0 {
+		ee = append(ee, goqu.C("slot_key").Eq(f.SlotKey))
+	}
+
+	return ee, f, err
+}
+
+// LicenseStateFilter returns logical expressions
+//
+// This function is called from Store.QueryLicenseStates() and can be extended
+// by setting Store.Filters.LicenseState. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func LicenseStateFilter(d drivers.Dialect, f systemType.LicenseStateFilter) (ee []goqu.Expression, _ systemType.LicenseStateFilter, err error) {
+
+	if len(f.ID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ID))
 	}
 
 	return ee, f, err
