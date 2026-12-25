@@ -1,7 +1,6 @@
 server/**/*gen.go linguist-generated=true
 server/**/*gen_test.go linguist-generated=true
 
-server/vendor/** linguist-vendored=true
 server/go.mod linguist-vendored=true
 server/go.sum linguist-vendored=true
 

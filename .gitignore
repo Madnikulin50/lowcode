@@ -11,8 +11,9 @@
 node_modules
 ignore
 data
-# vendored packages may legitimately contain a "data" package
-!server/vendor/**/data/
+
+# Go vendor directory: generated locally via `go mod vendor`, not tracked.
+server/vendor/
 
 # Vite dependency pre-bundling cache (client3/web/*) — regenerated locally.
 .vite/
