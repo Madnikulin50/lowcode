@@ -1,5 +1,30 @@
 <template>
   <div class="chat-container" :class="{ frameless: !framed }">
+    <!-- ИИ-работники: переключатель «Ассистент / Работник / Конвейер» и
+         «Мои запуски» (openspec/changes/add-ai-workers, D11) -->
+    <worker-launcher
+      v-if="namespace"
+      :namespace-id="namespace"
+      @call-worker="callWorker"
+      @start-pipeline="startPipeline"
+    />
+    <div v-if="namespace" class="px-2 pt-1">
+      <button
+        type="button"
+        class="btn btn-sm btn-link p-0"
+        data-test-id="toggle-my-runs"
+        @click="showMyRuns = !showMyRuns"
+      >
+        {{ showMyRuns ? $t('aiChat.myRuns.hide') : $t('aiChat.myRuns.show') }}
+      </button>
+    </div>
+    <my-runs
+      v-if="namespace"
+      :namespace-id="namespace"
+      :open="showMyRuns"
+      @close="showMyRuns = false"
+      @repeat="repeatRun"
+    />
     <div
       v-if="showModelSwitcher || showToolsBadge || showResetButton || showTemperatureControl || showConfidenceToggle"
       class="chat-meta-bar"
@@ -339,6 +364,8 @@
 </template>
 
 <script setup>
+import WorkerLauncher from './WorkerLauncher.vue'
+import MyRuns from './MyRuns.vue'
 defineOptions({ i18nOptions: { namespaces: 'page' } })
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -392,6 +419,46 @@ function makeChatID () {
 
 const messages = ref([])
 const inputText = ref('')
+const showMyRuns = ref(false)
+
+// Вызов работника: вопрос — текущий текст ввода; ответ попадает в диалог.
+async function callWorker ({ worker }) {
+  const text = inputText.value.trim()
+  if (!text) return
+  loading.value = true
+  try {
+    const { result } = await window.__SystemAPI.aiWorkerCall({ workerID: worker, input: text, namespaceID: namespace })
+    messages.value.push({ role: 'user', content: text, active: false, collapsed: false })
+    messages.value.push({
+      role: 'assistant',
+      content: (result && result.output) || '',
+      active: true,
+      collapsed: false,
+      model: result && result.model,
+      fallback: result && result.fallback,
+    })
+    inputText.value = ''
+  } catch (e) {
+    messages.value.push({ role: 'assistant', content: $t('aiChat.worker.denied'), active: true, collapsed: false })
+  } finally {
+    loading.value = false
+  }
+}
+
+// Запуск конвейера: асинхронно, результат — в «Моих запусках».
+async function startPipeline ({ pipelineID, topic }) {
+  try {
+    await window.__SystemAPI.aiWorkerPipelineStart({ pipelineID, topic, namespaceID: namespace })
+    showMyRuns.value = true
+  } catch (e) { /* отказ виден в журнале */ }
+}
+
+// «Повторить»: подставляет прежний запрос в форму.
+function repeatRun ({ request }) {
+  inputText.value = request
+  showMyRuns.value = false
+}
+
 const loading = ref(false)
 const warmingUp = ref(false)
 const streamStatus = ref('')

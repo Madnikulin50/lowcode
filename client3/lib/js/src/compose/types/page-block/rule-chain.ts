@@ -10,6 +10,7 @@ interface Options {
   size: string;
   icon: string;
   reloadOnSuccess: boolean;
+  confirm: string;
   context: Record<string, unknown>;
 }
 
@@ -20,6 +21,7 @@ const defaults: Readonly<Options> = Object.freeze({
   size: '',
   icon: 'play',
   reloadOnSuccess: false,
+  confirm: '',
   context: {},
 })
 
@@ -35,7 +37,7 @@ export class PageBlockRuleChain extends PageBlock {
 
   applyOptions (o?: Partial<Options>): void {
     if (!o) return
-    Apply(this.options, o, String, 'chainID', 'label', 'variant', 'size', 'icon')
+    Apply(this.options, o, String, 'chainID', 'label', 'variant', 'size', 'icon', 'confirm')
     Apply(this.options, o, Boolean, 'reloadOnSuccess')
     if (o.context) {
       this.options.context = { ...this.options.context, ...o.context }

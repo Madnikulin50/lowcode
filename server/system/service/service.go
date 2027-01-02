@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/healthcheck"
 	"github.com/madnikulin50/lowcode/server/pkg/id"
 	"github.com/madnikulin50/lowcode/server/pkg/label"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/logger"
 	"github.com/madnikulin50/lowcode/server/pkg/objstore"
 	"github.com/madnikulin50/lowcode/server/pkg/objstore/minio"
@@ -110,6 +112,15 @@ var (
 
 	DefaultVault VaultService
 
+	// DefaultAiWorkerDocuments — документы библиотек ИИ-работников.
+	DefaultAiWorkerDocuments *AiWorkerDocument
+
+	// DefaultAiWorkers / DefaultAiWorkerPipelines / DefaultAiWorkerRuns —
+	// управление работниками, конвейерами и журналом запусков.
+	DefaultAiWorkers         *AiWorker
+	DefaultAiWorkerPipelines *AiWorkerPipeline
+	DefaultAiWorkerRuns      *AiWorkerRun
+
 	// wrapper around time.Now() that will aid service testing
 	now = func() *time.Time {
 		c := time.Now().Round(time.Second)
@@ -168,6 +179,31 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 	DefaultAccessControl = AccessControl(s)
 	CurrentSettings.Auth.Internal.Enabled = true
+
+	// License service (specs/010-namespace-agent-licensing): снимок прав
+	// обязан быть загружен синхронно до возврата Initialize, чтобы фоновые
+	// подписки compose/automation не работали с дефолтным off-снимком.
+	{
+		var initialFloor time.Time
+		if row, err := store.LookupLicenseStateByID(ctx, s, types.LicenseStateSingletonID); err == nil && row != nil && row.LastObservedAt != nil {
+			initialFloor = *row.LastObservedAt
+		}
+		clk := license.NewSystemClock(initialFloor)
+		rt := license.NewRuntime(os.Getenv("LICENSE_MODE"), clk)
+		license.SetDefault(rt)
+		DefaultLicense = NewLicenseService(s,
+			WithLicenseVerifier(license.DefaultVerifier()),
+			WithLicenseRuntime(rt),
+			WithLicenseClock(clk),
+		)
+		if err := DefaultLicense.ReloadSnapshot(ctx); err != nil {
+			log.Warn("license snapshot reload failed", zap.Error(err))
+		}
+		DefaultLicense.ActivateBootstrap(ctx)
+		// Реестр известных адресов агентов для проверок US2 (aiagent уже
+		// импортирует license, цикла нет).
+		license.SetAgentEndpointProvider(aiagent.AgentEndpoints)
+	}
 	CurrentSettings.Auth.Internal.Signup.Enabled = true
 	CurrentSettings.AI.Enabled = true
 	DefaultSettings = Settings(ctx, DefaultStore, DefaultLogger, DefaultAccessControl, DefaultActionlog, CurrentSettings, c.Webapps)
@@ -245,6 +281,11 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 		DefaultLlmPool.StartHealthMonitor(ctx)
 	}
 	DefaultQueue = Queue()
+	DefaultAiWorkerDocuments = AiWorkerDocuments()
+	DefaultAiWorkers = AiWorkers()
+	DefaultAiWorkerPipelines = AiWorkerPipelines()
+	DefaultAiWorkerRuns = AiWorkerRuns()
+	StartAiWorkerJournalMaintenance(ctx, DefaultLogger)
 	DefaultApigwRoute = Route()
 	DefaultApigwProfiler = Profiler()
 	DefaultApigwFilter = Filter()
@@ -374,6 +415,9 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 func Watchers(ctx context.Context) {
 	DefaultReminder.Watch(ctx)
+	if DefaultLicense != nil {
+		DefaultLicense.StartBackground(ctx)
+	}
 	return
 }
 

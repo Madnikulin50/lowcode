@@ -1,0 +1,65 @@
+# ЭКСПЕРИМЕНТ (2026-12): оценка arch-go, в скоуп specs/007-architecture-guard не входит —
+# см. specs/007-architecture-guard/research.md (R-14). Не использовать как источник норм.
+version: 1
+threshold:
+  compliance: 100
+  coverage: 100
+
+# Правила зависимостей
+dependenciesRules:
+  # Слой store не должен зависеть от прикладных библиотек (pkg)
+  - package: "**/store/**"
+    shouldNotDependsOn:
+      internal:
+        - "**/pkg/**"
+
+  # Слой service (бизнес-логика) не должен зависеть от драйверов БД напрямую
+  - package: "**/service/**"
+    shouldNotDependsOn:
+      external:
+        - "github.com/go-sql-driver/mysql"
+        - "github.com/jackc/pgx/v5"
+
+  # Пакеты impl (реализации) не должны зависеть от других impl напрямую (нарушение слоёв)
+  - package: "**/impl/**"
+    shouldNotDependsOn:
+      internal:
+        - "**/impl/**"
+
+# Правила содержимого пакетов
+contentsRules:
+  # В папке model (модели данных) не должно быть логики (функций/методов), только структуры
+  - package: "**/model/**"
+    shouldOnlyContainStructs: true
+    shouldNotContainFunctions: true
+    shouldNotContainMethods: true
+
+  # В папке repository (интерфейсы доступа к данным) должны быть только интерфейсы
+  - package: "**/repository/**"
+    shouldOnlyContainInterfaces: true
+    shouldNotContainStructs: true
+    shouldNotContainFunctions: true
+
+# Правила для функций
+functionsRules:
+  # Ограничения для всех пакетов impl (реализации)
+  - package: "**/impl/**"
+    maxParameters: 5
+    maxReturnValues: 3
+    maxLines: 60
+
+# Правила именования
+namingRules:
+  # Если структура реализует интерфейс *Repository, она должна называться *Repository
+  - package: "**/impl/**"
+    interfaceImplementationNamingRule:
+      structsThatImplement:
+        internal: "*Repository"
+      shouldHaveSimpleNameEndingWith: "Repository"
+
+  # Если структура реализует интерфейс *Service, она должна называться *Service
+  - package: "**/impl/**"
+    interfaceImplementationNamingRule:
+      structsThatImplement:
+        internal: "*Service"
+      shouldHaveSimpleNameEndingWith: "Service"

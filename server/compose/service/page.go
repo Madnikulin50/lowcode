@@ -68,6 +68,10 @@ func Page() *page {
 }
 
 func (svc page) FindByID(ctx context.Context, namespaceID, pageID uint64) (p *types.Page, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageActionProps) (*types.Page, error) {
 		if pageID == 0 {
 			return nil, PageErrInvalidID()
@@ -79,6 +83,10 @@ func (svc page) FindByID(ctx context.Context, namespaceID, pageID uint64) (p *ty
 }
 
 func (svc page) FindByHandle(ctx context.Context, namespaceID uint64, h string) (c *types.Page, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageActionProps) (*types.Page, error) {
 		if !handle.IsValid(h) {
 			return nil, PageErrInvalidHandle()
@@ -90,6 +98,10 @@ func (svc page) FindByHandle(ctx context.Context, namespaceID uint64, h string) 
 }
 
 func (svc page) FindByPageID(ctx context.Context, namespaceID, pageID uint64) (p *types.Page, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageActionProps) (*types.Page, error) {
 		if pageID == 0 {
 			return nil, PageErrInvalidID()
@@ -171,6 +183,10 @@ func (svc page) search(ctx context.Context, filter types.PageFilter) (set types.
 }
 
 func (svc page) FindBySelfID(ctx context.Context, namespaceID, parentID uint64) (pp types.PageSet, f types.PageFilter, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, f, err
+	}
+
 	return svc.search(ctx, types.PageFilter{
 		NamespaceID: namespaceID,
 		ParentID:    parentID,
@@ -187,6 +203,10 @@ func (svc page) Find(ctx context.Context, filter types.PageFilter) (set types.Pa
 }
 
 func (svc page) Tree(ctx context.Context, namespaceID uint64) (tree types.PageSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		pages  types.PageSet
 		filter = types.PageFilter{
@@ -227,6 +247,10 @@ func (svc page) Tree(ctx context.Context, namespaceID uint64) (tree types.PageSe
 
 // Reorder pages
 func (svc page) Reorder(ctx context.Context, namespaceID, parentID uint64, pageIDs []uint64) (err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		aProps = &pageActionProps{page: &types.Page{ID: parentID}}
 		ns     *types.Namespace
@@ -266,6 +290,10 @@ func (svc page) Reorder(ctx context.Context, namespaceID, parentID uint64, pageI
 }
 
 func (svc page) Create(ctx context.Context, new *types.Page) (*types.Page, error) {
+	if err := checkLicenseNSBusiness(ctx, new.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		ns     *types.Namespace
 		aProps = &pageActionProps{page: new}
@@ -332,6 +360,10 @@ func (svc page) Create(ctx context.Context, new *types.Page) (*types.Page, error
 }
 
 func (svc page) Update(ctx context.Context, upd *types.Page) (c *types.Page, err error) {
+	if err := checkLicenseNSBusiness(ctx, upd.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, res, err := loadPageCombo(ctx, s, upd.NamespaceID, upd.ID)
 		if err != nil {
@@ -350,6 +382,10 @@ func (svc page) Update(ctx context.Context, upd *types.Page) (c *types.Page, err
 }
 
 func (svc page) DeleteByID(ctx context.Context, namespaceID, pageID uint64, strategy types.PageChildrenDeleteStrategy) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		validChildren, pp types.PageSet
 
@@ -431,6 +467,10 @@ func (svc page) DeleteByID(ctx context.Context, namespaceID, pageID uint64, stra
 }
 
 func (svc page) UndeleteByID(ctx context.Context, namespaceID, pageID uint64) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, res, err := loadPageCombo(ctx, s, namespaceID, pageID)
 		if err != nil {
@@ -443,6 +483,10 @@ func (svc page) UndeleteByID(ctx context.Context, namespaceID, pageID uint64) er
 }
 
 func (svc page) UpdateIcon(ctx context.Context, namespaceID, pageID uint64, icon *types.PageConfigIcon) (out *types.PageConfigIcon, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, p, err := loadPageCombo(ctx, s, namespaceID, pageID)
 		if err != nil {

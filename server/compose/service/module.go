@@ -231,6 +231,10 @@ func (svc module) Find(ctx context.Context, filter types.ModuleFilter) (set type
 
 // FindByID tries to find module by ID
 func (svc module) FindByID(ctx context.Context, namespaceID, moduleID uint64) (m *types.Module, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *moduleActionProps) (*types.Module, error) {
 		if moduleID == 0 {
 			return nil, ModuleErrInvalidID()
@@ -243,6 +247,10 @@ func (svc module) FindByID(ctx context.Context, namespaceID, moduleID uint64) (m
 
 // FindByName tries to find module by name
 func (svc module) FindByName(ctx context.Context, namespaceID uint64, name string) (m *types.Module, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *moduleActionProps) (*types.Module, error) {
 		aProps.module.Name = name
 		return store.LookupComposeModuleByNamespaceIDName(ctx, svc.store, namespaceID, name)
@@ -251,6 +259,10 @@ func (svc module) FindByName(ctx context.Context, namespaceID uint64, name strin
 
 // FindByHandle tries to find module by handle
 func (svc module) FindByHandle(ctx context.Context, namespaceID uint64, h string) (m *types.Module, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *moduleActionProps) (*types.Module, error) {
 		if !handle.IsValid(h) {
 			return nil, ModuleErrInvalidHandle()
@@ -263,6 +275,10 @@ func (svc module) FindByHandle(ctx context.Context, namespaceID uint64, h string
 
 // FindByAny tries to find module in a particular namespace by id, handle or name
 func (svc module) FindByAny(ctx context.Context, namespaceID uint64, identifier interface{}) (m *types.Module, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	if ID, ok := identifier.(uint64); ok {
 		m, err = svc.FindByID(ctx, namespaceID, ID)
 	} else if strIdentifier, ok := identifier.(string); ok {
@@ -319,6 +335,10 @@ func (svc module) procDal(m *types.Module) {
 }
 
 func (svc module) Create(ctx context.Context, new *types.Module) (*types.Module, error) {
+	if err := checkLicenseNSBusiness(ctx, new.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		ns     *types.Namespace
 		aProps = &moduleActionProps{module: new}
@@ -434,6 +454,10 @@ func (svc module) Create(ctx context.Context, new *types.Module) (*types.Module,
 }
 
 func (svc module) Update(ctx context.Context, upd *types.Module) (c *types.Module, err error) {
+	if err := checkLicenseNSBusiness(ctx, upd.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	if c, err = svc.updater(ctx, upd.NamespaceID, upd.ID, ModuleActionUpdate, svc.handleUpdate(ctx, upd)); err == nil && c != nil {
 		recordResourceVersion(ctx, svc.store, types.ResourceVersionModule, c.NamespaceID, c.ID)
 	}
@@ -516,6 +540,9 @@ func (svc module) SearchSensitive(ctx context.Context, filter types.PrivacyModul
 }
 
 func (svc module) updater(ctx context.Context, namespaceID, moduleID uint64, action func(...*moduleActionProps) *moduleAction, fn moduleUpdateHandler) (*types.Module, error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
 	var (
 		changes moduleChanges
 

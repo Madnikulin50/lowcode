@@ -41,6 +41,7 @@ func (c *workflowChat) aiAuthoringTools() []chat.ToolDef {
 		{
 			Name:        "create_ai_workflow",
 			Description: "Create a workflow (and its trigger) from a flow description that passed validate_ai_workflow. It is created disabled and runs as the user.",
+			Mutating:    true,
 			Params: []chat.ParamDef{
 				{Name: "flow", Type: "object", Required: true, Description: flowParamHelp},
 			},
@@ -60,6 +61,7 @@ func (c *workflowChat) aiAuthoringTools() []chat.ToolDef {
 		{
 			Name:        "create_workflow_from_template",
 			Description: "Install a ready-made AI workflow template. It is created disabled and runs as the user.",
+			Mutating:    true,
 			Params: []chat.ParamDef{
 				{Name: "template", Type: "string", Required: true, Description: "Template key from list_ai_templates"},
 			},

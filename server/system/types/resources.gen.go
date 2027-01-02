@@ -41,5 +41,9 @@ const (
 	LicenseNamespaceResourceType          = "corteza::system:license-namespace"
 	LlmServerResourceType                 = "corteza::system:llm-server"
 	LlmModelResourceType                  = "corteza::system:llm-model"
+	AiWorkerResourceType                  = "corteza::system:ai-worker"
+	AiWorkerPipelineResourceType          = "corteza::system:ai-worker-pipeline"
+	AiWorkerDocumentResourceType          = "corteza::system:ai-worker-document"
+	AiWorkerRunResourceType               = "corteza::system:ai-worker-run"
 	ComponentResourceType                 = "corteza::system"
 )

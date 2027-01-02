@@ -1,0 +1,53 @@
+title: Работники
+add: Создать работника
+empty: Работников пока нет
+open: Открыть
+enabled-yes: Включён
+enabled-no: Отключён
+new-title: Новый работник
+edit-title: Редактирование работника
+from-template: Создать из шаблона
+from-scratch: С нуля
+disable: Отключить
+enable: Включить
+delete: Удалить
+handle: Handle
+handle-invalid: Латиница в нижнем регистре, цифры, «-» и «_», до 64 символов
+name: Название
+role: Роль
+model: Модель
+model-placeholder: Пусто — модель по умолчанию; роль (mcp.agent) или конкретная модель
+system-prompt: Системный промпт
+limits: Лимиты запуска
+max-steps: Макс. шагов
+max-tokens: Макс. токенов
+namespaces: Разрешённые namespace
+namespaces-placeholder: ID namespace или *
+namespaces-help: Пустой список — работник недоступен ни в одном namespace; * — все namespace
+sources: Источники знаний
+sources-documents: Библиотека документов
+sources-websearch: Интернет-поиск
+sources-mutating: Изменяющие инструменты (с подтверждением)
+agents: Агенты платформы
+agents-placeholder: handle агента (cmdb, invest, backup…)
+save: Сохранить
+col-name: Название
+col-handle: Handle
+col-template: Шаблон
+col-model: Модель
+col-enabled: Включён
+documents:
+  title: Документы библиотеки
+  formats: "Форматы: PDF, DOCX, XLSX, TXT и Markdown. Скан без текстового слоя получит статус ошибки."
+  col-name: Название
+  col-status: Статус
+  col-error: Причина
+  reindex: Переиндексировать
+  delete: Удалить
+  empty: Документов пока нет
+  status:
+    queued: В очереди
+    indexing: Индексируется
+    ready: Готов
+    error: Ошибка
+    needs_reindex: Требуется переиндексация

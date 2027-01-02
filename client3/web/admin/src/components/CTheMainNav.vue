@@ -26,13 +26,22 @@
 
 <script setup>
 defineOptions({ i18nOptions: { namespaces: 'navigation' } })
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, onMounted } from 'vue'
+import { canReadLicenseMenu, refreshLicenseMenuAccess } from './License/licenseMenuState'
 import { components, useNsI18n } from 'corteza-lib/vue/dist'
 
 const { CSidebarNavItems, CInputSearch } = components
 const t = useNsI18n()
 const can = inject('can', () => true)
 const query = ref('')
+
+onMounted(() => {
+  // API клиент выставлен main.js как window.__SystemAPI (gp.$SystemAPI) —
+  // window.Corteza в webapp не существует, иначе пункт «Лицензия» не
+  // показывается никогда (поймано браузерным проходом T112).
+  const api = window.__SystemAPI
+  if (api) refreshLicenseMenuAccess(api)
+})
 
 function tr (key, fallback) {
   const v = t(key)
@@ -75,6 +84,8 @@ const nav = [
       { label: 'system.items.apidocs', fallback: 'API docs', route: 'system.apidocs', icon: 'file-alt' },
       { label: 'system.items.sensitivityLevel', route: 'system.sensitivityLevel', icon: 'stamp', can: ['system/', 'dal-sensitivity-level.manage'] },
       { label: 'system.items.actionlog', route: 'system.actionlog', icon: 'glasses', can: ['system/', 'action-log.read'] },
+      // Пункт виден только при серверном permissions.read лицензии (specs/010).
+      { label: 'system.items.license', route: 'system.license', icon: 'certificate', licenseRead: true },
     ],
   },
   {
@@ -123,6 +134,7 @@ const nav = [
 ]
 
 function allowed (itm) {
+  if (itm.licenseRead && !canReadLicenseMenu.value) return false
   if (!Array.isArray(itm.can)) return true
   if (Array.isArray(itm.can[0])) {
     return itm.can.every(c => can(c[0], c[1]))

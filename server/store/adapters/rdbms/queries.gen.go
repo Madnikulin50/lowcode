@@ -138,6 +138,562 @@ var (
 		}
 	}
 
+	// aiWorkerTable represents aiWorkers store table
+	//
+	// This value is auto-generated
+	aiWorkerTable = goqu.T("system_ai_workers")
+
+	// aiWorkerSelectQuery assembles select query for fetching aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"handle",
+			"name",
+			"role",
+			"system_prompt",
+			"model",
+			"enabled",
+			"template_key",
+			"tools",
+			"namespaces",
+			"max_steps",
+			"max_tokens",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+		).From(aiWorkerTable)
+	}
+
+	// aiWorkerInsertQuery assembles query inserting aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerInsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorker) *goqu.InsertDataset {
+		return d.Insert(aiWorkerTable).
+			Rows(goqu.Record{
+				"id":            res.ID,
+				"handle":        res.Handle,
+				"name":          res.Name,
+				"role":          res.Role,
+				"system_prompt": res.SystemPrompt,
+				"model":         res.Model,
+				"enabled":       res.Enabled,
+				"template_key":  res.TemplateKey,
+				"tools":         res.ToolsJSON,
+				"namespaces":    res.NamespacesJSON,
+				"max_steps":     res.MaxSteps,
+				"max_tokens":    res.MaxTokens,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+			})
+	}
+
+	// aiWorkerUpsertQuery assembles (insert+on-conflict) query for replacing aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerUpsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorker) *goqu.InsertDataset {
+		var target = `,id`
+
+		return aiWorkerInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"handle":        res.Handle,
+						"name":          res.Name,
+						"role":          res.Role,
+						"system_prompt": res.SystemPrompt,
+						"model":         res.Model,
+						"enabled":       res.Enabled,
+						"template_key":  res.TemplateKey,
+						"tools":         res.ToolsJSON,
+						"namespaces":    res.NamespacesJSON,
+						"max_steps":     res.MaxSteps,
+						"max_tokens":    res.MaxTokens,
+						"created_at":    res.CreatedAt,
+						"updated_at":    res.UpdatedAt,
+						"deleted_at":    res.DeletedAt,
+						"created_by":    res.CreatedBy,
+						"updated_by":    res.UpdatedBy,
+					},
+				),
+			)
+	}
+
+	// aiWorkerUpdateQuery assembles query for updating aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerUpdateQuery = func(d goqu.DialectWrapper, res *systemType.AiWorker) *goqu.UpdateDataset {
+		return d.Update(aiWorkerTable).
+			Set(goqu.Record{
+				"handle":        res.Handle,
+				"name":          res.Name,
+				"role":          res.Role,
+				"system_prompt": res.SystemPrompt,
+				"model":         res.Model,
+				"enabled":       res.Enabled,
+				"template_key":  res.TemplateKey,
+				"tools":         res.ToolsJSON,
+				"namespaces":    res.NamespacesJSON,
+				"max_steps":     res.MaxSteps,
+				"max_tokens":    res.MaxTokens,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+			}).
+			Where(aiWorkerPrimaryKeys(res))
+	}
+
+	// aiWorkerDeleteQuery assembles delete query for removing aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(aiWorkerTable).Where(ee...)
+	}
+
+	// aiWorkerDeleteQuery assembles delete query for removing aiWorkers
+	//
+	// This function is auto-generated
+	aiWorkerTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(aiWorkerTable)
+	}
+
+	// aiWorkerPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	aiWorkerPrimaryKeys = func(res *systemType.AiWorker) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// aiWorkerDocumentTable represents aiWorkerDocuments store table
+	//
+	// This value is auto-generated
+	aiWorkerDocumentTable = goqu.T("system_ai_worker_documents")
+
+	// aiWorkerDocumentSelectQuery assembles select query for fetching aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"worker_id",
+			"name",
+			"mime_type",
+			"size",
+			"status",
+			"error",
+			"embed_model",
+			"embed_dim",
+			"chunks",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+		).From(aiWorkerDocumentTable)
+	}
+
+	// aiWorkerDocumentInsertQuery assembles query inserting aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentInsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerDocument) *goqu.InsertDataset {
+		return d.Insert(aiWorkerDocumentTable).
+			Rows(goqu.Record{
+				"id":          res.ID,
+				"worker_id":   res.WorkerID,
+				"name":        res.Name,
+				"mime_type":   res.MimeType,
+				"size":        res.Size,
+				"status":      res.Status,
+				"error":       res.Error,
+				"embed_model": res.EmbedModel,
+				"embed_dim":   res.EmbedDim,
+				"chunks":      res.Chunks,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+			})
+	}
+
+	// aiWorkerDocumentUpsertQuery assembles (insert+on-conflict) query for replacing aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentUpsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerDocument) *goqu.InsertDataset {
+		var target = `,id`
+
+		return aiWorkerDocumentInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"worker_id":   res.WorkerID,
+						"name":        res.Name,
+						"mime_type":   res.MimeType,
+						"size":        res.Size,
+						"status":      res.Status,
+						"error":       res.Error,
+						"embed_model": res.EmbedModel,
+						"embed_dim":   res.EmbedDim,
+						"chunks":      res.Chunks,
+						"created_at":  res.CreatedAt,
+						"updated_at":  res.UpdatedAt,
+						"deleted_at":  res.DeletedAt,
+						"created_by":  res.CreatedBy,
+					},
+				),
+			)
+	}
+
+	// aiWorkerDocumentUpdateQuery assembles query for updating aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentUpdateQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerDocument) *goqu.UpdateDataset {
+		return d.Update(aiWorkerDocumentTable).
+			Set(goqu.Record{
+				"worker_id":   res.WorkerID,
+				"name":        res.Name,
+				"mime_type":   res.MimeType,
+				"size":        res.Size,
+				"status":      res.Status,
+				"error":       res.Error,
+				"embed_model": res.EmbedModel,
+				"embed_dim":   res.EmbedDim,
+				"chunks":      res.Chunks,
+				"created_at":  res.CreatedAt,
+				"updated_at":  res.UpdatedAt,
+				"deleted_at":  res.DeletedAt,
+				"created_by":  res.CreatedBy,
+			}).
+			Where(aiWorkerDocumentPrimaryKeys(res))
+	}
+
+	// aiWorkerDocumentDeleteQuery assembles delete query for removing aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(aiWorkerDocumentTable).Where(ee...)
+	}
+
+	// aiWorkerDocumentDeleteQuery assembles delete query for removing aiWorkerDocuments
+	//
+	// This function is auto-generated
+	aiWorkerDocumentTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(aiWorkerDocumentTable)
+	}
+
+	// aiWorkerDocumentPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	aiWorkerDocumentPrimaryKeys = func(res *systemType.AiWorkerDocument) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// aiWorkerPipelineTable represents aiWorkerPipelines store table
+	//
+	// This value is auto-generated
+	aiWorkerPipelineTable = goqu.T("system_ai_worker_pipelines")
+
+	// aiWorkerPipelineSelectQuery assembles select query for fetching aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"handle",
+			"name",
+			"description",
+			"steps",
+			"step_prompt",
+			"synthesis_prompt",
+			"synthesis_model",
+			"token_budget",
+			"enabled",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+		).From(aiWorkerPipelineTable)
+	}
+
+	// aiWorkerPipelineInsertQuery assembles query inserting aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineInsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerPipeline) *goqu.InsertDataset {
+		return d.Insert(aiWorkerPipelineTable).
+			Rows(goqu.Record{
+				"id":               res.ID,
+				"handle":           res.Handle,
+				"name":             res.Name,
+				"description":      res.Description,
+				"steps":            res.StepsJSON,
+				"step_prompt":      res.StepPrompt,
+				"synthesis_prompt": res.SynthesisPrompt,
+				"synthesis_model":  res.SynthesisModel,
+				"token_budget":     res.TokenBudget,
+				"enabled":          res.Enabled,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+				"updated_by":       res.UpdatedBy,
+			})
+	}
+
+	// aiWorkerPipelineUpsertQuery assembles (insert+on-conflict) query for replacing aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineUpsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerPipeline) *goqu.InsertDataset {
+		var target = `,id`
+
+		return aiWorkerPipelineInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"handle":           res.Handle,
+						"name":             res.Name,
+						"description":      res.Description,
+						"steps":            res.StepsJSON,
+						"step_prompt":      res.StepPrompt,
+						"synthesis_prompt": res.SynthesisPrompt,
+						"synthesis_model":  res.SynthesisModel,
+						"token_budget":     res.TokenBudget,
+						"enabled":          res.Enabled,
+						"created_at":       res.CreatedAt,
+						"updated_at":       res.UpdatedAt,
+						"deleted_at":       res.DeletedAt,
+						"created_by":       res.CreatedBy,
+						"updated_by":       res.UpdatedBy,
+					},
+				),
+			)
+	}
+
+	// aiWorkerPipelineUpdateQuery assembles query for updating aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineUpdateQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerPipeline) *goqu.UpdateDataset {
+		return d.Update(aiWorkerPipelineTable).
+			Set(goqu.Record{
+				"handle":           res.Handle,
+				"name":             res.Name,
+				"description":      res.Description,
+				"steps":            res.StepsJSON,
+				"step_prompt":      res.StepPrompt,
+				"synthesis_prompt": res.SynthesisPrompt,
+				"synthesis_model":  res.SynthesisModel,
+				"token_budget":     res.TokenBudget,
+				"enabled":          res.Enabled,
+				"created_at":       res.CreatedAt,
+				"updated_at":       res.UpdatedAt,
+				"deleted_at":       res.DeletedAt,
+				"created_by":       res.CreatedBy,
+				"updated_by":       res.UpdatedBy,
+			}).
+			Where(aiWorkerPipelinePrimaryKeys(res))
+	}
+
+	// aiWorkerPipelineDeleteQuery assembles delete query for removing aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(aiWorkerPipelineTable).Where(ee...)
+	}
+
+	// aiWorkerPipelineDeleteQuery assembles delete query for removing aiWorkerPipelines
+	//
+	// This function is auto-generated
+	aiWorkerPipelineTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(aiWorkerPipelineTable)
+	}
+
+	// aiWorkerPipelinePrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	aiWorkerPipelinePrimaryKeys = func(res *systemType.AiWorkerPipeline) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
+	// aiWorkerRunTable represents aiWorkerRuns store table
+	//
+	// This value is auto-generated
+	aiWorkerRunTable = goqu.T("system_ai_worker_runs")
+
+	// aiWorkerRunSelectQuery assembles select query for fetching aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"parent_id",
+			"kind",
+			"step_no",
+			"user_id",
+			"namespace_id",
+			"subject_id",
+			"subject_handle",
+			"subject_name",
+			"status",
+			"deny_code",
+			"request",
+			"result",
+			"error",
+			"model",
+			"fallback",
+			"llm_calls",
+			"tokens_in",
+			"tokens_out",
+			"tools",
+			"sources",
+			"duration_ms",
+			"created_at",
+			"started_at",
+			"finished_at",
+		).From(aiWorkerRunTable)
+	}
+
+	// aiWorkerRunInsertQuery assembles query inserting aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunInsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerRun) *goqu.InsertDataset {
+		return d.Insert(aiWorkerRunTable).
+			Rows(goqu.Record{
+				"id":             res.ID,
+				"parent_id":      res.ParentID,
+				"kind":           res.Kind,
+				"step_no":        res.StepNo,
+				"user_id":        res.UserID,
+				"namespace_id":   res.NamespaceID,
+				"subject_id":     res.SubjectID,
+				"subject_handle": res.SubjectHandle,
+				"subject_name":   res.SubjectName,
+				"status":         res.Status,
+				"deny_code":      res.DenyCode,
+				"request":        res.Request,
+				"result":         res.Result,
+				"error":          res.Error,
+				"model":          res.Model,
+				"fallback":       res.Fallback,
+				"llm_calls":      res.LLMCalls,
+				"tokens_in":      res.TokensIn,
+				"tokens_out":     res.TokensOut,
+				"tools":          res.ToolsJSON,
+				"sources":        res.SourceJSON,
+				"duration_ms":    res.DurationMs,
+				"created_at":     res.CreatedAt,
+				"started_at":     res.StartedAt,
+				"finished_at":    res.FinishedAt,
+			})
+	}
+
+	// aiWorkerRunUpsertQuery assembles (insert+on-conflict) query for replacing aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunUpsertQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerRun) *goqu.InsertDataset {
+		var target = `,id`
+
+		return aiWorkerRunInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"parent_id":      res.ParentID,
+						"kind":           res.Kind,
+						"step_no":        res.StepNo,
+						"user_id":        res.UserID,
+						"namespace_id":   res.NamespaceID,
+						"subject_id":     res.SubjectID,
+						"subject_handle": res.SubjectHandle,
+						"subject_name":   res.SubjectName,
+						"status":         res.Status,
+						"deny_code":      res.DenyCode,
+						"request":        res.Request,
+						"result":         res.Result,
+						"error":          res.Error,
+						"model":          res.Model,
+						"fallback":       res.Fallback,
+						"llm_calls":      res.LLMCalls,
+						"tokens_in":      res.TokensIn,
+						"tokens_out":     res.TokensOut,
+						"tools":          res.ToolsJSON,
+						"sources":        res.SourceJSON,
+						"duration_ms":    res.DurationMs,
+						"created_at":     res.CreatedAt,
+						"started_at":     res.StartedAt,
+						"finished_at":    res.FinishedAt,
+					},
+				),
+			)
+	}
+
+	// aiWorkerRunUpdateQuery assembles query for updating aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunUpdateQuery = func(d goqu.DialectWrapper, res *systemType.AiWorkerRun) *goqu.UpdateDataset {
+		return d.Update(aiWorkerRunTable).
+			Set(goqu.Record{
+				"parent_id":      res.ParentID,
+				"kind":           res.Kind,
+				"step_no":        res.StepNo,
+				"user_id":        res.UserID,
+				"namespace_id":   res.NamespaceID,
+				"subject_id":     res.SubjectID,
+				"subject_handle": res.SubjectHandle,
+				"subject_name":   res.SubjectName,
+				"status":         res.Status,
+				"deny_code":      res.DenyCode,
+				"request":        res.Request,
+				"result":         res.Result,
+				"error":          res.Error,
+				"model":          res.Model,
+				"fallback":       res.Fallback,
+				"llm_calls":      res.LLMCalls,
+				"tokens_in":      res.TokensIn,
+				"tokens_out":     res.TokensOut,
+				"tools":          res.ToolsJSON,
+				"sources":        res.SourceJSON,
+				"duration_ms":    res.DurationMs,
+				"created_at":     res.CreatedAt,
+				"started_at":     res.StartedAt,
+				"finished_at":    res.FinishedAt,
+			}).
+			Where(aiWorkerRunPrimaryKeys(res))
+	}
+
+	// aiWorkerRunDeleteQuery assembles delete query for removing aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(aiWorkerRunTable).Where(ee...)
+	}
+
+	// aiWorkerRunDeleteQuery assembles delete query for removing aiWorkerRuns
+	//
+	// This function is auto-generated
+	aiWorkerRunTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(aiWorkerRunTable)
+	}
+
+	// aiWorkerRunPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	aiWorkerRunPrimaryKeys = func(res *systemType.AiWorkerRun) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// anomalyBaselineTable represents anomalyBaselines store table
 	//
 	// This value is auto-generated

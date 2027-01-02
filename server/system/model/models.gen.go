@@ -11,6 +11,679 @@ import (
 	"github.com/madnikulin50/lowcode/server/system/types"
 )
 
+var AiWorker = &dal.Model{
+	Ident:        "system_ai_workers",
+	ResourceType: types.AiWorkerResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "Handle", Sortable: true,
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "handle"},
+		},
+
+		&dal.Attribute{
+			Ident: "Name", Sortable: true,
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "name"},
+		},
+
+		&dal.Attribute{
+			Ident: "Role",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "role"},
+		},
+
+		&dal.Attribute{
+			Ident: "SystemPrompt",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "system_prompt"},
+		},
+
+		&dal.Attribute{
+			Ident: "Model",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "model"},
+		},
+
+		&dal.Attribute{
+			Ident: "Enabled",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: true,
+			},
+			Store: &dal.CodecAlias{Ident: "enabled"},
+		},
+
+		&dal.Attribute{
+			Ident: "TemplateKey",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "template_key"},
+		},
+
+		&dal.Attribute{
+			Ident: "ToolsJSON",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "tools"},
+		},
+
+		&dal.Attribute{
+			Ident: "NamespacesJSON",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "namespaces"},
+		},
+
+		&dal.Attribute{
+			Ident: "MaxSteps",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "max_steps"},
+		},
+
+		&dal.Attribute{
+			Ident: "MaxTokens",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "max_tokens"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "DeletedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "deleted_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "updated_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:     "system_ai_workers_uniqueHandle",
+			Type:      "BTREE",
+			Unique:    true,
+			Predicate: "handle != '' AND deleted_at IS NULL",
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "Handle",
+					Modifiers:      []dal.IndexFieldModifier{"LOWERCASE"},
+				},
+			},
+		},
+	},
+}
+
+var AiWorkerDocument = &dal.Model{
+	Ident:        "system_ai_worker_documents",
+	ResourceType: types.AiWorkerDocumentResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "WorkerID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "worker_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "Name", Sortable: true,
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "name"},
+		},
+
+		&dal.Attribute{
+			Ident: "MimeType",
+			Type:  &dal.TypeText{Length: 128},
+			Store: &dal.CodecAlias{Ident: "mime_type"},
+		},
+
+		&dal.Attribute{
+			Ident: "Size",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "size"},
+		},
+
+		&dal.Attribute{
+			Ident: "Status",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "status"},
+		},
+
+		&dal.Attribute{
+			Ident: "Error",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "error"},
+		},
+
+		&dal.Attribute{
+			Ident: "EmbedModel",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "embed_model"},
+		},
+
+		&dal.Attribute{
+			Ident: "EmbedDim",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "embed_dim"},
+		},
+
+		&dal.Attribute{
+			Ident: "Chunks",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "chunks"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "DeletedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "deleted_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_ai_worker_documents_byWorker",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "WorkerID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+	},
+}
+
+var AiWorkerPipeline = &dal.Model{
+	Ident:        "system_ai_worker_pipelines",
+	ResourceType: types.AiWorkerPipelineResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "Handle", Sortable: true,
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "handle"},
+		},
+
+		&dal.Attribute{
+			Ident: "Name", Sortable: true,
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "name"},
+		},
+
+		&dal.Attribute{
+			Ident: "Description",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "description"},
+		},
+
+		&dal.Attribute{
+			Ident: "StepsJSON",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "steps"},
+		},
+
+		&dal.Attribute{
+			Ident: "StepPrompt",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "step_prompt"},
+		},
+
+		&dal.Attribute{
+			Ident: "SynthesisPrompt",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "synthesis_prompt"},
+		},
+
+		&dal.Attribute{
+			Ident: "SynthesisModel",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "synthesis_model"},
+		},
+
+		&dal.Attribute{
+			Ident: "TokenBudget",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "token_budget"},
+		},
+
+		&dal.Attribute{
+			Ident: "Enabled",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: true,
+			},
+			Store: &dal.CodecAlias{Ident: "enabled"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "updated_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "DeletedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "deleted_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "created_by"},
+		},
+
+		&dal.Attribute{
+			Ident: "UpdatedBy",
+			Type: &dal.TypeRef{HasDefault: true,
+				DefaultValue: 0,
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "updated_by"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident:     "system_ai_worker_pipelines_uniqueHandle",
+			Type:      "BTREE",
+			Unique:    true,
+			Predicate: "handle != '' AND deleted_at IS NULL",
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "Handle",
+					Modifiers:      []dal.IndexFieldModifier{"LOWERCASE"},
+				},
+			},
+		},
+	},
+}
+
+var AiWorkerRun = &dal.Model{
+	Ident:        "system_ai_worker_runs",
+	ResourceType: types.AiWorkerRunResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "ParentID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "parent_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "Kind",
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "kind"},
+		},
+
+		&dal.Attribute{
+			Ident: "StepNo",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "step_no"},
+		},
+
+		&dal.Attribute{
+			Ident: "UserID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "user_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "NamespaceID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "namespace_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "SubjectID",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "subject_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "SubjectHandle", Sortable: true,
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "subject_handle"},
+		},
+
+		&dal.Attribute{
+			Ident: "SubjectName",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "subject_name"},
+		},
+
+		&dal.Attribute{
+			Ident: "Status", Sortable: true,
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "status"},
+		},
+
+		&dal.Attribute{
+			Ident: "DenyCode",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "deny_code"},
+		},
+
+		&dal.Attribute{
+			Ident: "Request",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "request"},
+		},
+
+		&dal.Attribute{
+			Ident: "Result",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "result"},
+		},
+
+		&dal.Attribute{
+			Ident: "Error",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "error"},
+		},
+
+		&dal.Attribute{
+			Ident: "Model",
+			Type:  &dal.TypeText{Length: 255},
+			Store: &dal.CodecAlias{Ident: "model"},
+		},
+
+		&dal.Attribute{
+			Ident: "Fallback",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "fallback"},
+		},
+
+		&dal.Attribute{
+			Ident: "LLMCalls",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "llm_calls"},
+		},
+
+		&dal.Attribute{
+			Ident: "TokensIn",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "tokens_in"},
+		},
+
+		&dal.Attribute{
+			Ident: "TokensOut",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "tokens_out"},
+		},
+
+		&dal.Attribute{
+			Ident: "ToolsJSON",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "tools"},
+		},
+
+		&dal.Attribute{
+			Ident: "SourceJSON",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "sources"},
+		},
+
+		&dal.Attribute{
+			Ident: "DurationMs",
+			Type: &dal.TypeNumber{HasDefault: true,
+				DefaultValue: 0,
+				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+			},
+			Store: &dal.CodecAlias{Ident: "duration_ms"},
+		},
+
+		&dal.Attribute{
+			Ident: "CreatedAt", Sortable: true,
+			Type: &dal.TypeTimestamp{
+				DefaultCurrentTimestamp: true, Timezone: true, Precision: -1,
+			},
+			Store: &dal.CodecAlias{Ident: "created_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "StartedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "started_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "FinishedAt",
+			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "finished_at"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "system_ai_worker_runs_byCreated",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "CreatedAt",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_ai_worker_runs_byParent",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ParentID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "system_ai_worker_runs_byUser",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "UserID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+	},
+}
+
 var ApigwFilter = &dal.Model{
 	Ident:        "apigw_filters",
 	ResourceType: types.ApigwFilterResourceType,
@@ -1765,9 +2438,13 @@ var LicenseActivation = &dal.Model{
 
 		&dal.Attribute{
 			Ident: "ActivatedBy",
-			Type: &dal.TypeNumber{HasDefault: true,
+			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,
-				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
 			},
 			Store: &dal.CodecAlias{Ident: "activated_by"},
 		},
@@ -1861,9 +2538,13 @@ var LicenseNamespace = &dal.Model{
 
 		&dal.Attribute{
 			Ident: "NamespaceID",
-			Type: &dal.TypeNumber{HasDefault: true,
+			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,
-				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::compose:namespace",
+				},
 			},
 			Store: &dal.CodecAlias{Ident: "namespace_id"},
 		},
@@ -1884,9 +2565,13 @@ var LicenseNamespace = &dal.Model{
 
 		&dal.Attribute{
 			Ident: "CreatedBy",
-			Type: &dal.TypeNumber{HasDefault: true,
+			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,
-				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:user",
+				},
 			},
 			Store: &dal.CodecAlias{Ident: "created_by"},
 		},
@@ -1943,9 +2628,13 @@ var LicenseState = &dal.Model{
 
 		&dal.Attribute{
 			Ident: "ActiveActivationID",
-			Type: &dal.TypeNumber{HasDefault: true,
+			Type: &dal.TypeRef{HasDefault: true,
 				DefaultValue: 0,
-				Precision:    -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"},
+
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:license-activation",
+				},
 			},
 			Store: &dal.CodecAlias{Ident: "active_activation_id"},
 		},
@@ -3847,6 +4536,10 @@ var VaultShare = &dal.Model{
 func init() {
 	models = append(
 		models,
+		AiWorker,
+		AiWorkerDocument,
+		AiWorkerPipeline,
+		AiWorkerRun,
 		ApigwFilter,
 		ApigwRoute,
 		Application,

@@ -1,0 +1,29 @@
+title: Конвейеры
+add: Создать конвейер
+empty: Конвейеров пока нет
+open: Открыть
+enabled-yes: Включён
+enabled-no: Отключён
+new-title: Новый конвейер
+edit-title: Редактирование конвейера
+disable: Отключить
+enable: Включить
+delete: Удалить
+handle: Handle
+name: Название
+steps: Шаги
+step-worker: Работник (handle)
+step-instruction: Инструкция шага (необязательно)
+step-add: Добавить шаг
+steps-invalid: Нужно минимум два шага
+token-budget: Суммарный бюджет токенов (0 — без лимита)
+step-prompt: Шаблон промпта шага
+synthesis-prompt: Шаблон промпта сводки
+substitutions-step: "Подстановки: {{topic}}, {{instruction}}, {{previous}}. Пусто — шаблон по умолчанию. Обязательные разделы ответа добавляются системой."
+substitutions-synthesis: "Подстановки: {{topic}}, {{steps}}. Пусто — шаблон по умолчанию."
+reset-to-default: Сбросить к умолчанию
+save: Сохранить
+col-name: Название
+col-handle: Handle
+col-steps: Шагов
+col-enabled: Включён

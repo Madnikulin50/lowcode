@@ -94,6 +94,12 @@ type RouteRequest struct {
 	Structured  bool
 	NeedsTools  bool
 	NeedsVision bool
+
+	// NeedsEmbedding — маршрут на эмбеддинги: селектор выбирает только
+	// модели с Capabilities.Embedding (и наоборот — эмбеддинг-модели не
+	// обслуживают чат).
+	NeedsEmbedding bool
+
 	PromptBytes int
 	MaxTokens   int
 }

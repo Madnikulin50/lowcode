@@ -473,6 +473,66 @@ func LlmModelRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for AiWorker by calling AiWorkerRbacResource fn
+//
+// RBAC resource is in the corteza::system:ai-worker/... format
+//
+// This function is auto-generated
+func (r AiWorker) RbacResource() string {
+	return AiWorkerRbacResource(r.ID)
+}
+
+// AiWorkerRbacResource returns string representation of RBAC resource for AiWorker
+//
+// RBAC resource is in the corteza::system:ai-worker/... format
+//
+// This function is auto-generated
+func AiWorkerRbacResource(id uint64) string {
+	cpts := []interface{}{AiWorkerResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(AiWorkerRbacResourceTpl(), cpts...)
+
+}
+
+func AiWorkerRbacResourceTpl() string {
+	return "%s/%s"
+}
+
+// RbacResource returns string representation of RBAC resource for AiWorkerPipeline by calling AiWorkerPipelineRbacResource fn
+//
+// RBAC resource is in the corteza::system:ai-worker-pipeline/... format
+//
+// This function is auto-generated
+func (r AiWorkerPipeline) RbacResource() string {
+	return AiWorkerPipelineRbacResource(r.ID)
+}
+
+// AiWorkerPipelineRbacResource returns string representation of RBAC resource for AiWorkerPipeline
+//
+// RBAC resource is in the corteza::system:ai-worker-pipeline/... format
+//
+// This function is auto-generated
+func AiWorkerPipelineRbacResource(id uint64) string {
+	cpts := []interface{}{AiWorkerPipelineResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(AiWorkerPipelineRbacResourceTpl(), cpts...)
+
+}
+
+func AiWorkerPipelineRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for Component by calling ComponentRbacResource fn
 //
 // RBAC resource is in the corteza::system/... format

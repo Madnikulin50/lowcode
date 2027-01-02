@@ -10,6 +10,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 )
 
 // RemoteSpec describes a remote agent component (cmdb/scan, backup/run, …).
@@ -134,6 +136,25 @@ func (n *componentExecutor) Execute(ctx context.Context, node ChainNode, ec *Exe
 	req.Header.Set("Accept", "application/json")
 	if tok, ok := body["token"].(string); ok && tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+
+	// Лицензионная проверка гранта и permit (specs/010 US2): адрес известного
+	// агента получает permit даже в off/warn (бесшовный переход агентов на
+	// required=true); неизвестный адрес в enforce отклоняется до HTTP.
+	canonicalHandle, licErr := license.Default().CheckAgentBaseURL(spec.Service, base)
+	if licErr != nil {
+		return nil, licErr
+	}
+	if canonicalHandle != "" {
+		var contextNS uint64
+		if v := uint64FromAny(ec.Get("namespaceID")); v > 0 {
+			contextNS = v
+		} else {
+			contextNS = ec.ChainNamespaceID
+		}
+		if licErr := license.Default().PrepareAgentHTTPCall(ctx, req, raw, canonicalHandle, contextNS, license.AgentAccessOperation); licErr != nil {
+			return nil, licErr
+		}
 	}
 
 	client := &http.Client{Timeout: 30 * time.Second}

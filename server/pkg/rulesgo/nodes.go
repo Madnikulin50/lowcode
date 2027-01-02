@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/madnikulin50/lowcode/server/pkg/aiagent"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"io"
 	"net/http"
 	"strconv"
@@ -97,6 +98,11 @@ func (n *crudExecutor) Execute(ctx context.Context, node ChainNode, ec *Executio
 
 	nsID := uint64(cfg.NamespaceID)
 	if v := uint64FromAny(ec.Get("namespaceID")); v > 0 {
+		// Лицензионная проверка целевого пространства CRUD-узла (FR-020):
+		// до LookupModule и до любых вызовов CRUDService.
+		if err := license.Default().CheckNamespaceBusiness(ctx, v); err != nil {
+			return nil, err
+		}
 		nsID = v
 	}
 	modID := uint64(cfg.ModuleID)
@@ -264,6 +270,25 @@ func (n *httpExecutor) Execute(ctx context.Context, node ChainNode, ec *Executio
 	}
 	if body != "" && req.Header.Get("Content-Type") == "" {
 		req.Header.Set("Content-Type", "application/json")
+	}
+
+	// Лицензионная классификация известного адреса агента (specs/010 US2,
+	// FR-030): входящий X-License-Lease всегда удаляется; известный endpoint
+	// проверяется и получает permit; неизвестный URL уходит без permit.
+	req.Header.Del(license.HeaderLicenseLease)
+	if handle, entryBase, known, ambiguous := license.Default().ResolveAgentEndpoint(url); known && !ambiguous {
+		kind := license.ClassifyAgentHTTPAccess(req.Method, req.URL, entryBase)
+		var contextNS uint64
+		if v := uint64FromAny(ec.Get("namespaceID")); v > 0 {
+			contextNS = v
+		} else {
+			contextNS = ec.ChainNamespaceID
+		}
+		if licErr := license.Default().PrepareAgentHTTPCall(ctx, req, []byte(body), handle, contextNS, kind); licErr != nil {
+			return nil, licErr
+		}
+	} else if known && ambiguous && license.Default().Mode() == "enforce" {
+		return nil, &license.CodeError{Code: license.CodeAgentEndpointNotLicensed, Message: "ambiguous agent endpoint"}
 	}
 
 	resp, err := client.Do(req)

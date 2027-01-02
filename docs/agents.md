@@ -386,3 +386,23 @@ curl -sS http://127.0.0.1:8088/api/meta
 | Эталон async | `agents/services/scan-cidr/cmd/scan-cidr/main.go` |
 | Эталон продукта | `agents/backup/main.go`, `agents/backup/compose/` |
 | Сборка образов | `agents/Makefile.inc`, `agents/Makefile` |
+
+## Проверка разрешений вызова (permit, specs/010 US3)
+
+Агенты на `pnp-agent-sdk` с поддержкой permit (опубликованный тег `v1.1.0`,
+2027-01-01; минимальные версии образов — `docs/agents/compatibility.md`):
+
+- `AGENT_LICENSE_REQUIRED=true|1` включает обязательность `X-License-Lease`
+  на защищённых маршрутах (`POST /jobs`, `POST /call/{op}`, алиасы с
+  непустым `operation`, кастомные обёртки в роутерах). Любое другое непустое
+  значение env — ошибка конфигурации (fail-fast в `Listen`, HTTP 503
+  `license_lease_not_configured` в middleware).
+- Секрет подписи: `LICENSE_LEASE_SECRET` или `AGENT_SHARED_SECRET`
+  (деривация HMAC-SHA256 `lowcode-license-lease:v1`).
+- Кастомные роутеры: `sdk.RequireLicenseLease(sdk.LeaseOptionsFromEnv(handle), handle)`
+  + `sdk.MountLicenseLeaseProbe(r, "/license-lease/verify", opts, handle)`.
+- Платформа ставит permit на все вызовы известных агентов (включая off/warn),
+  поэтому включать `AGENT_LICENSE_REQUIRED=true` можно до перехода платформы
+  в `enforce`.
+
+Минимальные версии SDK с permit — в `docs/agents/compatibility.md`.

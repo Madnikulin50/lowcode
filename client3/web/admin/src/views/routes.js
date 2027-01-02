@@ -1,6 +1,7 @@
 import Layout from './Layout.vue'
 import Dashboard from './Dashboard.vue'
 import SystemSettingsIndex from './System/Settings/Index.vue'
+import SystemLicenseIndex from './System/License/Index.vue'
 import SystemEmailIndex from './System/Email/Index.vue'
 import SystemApigwIndex from './System/Apigw/Index.vue'
 import SystemApigwEditor from './System/Apigw/Editor.vue'
@@ -13,6 +14,11 @@ import SystemConnectionIndex from './System/Connection/Index.vue'
 import SystemConnectionEditor from './System/Connection/Editor.vue'
 import SystemCodeSnippetsIndex from './System/CodeSnippets/Index.vue'
 import SystemAIIndex from './System/AI/Index.vue'
+import SystemAIWorkersIndex from './System/AI/Workers/Index.vue'
+import SystemAIWorkersEditor from './System/AI/Workers/Editor.vue'
+import SystemAIPipelinesIndex from './System/AI/Pipelines/Index.vue'
+import SystemAIPipelinesEditor from './System/AI/Pipelines/Editor.vue'
+import SystemAIRunsIndex from './System/AI/Runs/Index.vue'
 import SystemApiDocsIndex from './System/ApiDocs/Index.vue'
 import ComposeSettingsIndex from './Compose/Settings/Index.vue'
 import ComposePermissionsIndex from './Compose/Permissions/Index.vue'
@@ -55,6 +61,7 @@ import FederationNodesEditor from './Federation/Nodes/Editor.vue'
 const lookup = {
   'Dashboard': Dashboard,
   'System/Settings/Index': SystemSettingsIndex,
+  'System/License/Index': SystemLicenseIndex,
   'System/Email/Index': SystemEmailIndex,
   'System/Apigw/Index': SystemApigwIndex,
   'System/Apigw/Editor': SystemApigwEditor,
@@ -67,6 +74,11 @@ const lookup = {
   'System/Connection/Editor': SystemConnectionEditor,
   'System/CodeSnippets/Index': SystemCodeSnippetsIndex,
   'System/AI/Index': SystemAIIndex,
+  'System/AI/Workers/Index': SystemAIWorkersIndex,
+  'System/AI/Workers/Editor': SystemAIWorkersEditor,
+  'System/AI/Pipelines/Index': SystemAIPipelinesIndex,
+  'System/AI/Pipelines/Editor': SystemAIPipelinesEditor,
+  'System/AI/Runs/Index': SystemAIRunsIndex,
   'System/ApiDocs/Index': SystemApiDocsIndex,
   'Compose/Settings/Index': ComposeSettingsIndex,
   'Compose/Permissions/Index': ComposePermissionsIndex,
@@ -162,6 +174,7 @@ export default [
           combo('system', 'template'),
 
           r('system.settings', 'settings', 'System/Settings/Index'),
+          r('system.license', 'license', 'System/License/Index'),
           r('system.email', 'email', 'System/Email/Index'),
 
           combo('system', 'authClient', { pkey: 'authClientID' }),
@@ -183,6 +196,13 @@ export default [
 
           r('system.codesnippets', 'codesnippets', 'System/CodeSnippets/Index'),
           r('system.ai', 'ai', 'System/AI/Index'),
+          r('system.ai.workers', 'ai/workers', 'System/AI/Workers/Index'),
+          r('system.ai.workers.new', 'ai/workers/new', 'System/AI/Workers/Editor'),
+          r('system.ai.workers.edit', 'ai/workers/edit/:workerID', 'System/AI/Workers/Editor'),
+          r('system.ai.pipelines', 'ai/pipelines', 'System/AI/Pipelines/Index'),
+          r('system.ai.pipelines.new', 'ai/pipelines/new', 'System/AI/Pipelines/Editor'),
+          r('system.ai.pipelines.edit', 'ai/pipelines/edit/:pipelineID', 'System/AI/Pipelines/Editor'),
+          r('system.ai.runs', 'ai/runs', 'System/AI/Runs/Index'),
           r('system.apidocs', 'apidocs', 'System/ApiDocs/Index'),
 
           combo('system', 'sensitivityLevel'),

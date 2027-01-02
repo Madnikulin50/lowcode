@@ -1,0 +1,35 @@
+title: Run journal
+stats-title: Usage summary
+stats-empty: No records
+runs-title: Runs
+runs-empty: No runs yet
+synthesis: Summary
+col-time: Time
+col-subject: Worker / pipeline
+col-request: Request
+col-status: Status
+col-duration: Duration
+col-runs: Runs
+col-calls: LLM calls
+col-tokens: Tokens
+status:
+  queued: Queued
+  running: Running
+  done: Done
+  failed: Failed
+  denied: Denied
+  cancelled: Cancelled
+journal:
+  stats-title: Usage summary
+  stats-empty: No records
+  runs-title: Runs
+  runs-empty: No runs yet
+  synthesis: Summary
+  col-time: Time
+  col-subject: Worker / pipeline
+  col-request: Request
+  col-status: Status
+  col-duration: Duration
+  col-runs: Runs
+  col-calls: LLM calls
+  col-tokens: Tokens

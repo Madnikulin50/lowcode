@@ -404,6 +404,25 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, nil
 	}
 
+	f.AiWorkerRun = func(s *Store, f systemType.AiWorkerRunFilter) (ee []goqu.Expression, _ systemType.AiWorkerRunFilter, err error) {
+		if ee, f, err = AiWorkerRunFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		// шаги конвейеров строками не идут: только записи верхнего уровня
+		if f.TopLevel {
+			ee = append(ee, goqu.C("parent_id").Eq(0))
+		}
+		if f.From != nil {
+			ee = append(ee, goqu.C("created_at").Gte(f.From.UTC().Format(time.RFC3339)))
+		}
+		if f.Until != nil {
+			ee = append(ee, goqu.C("created_at").Lte(f.Until.UTC().Format(time.RFC3339)))
+		}
+
+		return ee, f, err
+	}
+
 	return
 }
 

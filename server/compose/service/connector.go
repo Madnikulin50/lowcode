@@ -35,6 +35,10 @@ func Connector() *connectorSvc {
 }
 
 func (svc *connectorSvc) Fetch(ctx context.Context, mod *types.Module, filter types.RecordFilter) (set types.RecordSet, outFilter types.RecordFilter, err error) {
+	if err := checkLicenseNSBusiness(ctx, mod.NamespaceID); err != nil {
+		return nil, filter, err
+	}
+
 	mod, err = withResolvedConnectorSecrets(ctx, mod)
 	if err != nil {
 		return nil, filter, err

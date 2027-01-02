@@ -8,11 +8,13 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/madnikulin50/lowcode/server/pkg/chat"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 )
 
 type RemoteField struct {
@@ -159,10 +161,13 @@ func (c *Catalog) RegisterFallbacks() {
 var remoteHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
 type remoteMetaJSON struct {
-	Handle     string `json:"handle"`
-	Name       string `json:"name"`
-	PublicURL  string `json:"publicUrl"`
-	Components []struct {
+	Handle    string `json:"handle"`
+	Name      string `json:"name"`
+	PublicURL string `json:"publicUrl"`
+	// LicenseLease / LicenseLeaseRequired — поддержка permit (specs/010 US2).
+	LicenseLease         string `json:"licenseLease"`
+	LicenseLeaseRequired bool   `json:"licenseLeaseRequired"`
+	Components           []struct {
 		Type         string `json:"type"`
 		Label        string `json:"label"`
 		Description  string `json:"description"`
@@ -230,6 +235,7 @@ func FetchRemoteMeta(ctx context.Context, baseURL, token string) (RemoteService,
 		svc.Components = append(svc.Components, comp)
 	}
 	svc.Skills = meta.Skills
+	recordRemoteLeaseMeta(baseURL, meta.LicenseLease, meta.LicenseLeaseRequired)
 	return svc, nil
 }
 
@@ -249,7 +255,7 @@ func RemoteKit(svc RemoteService) ToolKit {
 		URL:         strings.TrimRight(svc.BaseURL, "/"),
 	}
 	for _, comp := range svc.Components {
-		kit.Tools = append(kit.Tools, remoteComponentTool(svc.BaseURL, svc.Token, comp))
+		kit.Tools = append(kit.Tools, remoteComponentTool(svc.Handle, svc.BaseURL, svc.Token, comp))
 	}
 	if svc.HasJobStatus {
 		kit.Tools = append(kit.Tools, remoteJobStatusTool(svc.BaseURL, svc.Token, name))
@@ -257,7 +263,7 @@ func RemoteKit(svc RemoteService) ToolKit {
 	return kit
 }
 
-func remoteComponentTool(baseURL, token string, comp RemoteComponent) chat.ToolDef {
+func remoteComponentTool(svcHandle, baseURL, token string, comp RemoteComponent) chat.ToolDef {
 	toolName := remoteToolName(comp)
 	params := make([]chat.ParamDef, 0, len(comp.Fields))
 	for _, f := range comp.Fields {
@@ -294,7 +300,7 @@ func remoteComponentTool(baseURL, token string, comp RemoteComponent) chat.ToolD
 		Description: desc,
 		Params:      params,
 		Handler: func(ctx context.Context, p map[string]string) string {
-			return callRemote(ctx, base, op, path, token, p)
+			return callRemote(ctx, svcHandle, base, op, path, token, p)
 		},
 	}
 }
@@ -348,7 +354,7 @@ func sanitizeToolName(s string) string {
 	return out
 }
 
-func callRemote(ctx context.Context, base, operation, path, token string, params map[string]string) string {
+func callRemote(ctx context.Context, handle, base, operation, path, token string, params map[string]string) string {
 	body := map[string]any{}
 	if operation != "" {
 		body["operation"] = operation
@@ -373,6 +379,25 @@ func callRemote(ctx context.Context, base, operation, path, token string, params
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
 	if err != nil {
 		return err.Error()
+	}
+	// Лицензионная проверка гранта и permit (specs/010 US2, FR-030): до
+	// отправки — при отказе к агенту уходит 0 запросов.
+	canonicalHandle, licErr := license.Default().CheckAgentBaseURL(handle, base)
+	if licErr != nil {
+		return licErr.Error()
+	}
+	if canonicalHandle != "" {
+		var contextNS uint64
+		if v, ok := params["namespaceID"]; ok {
+			if n, err := strconv.ParseUint(strings.TrimSpace(v), 10, 64); err == nil {
+				contextNS = n
+			}
+		} else if v := chatEnvNamespaceID(ctx); v > 0 {
+			contextNS = v
+		}
+		if licErr := license.Default().PrepareAgentHTTPCall(ctx, req, raw, canonicalHandle, contextNS, license.AgentAccessOperation); licErr != nil {
+			return licErr.Error()
+		}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")

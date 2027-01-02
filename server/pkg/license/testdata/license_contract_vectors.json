@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "note": "Детерминированные тест-векторы. Секреты и seed только для тестов, запрещены в production.",
+  "fingerprint": {
+    "formula": "hex_lower(SHA256(UTF8('lowcode-license-fp:v1\\x00' + mode + '\\x00' + source + '\\x00' + normalizedValue))), с префиксом 'sha256:'",
+    "cases": [
+      {
+        "mode": "host",
+        "source": "dmi-product-uuid",
+        "raw": "550E8400-E29B-41D4-A716-446655440000",
+        "normalized": "550e8400-e29b-41d4-a716-446655440000",
+        "hash": "sha256:f6a448e51994e9c186f0d1aeb40c25df26f97c6c301aa98e8eec240bf44e1b68"
+      },
+      {
+        "mode": "container",
+        "source": "container-cgroup-id",
+        "raw": "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789",
+        "normalized": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+        "hash": "sha256:ac0cbc0384a87f419c90dce6f73bc8fb228469d91e8c308d0cc3ee46cf594338"
+      }
+    ]
+  },
+  "licenseToken": {
+    "format": "LIC1.<kid>.<base64url_no_pad(payloadJSON)>.<base64url_no_pad(Ed25519Sign(signingInputUTF8))>",
+    "signingInputPrefix": "LIC1.",
+    "suggestedNowRFC3339": "2026-12-19T12:30:00Z",
+    "fakeDMIFileContent": "550E8400-E29B-41D4-A716-446655440000\n",
+    "canonicalPayloadJSON": "{\"v\":1,\"licenseId\":\"6f9619ff-8b86-d011-b42d-00cf4fc964ff\",\"serial\":\"LIC-7J3Q-9K2M-P4VN\",\"revision\":1,\"customer\":\"ООО Тестовый заказчик\",\"issuedAt\":\"2026-12-19T12:00:00Z\",\"notBefore\":\"2026-12-19T12:00:00Z\",\"expiresAt\":\"2027-12-19T12:00:00Z\",\"graceHours\":72,\"binding\":{\"mode\":\"host\",\"source\":\"dmi-product-uuid\",\"hash\":\"sha256:f6a448e51994e9c186f0d1aeb40c25df26f97c6c301aa98e8eec240bf44e1b68\"},\"maxNamespaces\":3,\"namespaceSlugs\":[\"backup\",\"cmdb\"],\"agents\":{\"backup\":[\"*\"],\"cmdb\":[\"cmdb\"]}}",
+    "kid": "test-kid-1",
+    "payloadB64": "eyJ2IjoxLCJsaWNlbnNlSWQiOiI2Zjk2MTlmZi04Yjg2LWQwMTEtYjQyZC0wMGNmNGZjOTY0ZmYiLCJzZXJpYWwiOiJMSUMtN0ozUS05SzJNLVA0Vk4iLCJyZXZpc2lvbiI6MSwiY3VzdG9tZXIiOiLQntCe0J4g0KLQtdGB0YLQvtCy0YvQuSDQt9Cw0LrQsNC30YfQuNC6IiwiaXNzdWVkQXQiOiIyMDI2LTEyLTE5VDEyOjAwOjAwWiIsIm5vdEJlZm9yZSI6IjIwMjYtMTItMTlUMTI6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNy0xMi0xOVQxMjowMDowMFoiLCJncmFjZUhvdXJzIjo3MiwiYmluZGluZyI6eyJtb2RlIjoiaG9zdCIsInNvdXJjZSI6ImRtaS1wcm9kdWN0LXV1aWQiLCJoYXNoIjoic2hhMjU2OmY2YTQ0OGU1MTk5NGU5YzE4NmYwZDFhZWI0MGMyNWRmMjZmOTdjNmMzMDFhYTk4ZThlZWMyNDBiZjQ0ZTFiNjgifSwibWF4TmFtZXNwYWNlcyI6MywibmFtZXNwYWNlU2x1Z3MiOlsiYmFja3VwIiwiY21kYiJdLCJhZ2VudHMiOnsiYmFja3VwIjpbIioiXSwiY21kYiI6WyJjbWRiIl19fQ",
+    "publicKeyBase64": "ie5opGJCxJxUCludTxpoFJg4CFX2XVcPRQVhKWBOf+c=",
+    "publicKeyBase64URL": "ie5opGJCxJxUCludTxpoFJg4CFX2XVcPRQVhKWBOf-c",
+    "token": "LIC1.test-kid-1.eyJ2IjoxLCJsaWNlbnNlSWQiOiI2Zjk2MTlmZi04Yjg2LWQwMTEtYjQyZC0wMGNmNGZjOTY0ZmYiLCJzZXJpYWwiOiJMSUMtN0ozUS05SzJNLVA0Vk4iLCJyZXZpc2lvbiI6MSwiY3VzdG9tZXIiOiLQntCe0J4g0KLQtdGB0YLQvtCy0YvQuSDQt9Cw0LrQsNC30YfQuNC6IiwiaXNzdWVkQXQiOiIyMDI2LTEyLTE5VDEyOjAwOjAwWiIsIm5vdEJlZm9yZSI6IjIwMjYtMTItMTlUMTI6MDA6MDBaIiwiZXhwaXJlc0F0IjoiMjAyNy0xMi0xOVQxMjowMDowMFoiLCJncmFjZUhvdXJzIjo3MiwiYmluZGluZyI6eyJtb2RlIjoiaG9zdCIsInNvdXJjZSI6ImRtaS1wcm9kdWN0LXV1aWQiLCJoYXNoIjoic2hhMjU2OmY2YTQ0OGU1MTk5NGU5YzE4NmYwZDFhZWI0MGMyNWRmMjZmOTdjNmMzMDFhYTk4ZThlZWMyNDBiZjQ0ZTFiNjgifSwibWF4TmFtZXNwYWNlcyI6MywibmFtZXNwYWNlU2x1Z3MiOlsiYmFja3VwIiwiY21kYiJdLCJhZ2VudHMiOnsiYmFja3VwIjpbIioiXSwiY21kYiI6WyJjbWRiIl19fQ.ktCgm1fM7KwEo7JXQVzi1PgI-VoEh6d6stMB8oyZzjxf41yEVfo2WTND_PN0TOTeJO77bFURf2W2_kokoDpcBQ",
+    "tokenSHA256Hex": "d1a4e8204cb87b6a590902dc6a97a9eef38fe611a426b87e4a1df615bc59bec7",
+    "seedHexForRegenerationOnly": "864514416d3d5f5e6cc95c95246afbee41b3b940bda90cdbf7fd998bc9d7b155",
+    "trustedKeysJSON": "{\"test-kid-1\":\"ie5opGJCxJxUCludTxpoFJg4CFX2XVcPRQVhKWBOf+c=\"}",
+    "vendorPublicKeysB64": "eyJ0ZXN0LWtpZC0xIjoiaWU1b3BHSkN4SnhVQ2x1ZFR4cG9GSmc0Q0ZYMlhWY1BSUVZoS1dCT2YrYz0ifQ=="
+  },
+  "lease": {
+    "header": "X-License-Lease",
+    "format": "LICLEASE1.<base64url_no_pad(payloadJSON)>.<base64url_no_pad(HMAC_SHA256(derivedKey, 'LICLEASE1.' + payloadSeg))>",
+    "keyDerivation": "derivedKey = HMAC_SHA256(key=UTF8(secret), msg=UTF8('lowcode-license-lease:v1'))",
+    "sharedSecretForTests": "stand-secret-do-not-use-in-prod",
+    "derivedKeyHex": "8122c87d6d06b8f48a46e587db13f3a7f3c80f74adc3f50df68e552319c53ae8",
+    "maxBodyHashBytes": 8388608,
+    "skewSeconds": 30,
+    "cases": [
+      {
+        "name": "json-job",
+        "claims": {
+          "v": 1,
+          "h": "backup",
+          "m": "POST",
+          "p": "/api/jobs",
+          "ns": "123",
+          "bh": "b30c56e15cd813ca582848330c682debfc261463f7dd27c99d24bae1c3689dd0",
+          "st": false,
+          "iat": 1767000000,
+          "exp": 1767000120,
+          "jti": "00112233445566778899aabbccddeeff"
+        },
+        "bodyUtf8": "{\"operation\":\"backup\",\"namespaceID\":\"123\",\"cidr\":\"10.0.0.0/24\"}",
+        "queryNamespaceID": "123",
+        "nowUnix": 1767000000,
+        "expectedResult": "valid",
+        "payloadB64": "eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6ImIzMGM1NmUxNWNkODEzY2E1ODI4NDgzMzBjNjgyZGViZmMyNjE0NjNmN2RkMjdjOTlkMjRiYWUxYzM2ODlkZDAiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDAwMCwiZXhwIjoxNzY3MDAwMTIwLCJqdGkiOiIwMDExMjIzMzQ0NTU2Njc3ODg5OWFhYmJjY2RkZWVmZiJ9",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"backup\",\"m\":\"POST\",\"p\":\"/api/jobs\",\"ns\":\"123\",\"bh\":\"b30c56e15cd813ca582848330c682debfc261463f7dd27c99d24bae1c3689dd0\",\"st\":false,\"iat\":1767000000,\"exp\":1767000120,\"jti\":\"00112233445566778899aabbccddeeff\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6ImIzMGM1NmUxNWNkODEzY2E1ODI4NDgzMzBjNjgyZGViZmMyNjE0NjNmN2RkMjdjOTlkMjRiYWUxYzM2ODlkZDAiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDAwMCwiZXhwIjoxNzY3MDAwMTIwLCJqdGkiOiIwMDExMjIzMzQ0NTU2Njc3ODg5OWFhYmJjY2RkZWVmZiJ9.1232TMWU5SFHpGkIWrJ-529vyljcaZajxyYQy-heo18",
+        "contentLength": 63
+      },
+      {
+        "name": "custom-path",
+        "claims": {
+          "v": 1,
+          "h": "invest",
+          "m": "POST",
+          "p": "/api/recalculate-evm",
+          "ns": "77",
+          "bh": "e3d5c9494a77da13ba78c35cabaf980c0a797b950e7f6f0f5f2f8cd7dd45c0b6",
+          "st": false,
+          "iat": 1767000000,
+          "exp": 1767000120,
+          "jti": "ffeeddccbbaa99887766554433221100"
+        },
+        "bodyUtf8": "{\"namespaceID\":\"77\",\"projectID\":\"5\"}",
+        "queryNamespaceID": "77",
+        "nowUnix": 1767000000,
+        "expectedResult": "valid",
+        "payloadB64": "eyJ2IjoxLCJoIjoiaW52ZXN0IiwibSI6IlBPU1QiLCJwIjoiL2FwaS9yZWNhbGN1bGF0ZS1ldm0iLCJucyI6Ijc3IiwiYmgiOiJlM2Q1Yzk0OTRhNzdkYTEzYmE3OGMzNWNhYmFmOTgwYzBhNzk3Yjk1MGU3ZjZmMGY1ZjJmOGNkN2RkNDVjMGI2Iiwic3QiOmZhbHNlLCJpYXQiOjE3NjcwMDAwMDAsImV4cCI6MTc2NzAwMDEyMCwianRpIjoiZmZlZWRkY2NiYmFhOTk4ODc3NjY1NTQ0MzMyMjExMDAifQ",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"invest\",\"m\":\"POST\",\"p\":\"/api/recalculate-evm\",\"ns\":\"77\",\"bh\":\"e3d5c9494a77da13ba78c35cabaf980c0a797b950e7f6f0f5f2f8cd7dd45c0b6\",\"st\":false,\"iat\":1767000000,\"exp\":1767000120,\"jti\":\"ffeeddccbbaa99887766554433221100\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoiaW52ZXN0IiwibSI6IlBPU1QiLCJwIjoiL2FwaS9yZWNhbGN1bGF0ZS1ldm0iLCJucyI6Ijc3IiwiYmgiOiJlM2Q1Yzk0OTRhNzdkYTEzYmE3OGMzNWNhYmFmOTgwYzBhNzk3Yjk1MGU3ZjZmMGY1ZjJmOGNkN2RkNDVjMGI2Iiwic3QiOmZhbHNlLCJpYXQiOjE3NjcwMDAwMDAsImV4cCI6MTc2NzAwMDEyMCwianRpIjoiZmZlZWRkY2NiYmFhOTk4ODc3NjY1NTQ0MzMyMjExMDAifQ.VcVYUdObctW6xJJxfKWHzSeX07xg2Qd-NIefiJhd8gs",
+        "contentLength": 36
+      },
+      {
+        "name": "namespace-less-skill",
+        "claims": {
+          "v": 1,
+          "h": "calc-evm",
+          "m": "POST",
+          "p": "/api/call/evm",
+          "ns": "",
+          "bh": "93e32ce536d3eaed479932e5e704c81ff5ff174d048e7cfb56aef3eb54e6e8ed",
+          "st": false,
+          "iat": 1767000000,
+          "exp": 1767000120,
+          "jti": "11112222333344445555666677778888"
+        },
+        "bodyUtf8": "{\"model\":\"demo\"}",
+        "queryNamespaceID": "",
+        "nowUnix": 1767000000,
+        "expectedResult": "valid",
+        "payloadB64": "eyJ2IjoxLCJoIjoiY2FsYy1ldm0iLCJtIjoiUE9TVCIsInAiOiIvYXBpL2NhbGwvZXZtIiwibnMiOiIiLCJiaCI6IjkzZTMyY2U1MzZkM2VhZWQ0Nzk5MzJlNWU3MDRjODFmZjVmZjE3NGQwNDhlN2NmYjU2YWVmM2ViNTRlNmU4ZWQiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDAwMCwiZXhwIjoxNzY3MDAwMTIwLCJqdGkiOiIxMTExMjIyMjMzMzM0NDQ0NTU1NTY2NjY3Nzc3ODg4OCJ9",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"calc-evm\",\"m\":\"POST\",\"p\":\"/api/call/evm\",\"ns\":\"\",\"bh\":\"93e32ce536d3eaed479932e5e704c81ff5ff174d048e7cfb56aef3eb54e6e8ed\",\"st\":false,\"iat\":1767000000,\"exp\":1767000120,\"jti\":\"11112222333344445555666677778888\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoiY2FsYy1ldm0iLCJtIjoiUE9TVCIsInAiOiIvYXBpL2NhbGwvZXZtIiwibnMiOiIiLCJiaCI6IjkzZTMyY2U1MzZkM2VhZWQ0Nzk5MzJlNWU3MDRjODFmZjVmZjE3NGQwNDhlN2NmYjU2YWVmM2ViNTRlNmU4ZWQiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDAwMCwiZXhwIjoxNzY3MDAwMTIwLCJqdGkiOiIxMTExMjIyMjMzMzM0NDQ0NTU1NTY2NjY3Nzc3ODg4OCJ9.O-rRRThB-uJFUuw9yoVW69jmlrCttEgqMEp2PV40WTY",
+        "contentLength": 16
+      },
+      {
+        "name": "stream-upload",
+        "claims": {
+          "v": 1,
+          "h": "pto",
+          "m": "POST",
+          "p": "/kits/kit-1/files",
+          "ns": "55",
+          "bh": "",
+          "st": true,
+          "iat": 1767000000,
+          "exp": 1767000120,
+          "jti": "0123456789abcdef0123456789abcdef"
+        },
+        "bodyUtf8": "",
+        "bodyMustNotBeRead": true,
+        "queryNamespaceID": "55",
+        "nowUnix": 1767000000,
+        "expectedResult": "valid",
+        "payloadB64": "eyJ2IjoxLCJoIjoicHRvIiwibSI6IlBPU1QiLCJwIjoiL2tpdHMva2l0LTEvZmlsZXMiLCJucyI6IjU1IiwiYmgiOiIiLCJzdCI6dHJ1ZSwiaWF0IjoxNzY3MDAwMDAwLCJleHAiOjE3NjcwMDAxMjAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"pto\",\"m\":\"POST\",\"p\":\"/kits/kit-1/files\",\"ns\":\"55\",\"bh\":\"\",\"st\":true,\"iat\":1767000000,\"exp\":1767000120,\"jti\":\"0123456789abcdef0123456789abcdef\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoicHRvIiwibSI6IlBPU1QiLCJwIjoiL2tpdHMva2l0LTEvZmlsZXMiLCJucyI6IjU1IiwiYmgiOiIiLCJzdCI6dHJ1ZSwiaWF0IjoxNzY3MDAwMDAwLCJleHAiOjE3NjcwMDAxMjAsImp0aSI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIn0.KuxYPbpHhRwJN_sMAlHLz_6hWoGOyZ29JrUNDZR2TNQ",
+        "contentLength": -1
+      },
+      {
+        "name": "expired",
+        "claims": {
+          "v": 1,
+          "h": "backup",
+          "m": "POST",
+          "p": "/api/jobs",
+          "ns": "123",
+          "bh": "5ac64f491a21fb8bfb7e3068ed6396a7312aae2982b210c3dc05ab631a4bbdf2",
+          "st": false,
+          "iat": 1766999760,
+          "exp": 1766999880,
+          "jti": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "bodyUtf8": "{\"operation\":\"backup\",\"namespaceID\":\"123\"}",
+        "queryNamespaceID": "123",
+        "nowUnix": 1767000000,
+        "expectedResult": "expired",
+        "payloadB64": "eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6IjVhYzY0ZjQ5MWEyMWZiOGJmYjdlMzA2OGVkNjM5NmE3MzEyYWFlMjk4MmIyMTBjM2RjMDVhYjYzMWE0YmJkZjIiLCJzdCI6ZmFsc2UsImlhdCI6MTc2Njk5OTc2MCwiZXhwIjoxNzY2OTk5ODgwLCJqdGkiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"backup\",\"m\":\"POST\",\"p\":\"/api/jobs\",\"ns\":\"123\",\"bh\":\"5ac64f491a21fb8bfb7e3068ed6396a7312aae2982b210c3dc05ab631a4bbdf2\",\"st\":false,\"iat\":1766999760,\"exp\":1766999880,\"jti\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6IjVhYzY0ZjQ5MWEyMWZiOGJmYjdlMzA2OGVkNjM5NmE3MzEyYWFlMjk4MmIyMTBjM2RjMDVhYjYzMWE0YmJkZjIiLCJzdCI6ZmFsc2UsImlhdCI6MTc2Njk5OTc2MCwiZXhwIjoxNzY2OTk5ODgwLCJqdGkiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSJ9.RYjfJkpA4qf6hUcoSplCP2gN9f8RUvB5HgJoaZRv900",
+        "contentLength": 42
+      },
+      {
+        "name": "future-iat",
+        "claims": {
+          "v": 1,
+          "h": "backup",
+          "m": "POST",
+          "p": "/api/jobs",
+          "ns": "123",
+          "bh": "5ac64f491a21fb8bfb7e3068ed6396a7312aae2982b210c3dc05ab631a4bbdf2",
+          "st": false,
+          "iat": 1767000120,
+          "exp": 1767000240,
+          "jti": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "bodyUtf8": "{\"operation\":\"backup\",\"namespaceID\":\"123\"}",
+        "queryNamespaceID": "123",
+        "nowUnix": 1767000000,
+        "expectedResult": "not_yet_valid",
+        "payloadB64": "eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6IjVhYzY0ZjQ5MWEyMWZiOGJmYjdlMzA2OGVkNjM5NmE3MzEyYWFlMjk4MmIyMTBjM2RjMDVhYjYzMWE0YmJkZjIiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDEyMCwiZXhwIjoxNzY3MDAwMjQwLCJqdGkiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiJ9",
+        "canonicalPayloadJSON": "{\"v\":1,\"h\":\"backup\",\"m\":\"POST\",\"p\":\"/api/jobs\",\"ns\":\"123\",\"bh\":\"5ac64f491a21fb8bfb7e3068ed6396a7312aae2982b210c3dc05ab631a4bbdf2\",\"st\":false,\"iat\":1767000120,\"exp\":1767000240,\"jti\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+        "token": "LICLEASE1.eyJ2IjoxLCJoIjoiYmFja3VwIiwibSI6IlBPU1QiLCJwIjoiL2FwaS9qb2JzIiwibnMiOiIxMjMiLCJiaCI6IjVhYzY0ZjQ5MWEyMWZiOGJmYjdlMzA2OGVkNjM5NmE3MzEyYWFlMjk4MmIyMTBjM2RjMDVhYjYzMWE0YmJkZjIiLCJzdCI6ZmFsc2UsImlhdCI6MTc2NzAwMDEyMCwiZXhwIjoxNzY3MDAwMjQwLCJqdGkiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiJ9.xYa66J6tQBiMTt_ehIxMJw61LeI1vD6FNryFrsAIrzg",
+        "contentLength": 42
+      }
+    ]
+  }
+}

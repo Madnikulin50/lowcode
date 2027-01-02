@@ -1,0 +1,53 @@
+title: Workers
+add: Create worker
+empty: No workers yet
+open: Open
+enabled-yes: Enabled
+enabled-no: Disabled
+new-title: New worker
+edit-title: Edit worker
+from-template: Create from template
+from-scratch: From scratch
+disable: Disable
+enable: Enable
+delete: Delete
+handle: Handle
+handle-invalid: Lowercase latin letters, digits, "-" and "_", up to 64 characters
+name: Name
+role: Role
+model: Model
+model-placeholder: Empty — default model; role (mcp.agent) or a specific model
+system-prompt: System prompt
+limits: Run limits
+max-steps: Max steps
+max-tokens: Max tokens
+namespaces: Allowed namespaces
+namespaces-placeholder: Namespace ID or *
+namespaces-help: Empty list — the worker is unavailable in every namespace; * — all namespaces
+sources: Knowledge sources
+sources-documents: Document library
+sources-websearch: Web search
+sources-mutating: Mutating tools (with confirmation)
+agents: Platform agents
+agents-placeholder: Agent handle (cmdb, invest, backup…)
+save: Save
+col-name: Name
+col-handle: Handle
+col-template: Template
+col-model: Model
+col-enabled: Enabled
+documents:
+  title: Library documents
+  formats: "Formats: PDF, DOCX, XLSX, TXT and Markdown. A scan without a text layer gets an error status."
+  col-name: Name
+  col-status: Status
+  col-error: Reason
+  reindex: Reindex
+  delete: Delete
+  empty: No documents yet
+  status:
+    queued: Queued
+    indexing: Indexing
+    ready: Ready
+    error: Error
+    needs_reindex: Needs reindex

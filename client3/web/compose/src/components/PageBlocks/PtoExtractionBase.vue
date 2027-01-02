@@ -96,6 +96,16 @@ const kitId = computed(() => {
   return props.record?.recordID ? String(props.record.recordID) : ''
 })
 
+
+// Лицензионный query namespaceID текущего пространства (specs/010 US2):
+// прокси ПТО требует его на защищённых путях.
+function withNamespaceID (url, nsID) {
+  const ns = (nsID || '').toString().trim()
+  if (!ns) return url
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}namespaceID=${encodeURIComponent(ns)}`
+}
+
 const agentBase = computed(() => {
   const fallback = `${window.CortezaAPI || ''}/compose/pto`
   return (options.value.agentUrl || fallback).replace(/\/$/, '')
@@ -136,7 +146,7 @@ async function load () {
   }
   processing.value = true
   try {
-    const res = await fetch(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/extraction`, {
+    const res = await fetch(withNamespaceID(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/extraction`, props.namespace?.namespaceID), {
       headers: { Accept: 'application/json', ...authHeaders() },
       credentials: 'same-origin',
     })

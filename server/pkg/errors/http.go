@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/locale"
 )
 
@@ -131,6 +132,15 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 		}{}
 	)
 
+	// Лицензионные причины отказа (specs/010-namespace-agent-licensing):
+	// даже глубоко обёрнутые store.Tx/сервисными слоями *license.CodeError
+	// передаются стабильным meta.code — captureSmallJSON middleware
+	// переписывает такие ответы lifecycle-путей в явный HTTP 409/403.
+	// Код извлекается ДО Safe/mask-пересборки err (она рвёт цепочку unwrap).
+	licenseCode := license.CodeOf(err)
+	var licenseErr *license.CodeError
+	_ = errors.As(err, &licenseErr)
+
 	// handle client-aborted connections with no output
 	if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) {
 		return
@@ -151,7 +161,19 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 		})
 	}
 
-	if c, is := err.(json.Marshaler); is {
+	if licenseCode != "" {
+		msg := err.Error()
+		meta := map[string]any{"code": licenseCode}
+		if licenseErr != nil {
+			if licenseErr.Message != "" {
+				msg = licenseErr.Message
+			}
+			for k, v := range licenseErr.Meta {
+				meta[k] = v
+			}
+		}
+		wrap.Error = map[string]any{"message": msg, "meta": meta}
+	} else if c, is := err.(json.Marshaler); is {
 		// take advantage of JSON marshaller on error
 		wrap.Error = c
 	} else {

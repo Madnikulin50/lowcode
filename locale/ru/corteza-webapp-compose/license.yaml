@@ -1,0 +1,33 @@
+banner:
+  grace: 'Лицензия истекла. Льготный период до {{until}} — продлите лицензию.'
+  expiring: 'Лицензия истекает {{at}}.'
+  warn: 'Режим наблюдения лицензии: зафиксированы нарушения лимитов.'
+  blocked: Часть пространств недоступна по лицензии.
+blocked:
+  title: Пространство недоступно по лицензии
+  code: Код причины
+  hint: Обратитесь к администратору инсталляции или активируйте лицензию в разделе «Лицензия».
+  reload: Повторить
+licenseErrors:
+  license_missing: Лицензия не активирована
+  license_expired: Срок действия лицензии истёк
+  license_grace_active: Льготный период — продлите лицензию
+  license_signature_invalid: Подпись лицензии недействительна
+  license_schema_invalid: Формат лицензии недействителен
+  license_key_unknown: Неизвестный ключ подписи вендора
+  license_verifier_unconfigured: Публичный ключ вендора не встроен в сборку
+  license_not_yet_valid: Лицензия ещё не действует
+  license_clock_invalid: Системное время недоступно
+  binding_mismatch: Лицензия привязана к другому оборудованию
+  binding_source_unavailable: Источник привязки недоступен
+  license_revision_rollback: Обнаружен откат ревизии лицензии
+  namespace_not_licensed: Пространство не зарезервировано лицензией
+  namespace_quota_exceeded: Превышен лимит слотов пространств
+  namespace_slug_not_licensed: Slug пространства не разрешён лицензией
+  license_slot_conflict: Текущие слоты конфликтуют с лицензией
+  agent_not_licensed: Агент не разрешён лицензией
+  agent_namespace_not_licensed: Агенту не разрешено это пространство
+  agent_endpoint_not_licensed: Адрес агента не лицензирован
+  license_lease_required: Требуется разрешение вызова агента
+  license_lease_invalid: Разрешение вызова агента недействительно
+  unknown: Ошибка лицензирования

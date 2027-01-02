@@ -7916,4 +7916,365 @@ export default class System {
     return `/llm/servers/${(a as KV)?.id || (a as KV)?.serverID}`
   }
 
+  // License (specs/010-namespace-agent-licensing, hand-written)
+  async licenseStatus (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/license/status',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseFingerprints (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/license/fingerprints',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseRequestCode (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/license/request-code',
+      data: {
+        mode: a.mode,
+        source: a.source,
+      },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licensePrecheck (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const data: KV = { token: a.token }
+    if ('namespaceIDs' in a) {
+      data.namespaceIDs = a.namespaceIDs
+    }
+    if ('serialConfirm' in a && a.serialConfirm !== undefined) {
+      data.serialConfirm = a.serialConfirm
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/license/precheck',
+      data,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseActivate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const data: KV = { token: a.token }
+    if ('namespaceIDs' in a) {
+      data.namespaceIDs = a.namespaceIDs
+    }
+    if ('serialConfirm' in a && a.serialConfirm !== undefined) {
+      data.serialConfirm = a.serialConfirm
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/license/activate',
+      data,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseNamespaces (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/license/namespaces',
+      params: { query: a.query },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseNamespaceReserve (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    if (a.reserved !== true && a.reserved !== false) {
+      return Promise.reject(new Error('reserved boolean is required'))
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: '/license/namespaces/' + encodeURIComponent(String(a.namespaceID)),
+      data: { reserved: a.reserved },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseActivations (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/license/activations',
+      params: { limit: a.limit, pageCursor: a.pageCursor },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  // --- AI workers (hand-written; see server/system/rest/ai_worker.go and
+  // openspec/changes/add-ai-workers) ---------------------------------------
+
+  async aiWorkerList (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-workers',
+      params: { query: a.query, templateKey: a.templateKey },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerTemplates (extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-workers/templates',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerCreate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-workers',
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerRead (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerUpdate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)),
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerDelete (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerSetEnabled (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + (a.enabled ? '/enable' : '/disable'),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerCall (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + '/call',
+      data: { input: a.input, namespaceID: a.namespaceID },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineList (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-worker-pipelines',
+      params: { query: a.query },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineCreate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-worker-pipelines',
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineRead (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-worker-pipelines/' + encodeURIComponent(String(a.pipelineID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineUpdate (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: '/ai-worker-pipelines/' + encodeURIComponent(String(a.pipelineID)),
+      data: a,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineDelete (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: '/ai-worker-pipelines/' + encodeURIComponent(String(a.pipelineID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineSetEnabled (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-worker-pipelines/' + encodeURIComponent(String(a.pipelineID)) + (a.enabled ? '/enable' : '/disable'),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerPipelineStart (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-worker-pipelines/' + encodeURIComponent(String(a.pipelineID)) + '/start',
+      data: { topic: a.topic, namespaceID: a.namespaceID },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerRunList (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-worker-runs',
+      params: {
+        scope: a.scope,
+        namespaceID: a.namespaceID,
+        subject: a.subject,
+        status: a.status,
+        kind: a.kind,
+        from: a.from,
+        to: a.to,
+        limit: a.limit,
+      },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerRunRead (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-worker-runs/' + encodeURIComponent(String(a.runID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerRunCancel (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-worker-runs/' + encodeURIComponent(String(a.runID)) + '/cancel',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerRunStats (a: KV = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-worker-runs/stats',
+      params: {
+        subjectID: a.subjectID,
+        userID: a.userID,
+        namespaceID: a.namespaceID,
+        from: a.from,
+        to: a.to,
+      },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerDocumentList (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + '/documents',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  // загрузка идёт multipart-формой: file передаётся как FormData
+  async aiWorkerDocumentUpload (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const data = new FormData()
+    data.append('file', a.file as string | Blob)
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + '/documents',
+      data,
+      headers: { 'Content-Type': undefined },
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerDocumentDelete (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + '/documents/' + encodeURIComponent(String(a.documentID)),
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async aiWorkerDocumentReindex (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/ai-workers/' + encodeURIComponent(String(a.workerID)) + '/documents/' + encodeURIComponent(String(a.documentID)) + '/reindex',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+  async licenseAgents (a: any = {}, extra: any = {}) {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: '/license/agents',
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
+
+  async licenseProbeAgentLease (a: any, extra: any = {}) {
+    const data: any = { handle: a.handle }
+    if (a.baseURL) {
+      data.baseURL = a.baseURL
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: '/license/agents/probe-lease',
+      data,
+    }
+    return this.api().request(cfg).then(result => stdResolve(result))
+  }
 }
+

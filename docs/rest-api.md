@@ -343,3 +343,68 @@ sequenceDiagram
 - **RBAC + eventbus в сервисном слое** — почему бизнес-логика не живёт в хендлерах.
 - **store vs DAL** — метаданные отдельно, записи отдельно.
 - **Транзакции `store.Tx`** — граница атомарности операции.
+
+---
+
+## 8. REST ИИ-работников (`add-ai-workers`)
+
+> Change: `openspec/changes/add-ai-workers`. Хендлеры — `server/system/rest/ai_worker.go`,
+> сервисы — `server/system/service/ai_worker*.go`, домен — `server/pkg/aiworker`.
+
+Маршруты смонтированы в системный API (под валидатором токена): `{apiBaseUrl}/system/...`.
+
+### Работники
+
+| Метод | Путь | Право | Назначение |
+|---|---|---|---|
+| GET | `/system/ai-workers` | `ai-workers.search` | список работников |
+| POST | `/system/ai-workers` | `ai-worker.create` | создание |
+| GET/PUT/DELETE | `/system/ai-workers/{id}` | `read` / `update` / `delete` | чтение, правка, удаление |
+| POST | `/system/ai-workers/{id}/enable` · `/disable` | `update` | включение и отключение |
+| POST | `/system/ai-workers/{id}/call` | `call` | запуск: `{ "input": "...", "namespaceID": "42" }` |
+
+Пример:
+
+```bash
+curl -sS -X POST "$API/system/ai-workers/estimator/call" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"input":"Посчитай смету на бетон","namespaceID":"42"}'
+# → {"response":{"run":{"id":"7","status":"done",...},"result":{"output":"...","model":"main",...}}}
+```
+
+### Конвейеры
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET/POST | `/system/ai-worker-pipelines` | список / создание |
+| GET/PUT/DELETE | `/system/ai-worker-pipelines/{id}` | чтение / правка / удаление |
+| POST | `/system/ai-worker-pipelines/{id}/enable` · `/disable` | включение / отключение |
+| POST | `/system/ai-worker-pipelines/{id}/start` | асинхронный запуск: `{ "topic": "...", "namespaceID": "42" }` → `{ "runID": "9" }` |
+
+Запуск конвейера асинхронный: клиент опрашивает `GET /system/ai-worker-runs/{runID}`.
+
+### Журнал запусков (неизменяем: операций правки нет)
+
+| Метод | Путь | Доступ |
+|---|---|---|
+| GET | `/system/ai-worker-runs?scope=mine&all&namespaceID=&subject=&status=&from=&to=&limit=` | свои записи; `scope=all` — с правом `ai-worker-runs.read` |
+| GET | `/system/ai-worker-runs/{id}` | владелец или аудитор; чужая запись отвечает как несуществующая; у конвейера прилагаются `steps` |
+| POST | `/system/ai-worker-runs/{id}/cancel` | владелец; только выполняющийся конвейер |
+| GET | `/system/ai-worker-runs/stats?subjectID=&userID=&namespaceID=&from=&to=` | сводка расхода, право `ai-worker-runs.read` |
+
+### Документы библиотеки работника
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET | `/system/ai-workers/{id}/documents` | список со статусами индексации |
+| POST | `/system/ai-workers/{id}/documents` | загрузка (multipart `file`) |
+| DELETE | `/system/ai-workers/{id}/documents/{docID}` | удаление из библиотеки и индекса |
+| POST | `/system/ai-workers/{id}/documents/{docID}/reindex` | повторная индексация |
+
+Маршрута скачивания исходного файла нет намеренно (spec ai-worker-knowledge).
+
+### MCP
+
+Инструменты `ai_worker_call` и `ai_worker_pipeline_start` зарегистрированы рядом с
+`agent_call` (`server/compose/mcp/handlers/ai_worker.go`): проверки права и лицензии
+те же, что у REST-вызова.

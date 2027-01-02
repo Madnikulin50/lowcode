@@ -72,6 +72,16 @@ const kitId = computed(() => {
   return props.record?.recordID ? String(props.record.recordID) : ''
 })
 
+
+// Лицензионный query namespaceID текущего пространства (specs/010 US2):
+// прокси ПТО требует его на защищённых путях.
+function withNamespaceID (url, nsID) {
+  const ns = (nsID || '').toString().trim()
+  if (!ns) return url
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}namespaceID=${encodeURIComponent(ns)}`
+}
+
 const agentBase = computed(() => {
   const fallback = `${window.CortezaAPI || ''}/compose/pto`
   return (options.value.agentUrl || fallback).replace(/\/$/, '')
@@ -89,7 +99,7 @@ async function restart () {
   notice.value = ''
   error.value = ''
   try {
-    const res = await fetch(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/restart`, {
+    const res = await fetch(withNamespaceID(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/restart`, props.namespace?.namespaceID), {
       method: 'POST',
       headers: { Accept: 'application/json', ...authHeaders() },
       credentials: 'same-origin',
@@ -113,7 +123,7 @@ async function downloadXlsx () {
   notice.value = ''
   error.value = ''
   try {
-    const res = await fetch(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/vor.xlsx`, {
+    const res = await fetch(withNamespaceID(`${agentBase.value}/kits/${encodeURIComponent(kitId.value)}/vor.xlsx`, props.namespace?.namespaceID), {
       headers: authHeaders(),
       credentials: 'same-origin',
     })

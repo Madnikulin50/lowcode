@@ -46,6 +46,10 @@ type (
 
 		Healthcheck(context.Context) error
 		Actionlogs
+		AiWorkers
+		AiWorkerDocuments
+		AiWorkerPipelines
+		AiWorkerRuns
 		AnomalyBaselines
 		AnomalyFindings
 		AnomalyRules
@@ -119,6 +123,57 @@ type (
 		DeleteActionlogByID(ctx context.Context, id uint64) error
 		TruncateActionlogs(ctx context.Context) error
 		LookupActionlogByID(ctx context.Context, id uint64) (*actionlogType.Action, error)
+	}
+
+	AiWorkers interface {
+		SearchAiWorkers(ctx context.Context, f systemType.AiWorkerFilter) (systemType.AiWorkerSet, systemType.AiWorkerFilter, error)
+		CreateAiWorker(ctx context.Context, rr ...*systemType.AiWorker) error
+		UpdateAiWorker(ctx context.Context, rr ...*systemType.AiWorker) error
+		UpsertAiWorker(ctx context.Context, rr ...*systemType.AiWorker) error
+		DeleteAiWorker(ctx context.Context, rr ...*systemType.AiWorker) error
+
+		DeleteAiWorkerByID(ctx context.Context, id uint64) error
+		TruncateAiWorkers(ctx context.Context) error
+		LookupAiWorkerByID(ctx context.Context, id uint64) (*systemType.AiWorker, error)
+		LookupAiWorkerByHandle(ctx context.Context, handle string) (*systemType.AiWorker, error)
+	}
+
+	AiWorkerDocuments interface {
+		SearchAiWorkerDocuments(ctx context.Context, f systemType.AiWorkerDocumentFilter) (systemType.AiWorkerDocumentSet, systemType.AiWorkerDocumentFilter, error)
+		CreateAiWorkerDocument(ctx context.Context, rr ...*systemType.AiWorkerDocument) error
+		UpdateAiWorkerDocument(ctx context.Context, rr ...*systemType.AiWorkerDocument) error
+		UpsertAiWorkerDocument(ctx context.Context, rr ...*systemType.AiWorkerDocument) error
+		DeleteAiWorkerDocument(ctx context.Context, rr ...*systemType.AiWorkerDocument) error
+
+		DeleteAiWorkerDocumentByID(ctx context.Context, id uint64) error
+		TruncateAiWorkerDocuments(ctx context.Context) error
+		LookupAiWorkerDocumentByID(ctx context.Context, id uint64) (*systemType.AiWorkerDocument, error)
+	}
+
+	AiWorkerPipelines interface {
+		SearchAiWorkerPipelines(ctx context.Context, f systemType.AiWorkerPipelineFilter) (systemType.AiWorkerPipelineSet, systemType.AiWorkerPipelineFilter, error)
+		CreateAiWorkerPipeline(ctx context.Context, rr ...*systemType.AiWorkerPipeline) error
+		UpdateAiWorkerPipeline(ctx context.Context, rr ...*systemType.AiWorkerPipeline) error
+		UpsertAiWorkerPipeline(ctx context.Context, rr ...*systemType.AiWorkerPipeline) error
+		DeleteAiWorkerPipeline(ctx context.Context, rr ...*systemType.AiWorkerPipeline) error
+
+		DeleteAiWorkerPipelineByID(ctx context.Context, id uint64) error
+		TruncateAiWorkerPipelines(ctx context.Context) error
+		LookupAiWorkerPipelineByID(ctx context.Context, id uint64) (*systemType.AiWorkerPipeline, error)
+		LookupAiWorkerPipelineByHandle(ctx context.Context, handle string) (*systemType.AiWorkerPipeline, error)
+	}
+
+	AiWorkerRuns interface {
+		SearchAiWorkerRuns(ctx context.Context, f systemType.AiWorkerRunFilter) (systemType.AiWorkerRunSet, systemType.AiWorkerRunFilter, error)
+		CreateAiWorkerRun(ctx context.Context, rr ...*systemType.AiWorkerRun) error
+		UpdateAiWorkerRun(ctx context.Context, rr ...*systemType.AiWorkerRun) error
+		UpsertAiWorkerRun(ctx context.Context, rr ...*systemType.AiWorkerRun) error
+		DeleteAiWorkerRun(ctx context.Context, rr ...*systemType.AiWorkerRun) error
+
+		DeleteAiWorkerRunByID(ctx context.Context, id uint64) error
+		TruncateAiWorkerRuns(ctx context.Context) error
+		LookupAiWorkerRunByID(ctx context.Context, id uint64) (*systemType.AiWorkerRun, error)
+		DeleteAiWorkerRunsBefore(ctx context.Context, beforeUnix int64) error
 	}
 
 	AnomalyBaselines interface {
@@ -955,6 +1010,251 @@ func TruncateActionlogs(ctx context.Context, s Actionlogs) error {
 // This function is auto-generated
 func LookupActionlogByID(ctx context.Context, s Actionlogs, id uint64) (*actionlogType.Action, error) {
 	return s.LookupActionlogByID(ctx, id)
+}
+
+// SearchAiWorkers returns all matching AiWorkers from store
+//
+// This function is auto-generated
+func SearchAiWorkers(ctx context.Context, s AiWorkers, f systemType.AiWorkerFilter) (systemType.AiWorkerSet, systemType.AiWorkerFilter, error) {
+	return s.SearchAiWorkers(ctx, f)
+}
+
+// CreateAiWorker creates one or more AiWorkers in store
+//
+// This function is auto-generated
+func CreateAiWorker(ctx context.Context, s AiWorkers, rr ...*systemType.AiWorker) error {
+	return s.CreateAiWorker(ctx, rr...)
+}
+
+// UpdateAiWorker updates one or more (existing) AiWorkers in store
+//
+// This function is auto-generated
+func UpdateAiWorker(ctx context.Context, s AiWorkers, rr ...*systemType.AiWorker) error {
+	return s.UpdateAiWorker(ctx, rr...)
+}
+
+// UpsertAiWorker creates new or updates existing one or more AiWorkers in store
+//
+// This function is auto-generated
+func UpsertAiWorker(ctx context.Context, s AiWorkers, rr ...*systemType.AiWorker) error {
+	return s.UpsertAiWorker(ctx, rr...)
+}
+
+// DeleteAiWorker deletes one or more AiWorkers from store
+//
+// This function is auto-generated
+func DeleteAiWorker(ctx context.Context, s AiWorkers, rr ...*systemType.AiWorker) error {
+	return s.DeleteAiWorker(ctx, rr...)
+}
+
+// DeleteAiWorkerByID deletes one or more AiWorkers from store
+//
+// This function is auto-generated
+func DeleteAiWorkerByID(ctx context.Context, s AiWorkers, id uint64) error {
+	return s.DeleteAiWorkerByID(ctx, id)
+}
+
+// TruncateAiWorkers Deletes all AiWorkers from store
+//
+// This function is auto-generated
+func TruncateAiWorkers(ctx context.Context, s AiWorkers) error {
+	return s.TruncateAiWorkers(ctx)
+}
+
+// LookupAiWorkerByID searches for an AI worker by ID
+//
+// This function is auto-generated
+func LookupAiWorkerByID(ctx context.Context, s AiWorkers, id uint64) (*systemType.AiWorker, error) {
+	return s.LookupAiWorkerByID(ctx, id)
+}
+
+// LookupAiWorkerByHandle searches for an AI worker by handle
+//
+// This function is auto-generated
+func LookupAiWorkerByHandle(ctx context.Context, s AiWorkers, handle string) (*systemType.AiWorker, error) {
+	return s.LookupAiWorkerByHandle(ctx, handle)
+}
+
+// SearchAiWorkerDocuments returns all matching AiWorkerDocuments from store
+//
+// This function is auto-generated
+func SearchAiWorkerDocuments(ctx context.Context, s AiWorkerDocuments, f systemType.AiWorkerDocumentFilter) (systemType.AiWorkerDocumentSet, systemType.AiWorkerDocumentFilter, error) {
+	return s.SearchAiWorkerDocuments(ctx, f)
+}
+
+// CreateAiWorkerDocument creates one or more AiWorkerDocuments in store
+//
+// This function is auto-generated
+func CreateAiWorkerDocument(ctx context.Context, s AiWorkerDocuments, rr ...*systemType.AiWorkerDocument) error {
+	return s.CreateAiWorkerDocument(ctx, rr...)
+}
+
+// UpdateAiWorkerDocument updates one or more (existing) AiWorkerDocuments in store
+//
+// This function is auto-generated
+func UpdateAiWorkerDocument(ctx context.Context, s AiWorkerDocuments, rr ...*systemType.AiWorkerDocument) error {
+	return s.UpdateAiWorkerDocument(ctx, rr...)
+}
+
+// UpsertAiWorkerDocument creates new or updates existing one or more AiWorkerDocuments in store
+//
+// This function is auto-generated
+func UpsertAiWorkerDocument(ctx context.Context, s AiWorkerDocuments, rr ...*systemType.AiWorkerDocument) error {
+	return s.UpsertAiWorkerDocument(ctx, rr...)
+}
+
+// DeleteAiWorkerDocument deletes one or more AiWorkerDocuments from store
+//
+// This function is auto-generated
+func DeleteAiWorkerDocument(ctx context.Context, s AiWorkerDocuments, rr ...*systemType.AiWorkerDocument) error {
+	return s.DeleteAiWorkerDocument(ctx, rr...)
+}
+
+// DeleteAiWorkerDocumentByID deletes one or more AiWorkerDocuments from store
+//
+// This function is auto-generated
+func DeleteAiWorkerDocumentByID(ctx context.Context, s AiWorkerDocuments, id uint64) error {
+	return s.DeleteAiWorkerDocumentByID(ctx, id)
+}
+
+// TruncateAiWorkerDocuments Deletes all AiWorkerDocuments from store
+//
+// This function is auto-generated
+func TruncateAiWorkerDocuments(ctx context.Context, s AiWorkerDocuments) error {
+	return s.TruncateAiWorkerDocuments(ctx)
+}
+
+// LookupAiWorkerDocumentByID searches for an AI worker document by ID
+//
+// This function is auto-generated
+func LookupAiWorkerDocumentByID(ctx context.Context, s AiWorkerDocuments, id uint64) (*systemType.AiWorkerDocument, error) {
+	return s.LookupAiWorkerDocumentByID(ctx, id)
+}
+
+// SearchAiWorkerPipelines returns all matching AiWorkerPipelines from store
+//
+// This function is auto-generated
+func SearchAiWorkerPipelines(ctx context.Context, s AiWorkerPipelines, f systemType.AiWorkerPipelineFilter) (systemType.AiWorkerPipelineSet, systemType.AiWorkerPipelineFilter, error) {
+	return s.SearchAiWorkerPipelines(ctx, f)
+}
+
+// CreateAiWorkerPipeline creates one or more AiWorkerPipelines in store
+//
+// This function is auto-generated
+func CreateAiWorkerPipeline(ctx context.Context, s AiWorkerPipelines, rr ...*systemType.AiWorkerPipeline) error {
+	return s.CreateAiWorkerPipeline(ctx, rr...)
+}
+
+// UpdateAiWorkerPipeline updates one or more (existing) AiWorkerPipelines in store
+//
+// This function is auto-generated
+func UpdateAiWorkerPipeline(ctx context.Context, s AiWorkerPipelines, rr ...*systemType.AiWorkerPipeline) error {
+	return s.UpdateAiWorkerPipeline(ctx, rr...)
+}
+
+// UpsertAiWorkerPipeline creates new or updates existing one or more AiWorkerPipelines in store
+//
+// This function is auto-generated
+func UpsertAiWorkerPipeline(ctx context.Context, s AiWorkerPipelines, rr ...*systemType.AiWorkerPipeline) error {
+	return s.UpsertAiWorkerPipeline(ctx, rr...)
+}
+
+// DeleteAiWorkerPipeline deletes one or more AiWorkerPipelines from store
+//
+// This function is auto-generated
+func DeleteAiWorkerPipeline(ctx context.Context, s AiWorkerPipelines, rr ...*systemType.AiWorkerPipeline) error {
+	return s.DeleteAiWorkerPipeline(ctx, rr...)
+}
+
+// DeleteAiWorkerPipelineByID deletes one or more AiWorkerPipelines from store
+//
+// This function is auto-generated
+func DeleteAiWorkerPipelineByID(ctx context.Context, s AiWorkerPipelines, id uint64) error {
+	return s.DeleteAiWorkerPipelineByID(ctx, id)
+}
+
+// TruncateAiWorkerPipelines Deletes all AiWorkerPipelines from store
+//
+// This function is auto-generated
+func TruncateAiWorkerPipelines(ctx context.Context, s AiWorkerPipelines) error {
+	return s.TruncateAiWorkerPipelines(ctx)
+}
+
+// LookupAiWorkerPipelineByID searches for an AI worker pipeline by ID
+//
+// This function is auto-generated
+func LookupAiWorkerPipelineByID(ctx context.Context, s AiWorkerPipelines, id uint64) (*systemType.AiWorkerPipeline, error) {
+	return s.LookupAiWorkerPipelineByID(ctx, id)
+}
+
+// LookupAiWorkerPipelineByHandle searches for an AI worker pipeline by handle
+//
+// This function is auto-generated
+func LookupAiWorkerPipelineByHandle(ctx context.Context, s AiWorkerPipelines, handle string) (*systemType.AiWorkerPipeline, error) {
+	return s.LookupAiWorkerPipelineByHandle(ctx, handle)
+}
+
+// SearchAiWorkerRuns returns all matching AiWorkerRuns from store
+//
+// This function is auto-generated
+func SearchAiWorkerRuns(ctx context.Context, s AiWorkerRuns, f systemType.AiWorkerRunFilter) (systemType.AiWorkerRunSet, systemType.AiWorkerRunFilter, error) {
+	return s.SearchAiWorkerRuns(ctx, f)
+}
+
+// CreateAiWorkerRun creates one or more AiWorkerRuns in store
+//
+// This function is auto-generated
+func CreateAiWorkerRun(ctx context.Context, s AiWorkerRuns, rr ...*systemType.AiWorkerRun) error {
+	return s.CreateAiWorkerRun(ctx, rr...)
+}
+
+// UpdateAiWorkerRun updates one or more (existing) AiWorkerRuns in store
+//
+// This function is auto-generated
+func UpdateAiWorkerRun(ctx context.Context, s AiWorkerRuns, rr ...*systemType.AiWorkerRun) error {
+	return s.UpdateAiWorkerRun(ctx, rr...)
+}
+
+// UpsertAiWorkerRun creates new or updates existing one or more AiWorkerRuns in store
+//
+// This function is auto-generated
+func UpsertAiWorkerRun(ctx context.Context, s AiWorkerRuns, rr ...*systemType.AiWorkerRun) error {
+	return s.UpsertAiWorkerRun(ctx, rr...)
+}
+
+// DeleteAiWorkerRun deletes one or more AiWorkerRuns from store
+//
+// This function is auto-generated
+func DeleteAiWorkerRun(ctx context.Context, s AiWorkerRuns, rr ...*systemType.AiWorkerRun) error {
+	return s.DeleteAiWorkerRun(ctx, rr...)
+}
+
+// DeleteAiWorkerRunByID deletes one or more AiWorkerRuns from store
+//
+// This function is auto-generated
+func DeleteAiWorkerRunByID(ctx context.Context, s AiWorkerRuns, id uint64) error {
+	return s.DeleteAiWorkerRunByID(ctx, id)
+}
+
+// TruncateAiWorkerRuns Deletes all AiWorkerRuns from store
+//
+// This function is auto-generated
+func TruncateAiWorkerRuns(ctx context.Context, s AiWorkerRuns) error {
+	return s.TruncateAiWorkerRuns(ctx)
+}
+
+// LookupAiWorkerRunByID searches for an AI worker run by ID
+//
+// This function is auto-generated
+func LookupAiWorkerRunByID(ctx context.Context, s AiWorkerRuns, id uint64) (*systemType.AiWorkerRun, error) {
+	return s.LookupAiWorkerRunByID(ctx, id)
+}
+
+// DeleteAiWorkerRunsBefore
+//
+// This function is auto-generated
+func DeleteAiWorkerRunsBefore(ctx context.Context, s AiWorkerRuns, beforeUnix int64) error {
+	return s.DeleteAiWorkerRunsBefore(ctx, beforeUnix)
 }
 
 // SearchAnomalyBaselines returns all matching AnomalyBaselines from store

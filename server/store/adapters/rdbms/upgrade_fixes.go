@@ -58,6 +58,7 @@ var (
 		fix_2024_09_03_addFederationNodeSyncNodeIDIndex,
 		fix_2024_9_7_migrateLabelsValueToJsonb,
 		fix_2026_12_15_extendAnomalyFindingsForWindowSubject,
+		fix_2026_12_31_widenLicenseTablesIdColumns,
 	}
 
 	fixesPost = []func(context.Context, *Store) error{
@@ -1462,6 +1463,45 @@ func fix_2026_12_15_encryptDalConnectionDSNs(ctx context.Context, s *Store) (err
 			return err
 		}
 	}
+	return nil
+}
+
+// fix_2026_12_31_widenLicenseTablesIdColumns расширяет ID-подобные колонки таблиц
+// лицензирования с INTEGER до NUMERIC. Ранняя версия specs/010 объявляла
+// NamespaceID/CreatedBy/ActivatedBy/ActiveActivationID как dal=number, что на
+// postgres рендерилось int4 — снежные ID не влезали (out of range). SQLite
+// не затронут (там INTEGER 64-битный).
+func fix_2026_12_31_widenLicenseTablesIdColumns(ctx context.Context, s *Store) (err error) {
+	if !strings.HasPrefix(s.DB.DriverName(), "postgres") {
+		return nil
+	}
+
+	columns := map[string][]string{
+		"system_license_activations": {"activated_by"},
+		"system_license_state":       {"active_activation_id"},
+		"system_license_namespaces":  {"namespace_id", "created_by"},
+	}
+
+	for table, cols := range columns {
+		tbl, err := s.DataDefiner.TableLookup(ctx, table)
+		if errors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+
+		for _, col := range cols {
+			if tbl.ColumnByIdent(col) == nil {
+				continue
+			}
+
+			query := fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s TYPE NUMERIC USING CAST(%s AS NUMERIC)", table, col, col)
+			if _, err = s.DB.ExecContext(ctx, query); err != nil {
+				return err
+			}
+		}
+	}
+
 	return nil
 }
 

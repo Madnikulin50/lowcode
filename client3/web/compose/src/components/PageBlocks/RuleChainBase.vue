@@ -567,6 +567,10 @@ function triggerContext () {
 
 async function runChain () {
   if (!chainID.value) return
+  // Опциональное подтверждение деструктивных цепочек (specs/009):
+  // текст из настроек блока показывается через window.confirm.
+  const confirmText = (props.block.options?.confirm || '').trim()
+  if (confirmText && !window.confirm(confirmText)) return
   const recID = liveRecordID()
   // Only record-bound pages (page.moduleID set → props.module present) ever
   // get a recordID here, so only gate those: a Device/Network/Vulnerability/…

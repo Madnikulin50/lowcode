@@ -2,6 +2,7 @@ package rest
 
 import (
 	"encoding/json"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"io"
 	"net/http"
 	"os"
@@ -84,8 +85,17 @@ func fetchLiveAgentNodeTypes() []nodeTypeDef {
 	}
 	var out []nodeTypeDef
 	client := &http.Client{Timeout: 200 * time.Millisecond}
+	// Известные handles env-реестра для лицензионного фильтра (US2, FR-030).
+	envHandles := map[string]string{
+		strings.TrimRight(envOr("CMDB_AGENT_URL", ""), "/"):   "cmdb",
+		strings.TrimRight(envOr("BACKUP_AGENT_URL", ""), "/"): "backup",
+	}
 	for _, base := range urls {
 		if base == "" {
+			continue
+		}
+		// Нелицензированный агент не публикует живые узлы (в памяти, без HTTP).
+		if h := envHandles[base]; h != "" && !license.Default().CheckAgentCatalog(h, base) {
 			continue
 		}
 		resp, err := client.Get(base + "/meta")
@@ -103,7 +113,13 @@ func fetchLiveAgentNodeTypes() []nodeTypeDef {
 		if json.Unmarshal(raw, &meta) != nil {
 			continue
 		}
-		out = append(out, meta.Components...)
+		// Дескрипторы с Service вне лицензированных не публикуются.
+		for _, def := range meta.Components {
+			if svc := strings.TrimSpace(def.Service); svc != "" && !license.Default().CheckAgentCatalog(svc, base) {
+				continue
+			}
+			out = append(out, def)
+		}
 	}
 	return out
 }

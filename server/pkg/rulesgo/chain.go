@@ -58,6 +58,9 @@ type NodeResult struct {
 }
 
 type ExecutionContext struct {
+	// ChainNamespaceID — пространство цепочки (не сериализуется; specs/010).
+	ChainNamespaceID uint64 `json:"-"`
+
 	Variables map[string]interface{} `json:"variables"`
 	Results   map[string]interface{} `json:"results"`
 	Input     map[string]interface{} `json:"input"`

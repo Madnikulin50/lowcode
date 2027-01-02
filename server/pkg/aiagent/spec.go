@@ -163,6 +163,14 @@ func resolveSpecModel(model string) string {
 	}
 }
 
+// ResolveSpecModel exposes the model-field rules of an AgentSpec (empty or a
+// role alias means the role's current model, anything else is a literal model
+// name) to other definitions of an agent, such as AI workers, so they parse
+// the field the same way and cannot drift.
+func ResolveSpecModel(model string) string {
+	return resolveSpecModel(model)
+}
+
 func NewFromSpec(client *chat.Client, spec AgentSpec) *Agent {
 	return New(client, AgentConfig{
 		Name:         spec.Handle,

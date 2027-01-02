@@ -1,0 +1,128 @@
+licensePage:
+  title: License
+  loading: Loading license state…
+  refresh: Refresh
+  overview:
+    title: Overview & binding
+    state: State
+    mode: Mode
+    configuredMode: Configured mode
+    serial: Serial number
+    revision: Revision
+    customer: Customer
+    issuedAt: Issued
+    notBefore: Valid from
+    expiresAt: Expires
+    graceUntil: Grace until
+    expiringSoon: Expires ≤ 30 дней
+    serverTime: Server time
+    binding:
+      title: Binding
+      mode: Mode
+      source: Source
+      fingerprint: Fingerprint
+      available: Available
+      matches: Matches
+      checkedAt: Checked
+    limits:
+      title: Limits
+      maxNamespaces: Namespace slots
+      usedSlots: Used
+      availableSlots: Usable
+      namespaceSlugs: Allowed slugs
+    warn:
+      title: Violations (warn mode)
+      namespaceViolations: Namespace violations
+      agentViolations: Agent violations
+    agents:
+      title: Agent grants
+      handle: Agent
+      namespaceSlugs: Namespaces
+      empty: No agent grants
+  activate:
+    title: Activation
+    tokenLabel: License file (LIC1…) or string
+    tokenPlaceholder: Paste the token string or choose a .lic file
+    fileButton: Choose file
+    serialConfirmLabel: Serial number для сверки (необязательно)
+    serialConfirmPlaceholder: LIC-XXXX-XXXX-XXXX
+    editSlots: Assign slots during activation
+    precheck: Check
+    activate: Activate
+    precheckOk: Token is valid, no conflicts
+    conflicts: Slot conflicts
+    warningAck: Request code carries a source warning — acknowledgment required
+  slots:
+    title: Namespace slots
+    queryPlaceholder: Filter by slug/name
+    columns:
+      slug: Slug
+      name: Name
+      enabled: Enabled
+      reserved: Slot
+      usable: Usable
+      reasonCode: Reason
+    reserve: Assign slot
+    release: Release slot
+    releaseConfirm: Release slot с пространства «{{slug}}»? Бизнес-доступ прекратится немедленно.
+    availableSlots: 'Free slots: {{count}}'
+    unlimited: Unlimited
+  workers:
+    title: Worker grants
+    empty: No worker grants
+    columns:
+      key: Key
+      namespaces: Namespaces
+      count: Workers
+  history:
+    title: Activation history
+    columns:
+      serial: Serial number
+      revision: Revision
+      customer: Customer
+      activatedAt: Activated
+      activatedBy: By
+      active: Active
+    loadMore: Load more
+licenseStates:
+  disabled: Disabled
+  unlicensed: Unlicensed
+  valid: Valid
+  grace: Grace period
+  expired: Expired
+  invalid: Invalid
+  not_yet_valid: Not yet valid
+  binding_mismatch: Foreign hardware
+  binding_unavailable: Source привязки недоступен
+  revision_rollback: Revision rollback
+  verifier_unconfigured: Vendor key not embedded
+licenseModes:
+  off: Off
+  warn: Warn
+  enforce: Enforce
+licenseErrors:
+  license_missing: License не активирована
+  license_expired: License expired
+  license_grace_active: Grace period — продлите лицензию
+  license_signature_invalid: License signature invalid
+  license_schema_invalid: License format invalid
+  license_key_unknown: Unknown vendor signing key
+  license_verifier_unconfigured: Vendor public key not embedded in build
+  license_not_yet_valid: License ещё не действует
+  license_clock_invalid: System clock unavailable
+  binding_mismatch: License привязана к другому оборудованию
+  binding_source_unavailable: Source привязки недоступен
+  license_revision_rollback: Обнаружен откат ревизии лицензии
+  namespace_not_licensed: Namespace not reserved by license
+  namespace_quota_exceeded: Namespace slot quota exceeded
+  namespace_slug_not_licensed: Namespace slug not allowed by license
+  license_slot_conflict: Current slots conflict with the license
+  agent_not_licensed: Agent не разрешён лицензией
+  agent_namespace_not_licensed: Agentу не разрешено это пространство
+  worker_not_licensed: Worker is not licensed
+  worker_namespace_not_licensed: Worker is not allowed in this namespace
+  agent_endpoint_not_licensed: Agent endpoint not licensed
+  license_lease_required: Agent call permit required
+  license_lease_invalid: Agent call permit invalid
+  license_interactive_user_required: License management requires an interactive user
+  unknown: Licensing error

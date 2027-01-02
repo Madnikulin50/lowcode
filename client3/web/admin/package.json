@@ -7,7 +7,9 @@
     "dev": "vite",
     "dev-env": "vite --mode development",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:unit": "vitest run",
+    "test": "yarn test:unit"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
@@ -31,9 +33,13 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",
+    "@vue/test-utils": "^2.4.11",
     "autoprefixer": "^10.5.2",
+    "chai": "^6.3.0",
+    "jsdom": "^26",
     "rtlcss": "^4.3.0",
     "sass": "^1.85.1",
-    "vite": "^6.3.1"
+    "vite": "^6.3.1",
+    "vitest": "^3.1.1"
   }
 }

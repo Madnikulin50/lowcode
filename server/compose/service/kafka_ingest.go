@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"runtime/debug"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/auth"
 	"github.com/madnikulin50/lowcode/server/pkg/errors"
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/rulesgo"
 	"github.com/madnikulin50/lowcode/server/store"
 	sysService "github.com/madnikulin50/lowcode/server/system/service"
@@ -90,10 +92,13 @@ type (
 
 	// kafkaIngestStatus — состояние приема для REST (data-model.md «Подписка»).
 	kafkaIngestStatus struct {
-		Enabled   bool                `json:"enabled"`
-		State     string              `json:"state"` // stopped | running | error
-		LastError string              `json:"lastError,omitempty"`
-		Counters  kafkaIngestCounters `json:"counters"`
+		Enabled   bool   `json:"enabled"`
+		State     string `json:"state"` // stopped | running | error | paused_license
+		LastError string `json:"lastError,omitempty"`
+		// PauseReason / LicenseReasonCode — пауза по лицензии (specs/010).
+		PauseReason       string              `json:"pauseReason,omitempty"`
+		LicenseReasonCode string              `json:"licenseReasonCode,omitempty"`
+		Counters          kafkaIngestCounters `json:"counters"`
 	}
 
 	kafkaSubscription struct {
@@ -282,6 +287,14 @@ func (svc *kafkaIngest) runAsIdentity(ctx context.Context, m *types.Module) (aut
 	return u, nil
 }
 
+// kafkaLicensePauseInterval — пауза между проверками лицензии в цикле
+// приёма (production 5с; тесты укорачивают).
+var kafkaLicensePauseInterval = 5 * time.Second
+
+// ErrLicenseNamespacePaused — типизированная пауза по лицензии: не считается
+// попыткой обработки, не идёт в DLQ, сообщение не коммитится (FR-021).
+var ErrLicenseNamespacePaused = stderrors.New("kafka ingest: namespace license paused")
+
 func (svc *kafkaIngest) loop(ctx context.Context, sub *kafkaSubscription, m *types.Module) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -295,6 +308,18 @@ func (svc *kafkaIngest) loop(ctx context.Context, sub *kafkaSubscription, m *typ
 		if ctx.Err() != nil {
 			return
 		}
+
+		// Пауза по лицензии до чтения: 0 fetch/commit/attempts (FR-021).
+		if err := license.Default().CheckNamespaceBackground(m.NamespaceID); err != nil {
+			svc.setLicensePause(sub, err)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(kafkaLicensePauseInterval):
+			}
+			continue
+		}
+		svc.clearLicensePause(sub)
 
 		msg, err := sub.reader.FetchMessage(ctx)
 		if err != nil {
@@ -341,6 +366,34 @@ func (svc *kafkaIngest) processWithRetries(ctx context.Context, sub *kafkaSubscr
 
 		var skip bool
 		skip, err = svc.process(ctx, sub, m, msg)
+		if stderrors.Is(err, ErrLicenseNamespacePaused) {
+			// Пауза по лицензии: держим сообщение, не тратим попытки, не DLQ,
+			// не коммитим. Ждём восстановления и повторяем обработку.
+			svc.setLicensePause(sub, err)
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(kafkaLicensePauseInterval):
+				}
+				if err := license.Default().CheckNamespaceBackground(m.NamespaceID); err == nil {
+					break
+				}
+				svc.setLicensePause(sub, err)
+			}
+			svc.clearLicensePause(sub)
+			svc.setState(sub, "running", nil)
+			skip, err = svc.process(ctx, sub, m, msg)
+			if err == nil {
+				if skip {
+					svc.inc(sub, func(c *kafkaIngestCounters) { c.Skipped++ })
+				} else {
+					svc.inc(sub, func(c *kafkaIngestCounters) { c.Written++ })
+				}
+				svc.commit(ctx, sub, msg)
+				return
+			}
+		}
 		if err == nil {
 			if skip {
 				svc.inc(sub, func(c *kafkaIngestCounters) { c.Skipped++ })
@@ -388,6 +441,12 @@ func (svc *kafkaIngest) commit(ctx context.Context, sub *kafkaSubscription, msg 
 // process — одна попытка обработки сообщения; skip=true — осознанное
 // отклонение (__skip), не ошибка.
 func (svc *kafkaIngest) process(ctx context.Context, sub *kafkaSubscription, m *types.Module, msg kafka.Message) (skip bool, err error) {
+	// Лицензионная пауза в окне после FetchMessage: типизированная ошибка
+	// вне счётчика попыток, без DLQ и коммита (FR-021).
+	if err := license.Default().CheckNamespaceBackground(m.NamespaceID); err != nil {
+		return false, fmt.Errorf("%w: %w", ErrLicenseNamespacePaused, err)
+	}
+
 	cfg := m.Config.Connector
 	switch {
 	case cfg.KafkaRuleChainID != "":
@@ -708,6 +767,33 @@ func (svc *kafkaIngest) setState(sub *kafkaSubscription, state string, err error
 	} else if state == "running" {
 		sub.status.LastError = ""
 	}
+}
+
+// setLicensePause фиксирует состояние паузы по лицензии с кодом причины.
+func (svc *kafkaIngest) setLicensePause(sub *kafkaSubscription, err error) {
+	svc.mu.Lock()
+	sub.status.State = "paused_license"
+	sub.status.PauseReason = "license"
+	if ce := new(license.CodeError); errors.As(err, &ce) {
+		sub.status.LicenseReasonCode = ce.Code
+		sub.status.LastError = ce.Error()
+	} else {
+		sub.status.LicenseReasonCode = license.CodeNamespaceNotLicensed
+		sub.status.LastError = err.Error()
+	}
+	svc.mu.Unlock()
+}
+
+// clearLicensePause снимает паузу (вызывается при восстановлении лицензии).
+func (svc *kafkaIngest) clearLicensePause(sub *kafkaSubscription) {
+	svc.mu.Lock()
+	if sub.status.State == "paused_license" {
+		sub.status.State = "running"
+		sub.status.PauseReason = ""
+		sub.status.LicenseReasonCode = ""
+		sub.status.LastError = ""
+	}
+	svc.mu.Unlock()
 }
 
 // setError фиксирует ошибку старта подписки (без goroutine/reader).

@@ -1,0 +1,35 @@
+title: Журнал запусков
+stats-title: Сводка расхода
+stats-empty: Записей нет
+runs-title: Запуски
+runs-empty: Запусков пока нет
+synthesis: Сводное заключение
+col-time: Время
+col-subject: Работник / конвейер
+col-request: Запрос
+col-status: Статус
+col-duration: Длительность
+col-runs: Запусков
+col-calls: Вызовов LLM
+col-tokens: Токенов
+status:
+  queued: В очереди
+  running: Выполняется
+  done: Готов
+  failed: Ошибка
+  denied: Отклонён
+  cancelled: Отменён
+journal:
+  stats-title: Сводка расхода
+  stats-empty: Записей нет
+  runs-title: Запуски
+  runs-empty: Запусков пока нет
+  synthesis: Сводное заключение
+  col-time: Время
+  col-subject: Работник / конвейер
+  col-request: Запрос
+  col-status: Статус
+  col-duration: Длительность
+  col-runs: Запусков
+  col-calls: Вызовов LLM
+  col-tokens: Токенов

@@ -30,4 +30,16 @@ func TestEventTypesList_IncludesCustomEvents(t *testing.T) {
 	require.Contains(t, f.Constraints, eventTypeConstraintDef{Name: "finding.severity"})
 
 	require.NotNil(t, find("risk:assessment", "onEscalated"))
+
+	// specs/009: события ransomware-инцидентов
+	r := find("ransom:incident", "onCreate")
+	require.NotNil(t, r)
+	require.NotEmpty(t, r.Properties)
+	require.Contains(t, r.Constraints, eventTypeConstraintDef{Name: "incident.incidentID"})
+	require.Contains(t, r.Constraints, eventTypeConstraintDef{Name: "incident.severity"})
+	require.Contains(t, r.Constraints, eventTypeConstraintDef{Name: "incident.hostname"})
+
+	esc := find("ransom:incident", "onEscalated")
+	require.NotNil(t, esc)
+	require.Contains(t, esc.Constraints, eventTypeConstraintDef{Name: "incident.signalSource"})
 }

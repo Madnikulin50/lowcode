@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"net/url"
 	"strings"
 	"sync"
@@ -140,6 +142,11 @@ func (ctrl Attachment) serve(ctx context.Context, namespaceID, attachmentID uint
 		}
 
 		if err != nil {
+			// Лицензионный отказ — реальный 403 до отдачи байтов (specs/010).
+			if code := license.CodeOf(err); code != "" {
+				license.WriteHTTPError(w, http.StatusForbidden, err)
+				return
+			}
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

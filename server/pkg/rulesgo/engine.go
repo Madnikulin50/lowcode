@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/madnikulin50/lowcode/server/pkg/aiagent"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"log"
 	"strings"
 	"time"
@@ -81,6 +82,18 @@ func (e *Engine) Run(ctx context.Context, chainID string, input map[string]inter
 	result := &ChainResult{
 		ChainID: chainID,
 		Output:  make(map[string]interface{}),
+	}
+
+	// Лицензионная проверка пространства цепочки до обхода узлов (FR-020):
+	// непустой результат + типизированная ошибка (не путается с обычными
+	// сбоями узлов, которые возвращают (result, nil)).
+	if chain.NamespaceID > 0 {
+		ec.ChainNamespaceID = chain.NamespaceID
+		if err := license.Default().CheckNamespaceBusiness(ctx, chain.NamespaceID); err != nil {
+			result.Success = false
+			result.Error = err.Error()
+			return result, err
+		}
 	}
 
 	nodeMap := make(map[string]*ChainNode)

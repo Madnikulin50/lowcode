@@ -89,3 +89,83 @@ func (svc accessControl) CanReadLlmModel(ctx context.Context, r *types.LlmModel)
 func (svc accessControl) CanUpdateLlmModel(ctx context.Context, r *types.LlmModel) bool {
 	return svc.can(ctx, "update", r)
 }
+
+// AI worker access checks. Collection-level operations (search/create) live on
+// the system Component resource; per-item operations (read/update/delete/call)
+// on corteza::system:ai-worker/<id> (or /*). "call" is deny-by-default: only
+// roles explicitly granted it may invoke a worker.
+
+func (svc accessControl) CanSearchAiWorkers(ctx context.Context) bool {
+	return svc.can(ctx, "ai-workers.search", &types.Component{})
+}
+
+func (svc accessControl) CanCreateAiWorker(ctx context.Context) bool {
+	return svc.can(ctx, "ai-worker.create", &types.Component{})
+}
+
+func (svc accessControl) CanReadAiWorker(ctx context.Context, r *types.AiWorker) bool {
+	if r == nil || r.ID == 0 {
+		return svc.CanSearchAiWorkers(ctx)
+	}
+	return svc.can(ctx, "read", r)
+}
+
+func (svc accessControl) CanUpdateAiWorker(ctx context.Context, r *types.AiWorker) bool {
+	return svc.can(ctx, "update", r)
+}
+
+func (svc accessControl) CanDeleteAiWorker(ctx context.Context, r *types.AiWorker) bool {
+	return svc.can(ctx, "delete", r)
+}
+
+func (svc accessControl) CanCallAiWorker(ctx context.Context, r *types.AiWorker) bool {
+	return svc.can(ctx, "call", r)
+}
+
+func (svc accessControl) CanSearchAiWorkerPipelines(ctx context.Context) bool {
+	return svc.can(ctx, "ai-worker-pipelines.search", &types.Component{})
+}
+
+func (svc accessControl) CanCreateAiWorkerPipeline(ctx context.Context) bool {
+	return svc.can(ctx, "ai-worker-pipeline.create", &types.Component{})
+}
+
+func (svc accessControl) CanReadAiWorkerPipeline(ctx context.Context, r *types.AiWorkerPipeline) bool {
+	if r == nil || r.ID == 0 {
+		return svc.CanSearchAiWorkerPipelines(ctx)
+	}
+	return svc.can(ctx, "read", r)
+}
+
+func (svc accessControl) CanUpdateAiWorkerPipeline(ctx context.Context, r *types.AiWorkerPipeline) bool {
+	return svc.can(ctx, "update", r)
+}
+
+func (svc accessControl) CanDeleteAiWorkerPipeline(ctx context.Context, r *types.AiWorkerPipeline) bool {
+	return svc.can(ctx, "delete", r)
+}
+
+func (svc accessControl) CanCallAiWorkerPipeline(ctx context.Context, r *types.AiWorkerPipeline) bool {
+	return svc.can(ctx, "call", r)
+}
+
+// CanReadAiWorkerRuns checks the audit-journal permission (all users' runs).
+func (svc accessControl) CanReadAiWorkerRuns(ctx context.Context) bool {
+	return svc.can(ctx, "ai-worker-runs.read", &types.Component{})
+}
+
+// License access checks. Операции висят на wildcard-ресурсе
+// corteza::system:license-state/* (codegen Rbac в def системы); проверки
+// выполняются сервером на каждой операции независимо от UI.
+
+func (svc accessControl) CanReadLicense(ctx context.Context) bool {
+	return svc.can(ctx, "read", rbac.NewResource(types.LicenseStateRbacResource(0)))
+}
+
+func (svc accessControl) CanActivateLicense(ctx context.Context) bool {
+	return svc.can(ctx, "activate", rbac.NewResource(types.LicenseStateRbacResource(0)))
+}
+
+func (svc accessControl) CanAssignLicenseNamespaces(ctx context.Context) bool {
+	return svc.can(ctx, "assign", rbac.NewResource(types.LicenseStateRbacResource(0)))
+}

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentScriptType="application/ecmascript" contentStyleType="text/css" height="103px" preserveAspectRatio="none" style="width:302px;height:103px;background:#000000;" version="1.1" viewBox="0 0 302 103" width="302px" zoomAndPan="magnify"><defs/><g><rect fill="#080426" height="1" style="stroke: #080426; stroke-width: 1.0;" width="1" x="0" y="0"/><rect fill="#33FF02" height="24.0679" style="stroke: #33FF02; stroke-width: 1.0;" width="296" x="5" y="5"/><text fill="#000000" font-family="sans-serif" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="294" x="6" y="20">[From c4-c1-system-context.puml (line 2) ]</text><text fill="#33FF02" font-family="sans-serif" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="0" x="9" y="43.0679"/><text fill="#33FF02" font-family="sans-serif" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="273" x="5" y="62.1358">@startuml C4 - Level 1: System Context</text><text fill="#33FF02" font-family="sans-serif" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="87" x="5" y="81.2038">!theme plain</text><text fill="#FF0000" font-family="sans-serif" font-size="14" font-weight="bold" lengthAdjust="spacingAndGlyphs" textLength="93" x="9" y="100.2717">Syntax Error?</text><!--MD5=[43dcb40c16c0d1dde87c3ce1c0fa4ba9]
+@startuml C4 - Level 1: System Context
+!theme plain
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 20
+}
+skinparam actor {
+  ArrowColor Black
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam database {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam storage {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title C4 Level 1: System Context Diagram
+
+
+Person(user, "Пользователь\n(End User)", "Работает с приложениями:\nсоздаёт записи, страницы,\nотчёты, настраивает бизнес-процессы")
+
+Person(admin, "Администратор\n(System Admin)", "Управляет пользователями,\nролями, системой,\nправилами, воркфлоу")
+
+Person(builder, "Бизнес-аналитик /\nLow-Code разработчик", "Конструирует модули,\nстраницы, чарты, страницы\nбез написания кода")
+
+Person(ai_agent, "AI Agent\n(Автоматизация)", "Запускает воркфлоу с AI-шагами:\naiAsk, aiExtract, aiClassify,\naiTool, aiRagSearch")
+
+System_Ext(postgres, "PostgreSQL", "Основное хранилище данных\n(реляционные таблицы, транзакции)")
+System_Ext(minio, "MinIO / S3\nObject Storage", "Хранение вложений,\nфайлов, версий,\nбэкапов")
+System_Ext(rabbitmq, "RabbitMQ /\nKafka", "Очередь сообщений\n(асинхронные события, воркфлоу триггеры)")
+System_Ext(ollama, "Ollama\nLLM Inference", "Локальный LLM-сервер\n(deepseek-v2 и др.)\nдля AI-шагов воркфлоу")
+System_Ext(smtp, "SMTP Server", "Отправка транзакционных\nemail-сообщений")
+System_Ext(oidc, "OIDC / OAuth2\nIdentity Provider", "Внешний провайдер\nавторизации (SAML, SCIM)")
+System_Ext(sentry, "Sentry", "Мониторинг ошибок\nи краш-репорты")
+System_Ext(chrome, "Google Chrome\n(Headless)", "Экспорт страниц в PDF/XLSX/PPTX\nчерез chromedp")
+
+
+System(lowcode, "PnP-Lowcode\nPlatform", "Go-монолит + 7 Vue 3 SPA,\nlow-code платформа для CRM,\nавтоматизации и AI")
+
+
+Rel(user, lowcode, "Использует\nVue 3 SPA (HTTP/REST + WebSocket)")
+Rel(admin, lowcode, "Администрирование\nчерез /admin")
+Rel(builder, lowcode, "Конструирование\nчерез /compose")
+Rel(ai_agent, lowcode, "Запуск AI-воркфлоу\n(MCP / REST)")
+
+Rel(lowcode, postgres, "CRUD, транзакции\n(goqu + sqlx)")
+Rel(lowcode, minio, "Загрузка/скачивание\nвложений и бэкапов")
+Rel(lowcode, rabbitmq, "Асинхронные события\nи воркфлоу триггеры")
+Rel(lowcode, ollama, "LLM-запросы\n(eino-ext)")
+Rel(lowcode, smtp, "Email-уведомления")
+Rel(lowcode, oidc, "Аутентификация\nи SSO")
+Rel(lowcode, sentry, "Краш-репорты")
+Rel(lowcode, chrome, "Рендеринг PDF/XLSX\n(chromedp)")
+
+@enduml
+
+PlantUML version 1.2020.02(Sun Mar 01 13:22:07 MSK 2020)
+(GPL source distribution)
+Java Runtime: OpenJDK Runtime Environment
+JVM: OpenJDK 64-Bit Server VM
+Java Version: 25.0.5.1+2-1-26.04.1-Ubuntu
+Operating System: Linux
+Default Encoding: UTF-8
+Language: ru
+Country: RU
+--></g></svg>

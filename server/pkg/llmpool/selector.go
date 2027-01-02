@@ -159,6 +159,12 @@ func (p *Pool) selectCandidate(snap *Snapshot, req RouteRequest, exclude map[uin
 
 func capabilityMismatch(s ServerSnapshot, m ModelSnapshot, req RouteRequest) string {
 	c := m.Capabilities
+	if req.NeedsEmbedding {
+		if !c.Embedding {
+			return "model does not support embeddings"
+		}
+		return ""
+	}
 	if c.Embedding {
 		return "embedding model cannot serve chat completions"
 	}

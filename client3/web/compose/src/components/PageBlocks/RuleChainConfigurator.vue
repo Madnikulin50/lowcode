@@ -71,6 +71,16 @@
       />
       <label class="form-check-label" for="rulechain-reload-on-success">{{ reloadOnSuccessLabel }}</label>
     </div>
+
+    <div class="mb-3">
+      <label class="form-label">{{ confirmLabel }}</label>
+      <input
+        v-model="options.confirm"
+        class="form-control"
+        :placeholder="confirmPlaceholder"
+      />
+      <small class="form-text text-muted">{{ confirmHint }}</small>
+    </div>
   </div>
 </template>
 
@@ -98,6 +108,17 @@ const reloadOnSuccessLabel = computed(() => {
   const loc = String(locale.value || '').split('-')[0]
   return loc === 'en' ? 'Reload page on successful completion' : 'Обновить страницу при успешном завершении'
 })
+
+// specs/009: подтверждение перед запуском деструктивных цепочек (ransom-*)
+const confirmLabel = computed(() => locKey('ruleChain.confirmLabel', 'Confirmation before run', 'Подтверждение перед запуском'))
+const confirmPlaceholder = computed(() => locKey('ruleChain.confirmPlaceholder', 'e.g. Blocked source. Run anyway?', 'напр. Источник заблокирован. Выполнить?'))
+const confirmHint = computed(() => locKey('ruleChain.confirmHint', 'Empty = run immediately. The text is shown in the browser confirm dialog.', 'Пусто = запуск без вопроса. Текст показывается в диалоге подтверждения браузера.'))
+
+function locKey (key, en, ru) {
+  const v = t(key)
+  if (v && !String(v).includes(key.split('.').pop())) return v
+  return String(locale.value || '').split('-')[0] === 'en' ? en : ru
+}
 
 const $ComposeAPI = inject('$ComposeAPI')
 const availableChains = ref([])

@@ -87,6 +87,7 @@ func chatMailToolDefs() []chat.ToolDef {
 		{
 			Name:        "send_mail",
 			Description: "Send an email notification",
+			Mutating:    true,
 			Params: []chat.ParamDef{
 				{Name: "to", Type: "string", Required: true, Description: "Recipient email addresses (comma-separated)"},
 				{Name: "subject", Type: "string", Required: true, Description: "Email subject"},

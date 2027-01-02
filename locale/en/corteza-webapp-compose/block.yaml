@@ -106,6 +106,9 @@ imageSearch:
 ruleChain:
   label: Rule chain
   reloadOnSuccess: Reload page on successful completion
+  confirmLabel: Confirmation before run
+  confirmPlaceholder: 'e.g. Blocked source. Run anyway?'
+  confirmHint: Empty = run immediately. The text is shown in the browser confirm dialog.
   running: Running…
   success: Rule chain completed successfully
   error: Execution failed

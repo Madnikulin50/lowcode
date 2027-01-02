@@ -23,6 +23,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/pkg/eventbus"
 	"github.com/madnikulin50/lowcode/server/pkg/handle"
 	"github.com/madnikulin50/lowcode/server/pkg/label"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/locale"
 	"github.com/madnikulin50/lowcode/server/pkg/rbac"
 	"github.com/madnikulin50/lowcode/server/store"
@@ -123,8 +124,24 @@ func (svc namespace) Find(ctx context.Context, filter types.NamespaceFilter) (se
 	)
 
 	// For each fetched item, store backend will check if it is valid or not
+	origCheck := filter.Check
 	filter.Check = func(res *types.Namespace) (bool, error) {
+		if origCheck != nil {
+			ok, err := origCheck(res)
+			if err != nil {
+				return false, err
+			}
+			if !ok {
+				return false, nil
+			}
+		}
 		if !svc.ac.CanReadNamespace(ctx, res) {
+			return false, nil
+		}
+
+		// Обычные пользователи (без права чтения лицензии) видят только
+		// пространства с лицензионным слотом; владелец лицензии — все.
+		if !licenseCanSeeAllNamespaces(ctx, svc.ac) && !license.Default().AllowsNamespaceInList(res.ID) {
 			return false, nil
 		}
 
@@ -256,7 +273,13 @@ func (svc namespace) Create(ctx context.Context, new *types.Namespace) (*types.N
 
 		aProps.setChanged(new)
 
-		if err = store.CreateComposeNamespace(ctx, svc.store, new); err != nil {
+		if err = store.CreateComposeNamespace(ctx, s, new); err != nil {
+			return err
+		}
+
+		// Лицензионный авторезерв слота в той же транзакции (отказ откатывает
+		// и создание пространства — атомарно по FR-016).
+		if err = licenseAutoReserveSlot(ctx, s, new); err != nil {
 			return err
 		}
 
@@ -612,7 +635,10 @@ func (svc namespace) updater(ctx context.Context, namespaceID uint64, action fun
 		}
 
 		if changes&namespaceChanged > 0 {
-			if err = store.UpdateComposeNamespace(ctx, svc.store, ns); err != nil {
+			if err = licenseHookOnNamespaceUpdate(ctx, s, old, ns); err != nil {
+				return err
+			}
+			if err = store.UpdateComposeNamespace(ctx, s, ns); err != nil {
 				return err
 			}
 		}

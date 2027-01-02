@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +16,15 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
+
+// Уникальные ID namespace на прогон теста: sqlite in-memory собран с
+// cache=shared, при живом чужом коннекте БД общая — фиксированный 4242
+// давал "not unique" между тестами пакета.
+var ransomTestNsSeq uint64 = 424200
+
+func nextRansomTestNsID() uint64 {
+	return atomic.AddUint64(&ransomTestNsSeq, 1)
+}
 
 // fakeRansomRecords — in-memory RecordService для unit-тестов логики
 // инцидентов (без compose-стека: RBAC покрывает REST-слой отдельно).
@@ -169,7 +179,7 @@ func ransomCondMatches(r *types.Record, cond string) bool {
 
 // newRansomTestStore — sqlite in-memory со схемой compose + namespace backup
 // и модулями ransom_incidents/sources/snapshots.
-func newRansomTestStore(t *testing.T) store.Storer {
+func newRansomTestStore(t *testing.T) (store.Storer, uint64) {
 	req := require.New(t)
 	ctx := context.Background()
 	s, err := sqlite.ConnectInMemory(ctx)
@@ -183,7 +193,8 @@ func newRansomTestStore(t *testing.T) store.Storer {
 	})
 	req.NoError(store.Upgrade(ctx, zap.NewNop(), s))
 
-	ns := &types.Namespace{ID: 4242, Name: "Backup", Slug: "backup", Enabled: true}
+	nsID := nextRansomTestNsID()
+	ns := &types.Namespace{ID: nsID, Name: "Backup", Slug: fmt.Sprintf("backup-%d", nsID), Enabled: true}
 	req.NoError(store.CreateComposeNamespace(ctx, s, ns))
 
 	mkModule := func(id uint64, handle string, fields ...string) {
@@ -202,18 +213,18 @@ func newRansomTestStore(t *testing.T) store.Storer {
 			}))
 		}
 	}
-	mkModule(9101, "ransom_incidents",
+	mkModule(nsID*10+1, "ransom_incidents",
 		"name", "severity", "status", "confidence", "signal_source", "source", "hostname",
 		"host_key", "first_signal_at", "last_signal_at", "detectors", "evidence",
 		"clean_snapshot", "dirty_snapshot_ids", "protection", "protection_warnings",
 		"cooldown_until", "resolved_at", "resolved_by", "history")
-	mkModule(9102, "sources", "name", "ransom_status", "ransom_incident", "ransom_lock_at")
-	mkModule(9103, "snapshots", "source", "restorable", "ransom_status", "scan_status", "createdAt")
-	return s
+	mkModule(nsID*10+2, "sources", "name", "ransom_status", "ransom_incident", "ransom_lock_at")
+	mkModule(nsID*10+3, "snapshots", "source", "restorable", "ransom_status", "scan_status", "createdAt")
+	return s, nsID
 }
 
-func seedRansomSource(t *testing.T, f *fakeRansomRecords, id uint64, status string) *types.Record {
-	rec := &types.Record{ID: id, NamespaceID: 4242, ModuleID: 9102, Values: types.RecordValueSet{
+func seedRansomSource(t *testing.T, f *fakeRansomRecords, nsID, id uint64, status string) *types.Record {
+	rec := &types.Record{ID: id, NamespaceID: nsID, ModuleID: nsID*10 + 2, Values: types.RecordValueSet{
 		{Name: "name", Value: "demo-fs"},
 		{Name: "ransom_status", Value: status},
 	}}
@@ -235,13 +246,14 @@ func TestUpsertRansomIncident_DedupAndEscalate(t *testing.T) {
 		ransomUpdate = prevGateway[3].(func(context.Context, *types.Record) (*types.Record, *types.RecordValueErrorSet, error))
 	})
 
-	DefaultStore = newRansomTestStore(t)
+	var nsID uint64
+	DefaultStore, nsID = newRansomTestStore(t)
 	fake := newFakeRansomRecords()
 	ransomFindByID = fake.FindByID
 	ransomFind = fake.Find
 	ransomCreate = fake.Create
 	ransomUpdate = fake.Update
-	seedRansomSource(t, fake, 7001, RansomSourceProtected)
+	seedRansomSource(t, fake, nsID, 7001, RansomSourceProtected)
 
 	in := RansomIncidentInput{
 		Severity: RansomSeverityHigh, Confidence: 80, SignalSource: RansomSignalSyslog,
@@ -250,7 +262,7 @@ func TestUpsertRansomIncident_DedupAndEscalate(t *testing.T) {
 			map[string]interface{}{"ruleCode": "shadow_delete_vssadmin"},
 		}},
 	}
-	rec, created, err := UpsertRansomIncident(ctx, 4242, in)
+	rec, created, err := UpsertRansomIncident(ctx, nsID, in)
 	req.NoError(err)
 	req.True(created)
 	req.Equal(RansomSeverityHigh, ransomValue(rec, "severity"))
@@ -262,7 +274,7 @@ func TestUpsertRansomIncident_DedupAndEscalate(t *testing.T) {
 	in2.Confidence = 95
 	in2.SignalSource = RansomSignalCanary
 	in2.Detector = "canary"
-	rec2, created2, err := UpsertRansomIncident(ctx, 4242, in2)
+	rec2, created2, err := UpsertRansomIncident(ctx, nsID, in2)
 	req.NoError(err)
 	req.False(created2)
 	req.Equal(rec.ID, rec2.ID)
@@ -273,7 +285,7 @@ func TestUpsertRansomIncident_DedupAndEscalate(t *testing.T) {
 	req.Contains(ransomValue(rec2, "detectors"), "canary")
 
 	// источник заблокирован
-	src, _, err := fake.FindByID(ctx, 4242, 9102, 7001)
+	src, _, err := fake.FindByID(ctx, nsID, nsID*10+2, 7001)
 	req.NoError(err)
 	req.Equal(RansomSourceBlocked, ransomValue(src, "ransom_status"))
 	req.Equal(strconv.FormatUint(rec.ID, 10), ransomValue(src, "ransom_incident"))
@@ -293,38 +305,39 @@ func TestUpsertRansomIncident_CooldownSuppressesWeakSignal(t *testing.T) {
 		ransomUpdate = prevGateway[3].(func(context.Context, *types.Record) (*types.Record, *types.RecordValueErrorSet, error))
 	})
 
-	DefaultStore = newRansomTestStore(t)
+	var nsID uint64
+	DefaultStore, nsID = newRansomTestStore(t)
 	fake := newFakeRansomRecords()
 	ransomFindByID = fake.FindByID
 	ransomFind = fake.Find
 	ransomCreate = fake.Create
 	ransomUpdate = fake.Update
-	seedRansomSource(t, fake, 7002, RansomSourceProtected)
+	seedRansomSource(t, fake, nsID, 7002, RansomSourceProtected)
 
 	strong := RansomIncidentInput{
 		Severity: RansomSeverityHigh, Confidence: 88, SignalSource: RansomSignalCanary,
 		SourceID: 7002, Detector: "canary",
 	}
-	rec, created, err := UpsertRansomIncident(ctx, 4242, strong)
+	rec, created, err := UpsertRansomIncident(ctx, nsID, strong)
 	req.NoError(err)
 	req.True(created)
 
 	// закрываем как ложную тревогу → cooldown 10 минут
-	_, err = SetRansomIncidentStatus(ctx, 4242, rec.ID, RansomStatusFalsePositive, "test", "tester")
+	_, err = SetRansomIncidentStatus(ctx, nsID, rec.ID, RansomStatusFalsePositive, "test", "tester")
 	req.NoError(err)
-	src, _, _ := fake.FindByID(ctx, 4242, 9102, 7002)
+	src, _, _ := fake.FindByID(ctx, nsID, nsID*10+2, 7002)
 	req.Equal(RansomSourceProtected, ransomValue(src, "ransom_status"))
 
 	weak := RansomIncidentInput{
 		Severity: RansomSeverityMedium, Confidence: 55, SignalSource: RansomSignalDelta,
 		SourceID: 7002, Detector: "delta",
 	}
-	_, created, err = UpsertRansomIncident(ctx, 4242, weak)
+	_, created, err = UpsertRansomIncident(ctx, nsID, weak)
 	req.NoError(err)
 	req.False(created, "weak signal within cooldown must be suppressed")
 
 	// канарейка пробивает cooldown
-	_, created, err = UpsertRansomIncident(ctx, 4242, strong)
+	_, created, err = UpsertRansomIncident(ctx, nsID, strong)
 	req.NoError(err)
 	req.True(created, "canary must bypass cooldown")
 }
@@ -343,44 +356,45 @@ func TestSetRansomIncidentStatus_Transitions(t *testing.T) {
 		ransomUpdate = prevGateway[3].(func(context.Context, *types.Record) (*types.Record, *types.RecordValueErrorSet, error))
 	})
 
-	DefaultStore = newRansomTestStore(t)
+	var nsID uint64
+	DefaultStore, nsID = newRansomTestStore(t)
 	fake := newFakeRansomRecords()
 	ransomFindByID = fake.FindByID
 	ransomFind = fake.Find
 	ransomCreate = fake.Create
 	ransomUpdate = fake.Update
-	seedRansomSource(t, fake, 7003, RansomSourceProtected)
+	seedRansomSource(t, fake, nsID, 7003, RansomSourceProtected)
 
-	rec, _, err := UpsertRansomIncident(ctx, 4242, RansomIncidentInput{
+	rec, _, err := UpsertRansomIncident(ctx, nsID, RansomIncidentInput{
 		Severity: RansomSeverityHigh, Confidence: 90, SignalSource: RansomSignalCanary,
 		SourceID: 7003, Detector: "canary",
 	})
 	req.NoError(err)
 
 	// недопустимый переход new -> new
-	_, err = SetRansomIncidentStatus(ctx, 4242, rec.ID, RansomStatusNew, "", "x")
+	_, err = SetRansomIncidentStatus(ctx, nsID, rec.ID, RansomStatusNew, "", "x")
 	req.Error(err)
 
-	_, err = SetRansomIncidentStatus(ctx, 4242, rec.ID, RansomStatusAcknowledged, "принял", "operator")
+	_, err = SetRansomIncidentStatus(ctx, nsID, rec.ID, RansomStatusAcknowledged, "принял", "operator")
 	req.NoError(err)
-	cur, _, _ := fake.FindByID(ctx, 4242, 9101, rec.ID)
+	cur, _, _ := fake.FindByID(ctx, nsID, nsID*10+1, rec.ID)
 	req.Equal(RansomStatusAcknowledged, ransomValue(cur, "status"))
 	req.Contains(ransomValue(cur, "history"), "operator")
 
-	_, err = SetRansomIncidentStatus(ctx, 4242, rec.ID, RansomStatusResolved, "done", "operator")
+	_, err = SetRansomIncidentStatus(ctx, nsID, rec.ID, RansomStatusResolved, "done", "operator")
 	req.NoError(err)
-	cur, _, _ = fake.FindByID(ctx, 4242, 9101, rec.ID)
+	cur, _, _ = fake.FindByID(ctx, nsID, nsID*10+1, rec.ID)
 	req.NotEmpty(ransomValue(cur, "resolved_at"))
 	req.Equal("operator", ransomValue(cur, "resolved_by"))
 	cool, _ := time.Parse(time.RFC3339, ransomValue(cur, "cooldown_until"))
 	req.True(cool.After(time.Now()))
 
 	// терминальный статус финален
-	_, err = SetRansomIncidentStatus(ctx, 4242, rec.ID, RansomStatusAcknowledged, "", "x")
+	_, err = SetRansomIncidentStatus(ctx, nsID, rec.ID, RansomStatusAcknowledged, "", "x")
 	req.Error(err)
 
 	// источник разблокирован
-	src, _, _ := fake.FindByID(ctx, 4242, 9102, 7003)
+	src, _, _ := fake.FindByID(ctx, nsID, nsID*10+2, 7003)
 	req.Equal(RansomSourceProtected, ransomValue(src, "ransom_status"))
 }
 

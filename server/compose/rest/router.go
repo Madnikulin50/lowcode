@@ -5,6 +5,7 @@ import (
 
 	"github.com/madnikulin50/lowcode/server/compose/rest/handlers"
 	"github.com/madnikulin50/lowcode/server/pkg/auth"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 )
 
 func MountRoutes() func(r chi.Router) {
@@ -36,6 +37,11 @@ func MountRoutes() func(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.HttpTokenValidator("api"))
 
+			// Лицензионная проверка пространств (specs/010): бизнес-отказы
+			// 403 до handler; классификация по пути, см. pkg/license.
+			r.Use(license.NamespaceHTTPMiddleware())
+			r.Get("/license/availability", licenseAvailabilityGet)
+
 			handlers.NewPermissions(Permissions{}.New()).MountRoutes(r)
 			handlers.NewNamespace(namespace).MountRoutes(r)
 			handlers.NewPage(page).MountRoutes(r)
@@ -61,6 +67,7 @@ func MountRoutes() func(r chi.Router) {
 			MountResourceVersionRoutes(r)
 			MountRecordDraftRoutes(r)
 			MountKafkaIngestRoutes(r)
+			MountRansomRoutes(r)
 			MountStockReorderRoutes(r)
 			MountMCPHTTPBridge(r)
 			MountAIResponsesRoutes(r)

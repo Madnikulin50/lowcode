@@ -12,10 +12,10 @@ import (
 
 type RAGService struct {
 	store    *rag.Store
-	embedder *rag.Embedder
+	embedder rag.TextEmbedder
 }
 
-func NewRAGService(store *rag.Store, embedder *rag.Embedder) *RAGService {
+func NewRAGService(store *rag.Store, embedder rag.TextEmbedder) *RAGService {
 	return &RAGService{store: store, embedder: embedder}
 }
 

@@ -34,6 +34,18 @@ type (
 		// optional actionlog filter function called after the generated function
 		Actionlog func(*Store, actionlogType.Filter) ([]goqu.Expression, actionlogType.Filter, error)
 
+		// optional aiWorker filter function called after the generated function
+		AiWorker func(*Store, systemType.AiWorkerFilter) ([]goqu.Expression, systemType.AiWorkerFilter, error)
+
+		// optional aiWorkerDocument filter function called after the generated function
+		AiWorkerDocument func(*Store, systemType.AiWorkerDocumentFilter) ([]goqu.Expression, systemType.AiWorkerDocumentFilter, error)
+
+		// optional aiWorkerPipeline filter function called after the generated function
+		AiWorkerPipeline func(*Store, systemType.AiWorkerPipelineFilter) ([]goqu.Expression, systemType.AiWorkerPipelineFilter, error)
+
+		// optional aiWorkerRun filter function called after the generated function
+		AiWorkerRun func(*Store, systemType.AiWorkerRunFilter) ([]goqu.Expression, systemType.AiWorkerRunFilter, error)
+
 		// optional anomalyBaseline filter function called after the generated function
 		AnomalyBaseline func(*Store, anomalyType.BaselineFilter) ([]goqu.Expression, anomalyType.BaselineFilter, error)
 
@@ -242,6 +254,140 @@ func ActionlogFilter(d drivers.Dialect, f actionlogType.Filter) (ee []goqu.Expre
 
 	if len(f.ActorID) > 0 {
 		ee = append(ee, goqu.C("actor_id").In(f.ActorID))
+	}
+
+	return ee, f, err
+}
+
+// AiWorkerFilter returns logical expressions
+//
+// This function is called from Store.QueryAiWorkers() and can be extended
+// by setting Store.Filters.AiWorker. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AiWorkerFilter(d drivers.Dialect, f systemType.AiWorkerFilter) (ee []goqu.Expression, _ systemType.AiWorkerFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.WorkerID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.WorkerID))
+	}
+
+	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
+		ee = append(ee, goqu.C("handle").Eq(f.Handle))
+	}
+
+	if val := strings.TrimSpace(f.TemplateKey); len(val) > 0 {
+		ee = append(ee, goqu.C("template_key").Eq(f.TemplateKey))
+	}
+
+	if f.Query != "" {
+		ee = append(ee, goqu.Or(
+			goqu.C("handle").ILike("%"+f.Query+"%"),
+			goqu.C("name").ILike("%"+f.Query+"%"),
+		))
+	}
+
+	return ee, f, err
+}
+
+// AiWorkerDocumentFilter returns logical expressions
+//
+// This function is called from Store.QueryAiWorkerDocuments() and can be extended
+// by setting Store.Filters.AiWorkerDocument. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AiWorkerDocumentFilter(d drivers.Dialect, f systemType.AiWorkerDocumentFilter) (ee []goqu.Expression, _ systemType.AiWorkerDocumentFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.DocumentID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.DocumentID))
+	}
+
+	if f.WorkerID > 0 {
+		ee = append(ee, goqu.C("worker_id").Eq(f.WorkerID))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	return ee, f, err
+}
+
+// AiWorkerPipelineFilter returns logical expressions
+//
+// This function is called from Store.QueryAiWorkerPipelines() and can be extended
+// by setting Store.Filters.AiWorkerPipeline. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AiWorkerPipelineFilter(d drivers.Dialect, f systemType.AiWorkerPipelineFilter) (ee []goqu.Expression, _ systemType.AiWorkerPipelineFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.PipelineID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.PipelineID))
+	}
+
+	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
+		ee = append(ee, goqu.C("handle").Eq(f.Handle))
+	}
+
+	if f.Query != "" {
+		ee = append(ee, goqu.Or(
+			goqu.C("handle").ILike("%"+f.Query+"%"),
+			goqu.C("name").ILike("%"+f.Query+"%"),
+		))
+	}
+
+	return ee, f, err
+}
+
+// AiWorkerRunFilter returns logical expressions
+//
+// This function is called from Store.QueryAiWorkerRuns() and can be extended
+// by setting Store.Filters.AiWorkerRun. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AiWorkerRunFilter(d drivers.Dialect, f systemType.AiWorkerRunFilter) (ee []goqu.Expression, _ systemType.AiWorkerRunFilter, err error) {
+
+	if len(f.RunID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.RunID))
+	}
+
+	if f.ParentID > 0 {
+		ee = append(ee, goqu.C("parent_id").Eq(f.ParentID))
+	}
+
+	if f.UserID > 0 {
+		ee = append(ee, goqu.C("user_id").Eq(f.UserID))
+	}
+
+	if f.NamespaceID > 0 {
+		ee = append(ee, goqu.C("namespace_id").Eq(f.NamespaceID))
+	}
+
+	if f.SubjectID > 0 {
+		ee = append(ee, goqu.C("subject_id").Eq(f.SubjectID))
+	}
+
+	if val := strings.TrimSpace(f.Kind); len(val) > 0 {
+		ee = append(ee, goqu.C("kind").Eq(f.Kind))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
 	}
 
 	return ee, f, err

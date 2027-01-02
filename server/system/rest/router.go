@@ -60,6 +60,15 @@ func MountRoutes() func(r chi.Router) {
 
 			// LLM server pool (hand-written REST, see llm_pool.go)
 			MountLLMPoolRoutes(r)
+
+			// AI worker document library (hand-written REST, see ai_worker_document.go)
+			MountAiWorkerDocumentRoutes(r)
+
+			// AI workers, pipelines and run journal (hand-written REST, see ai_worker.go)
+			MountAiWorkerRoutes(r)
+
+			// License (hand-written REST, see license.go)
+			MountLicenseRoutes(r)
 		})
 	}
 }

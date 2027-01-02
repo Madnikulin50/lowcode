@@ -375,6 +375,10 @@ func defaultValidator(svc RecordService) recordValuesValidator {
 
 // lookup fn() orchestrates record lookup, namespace preload and check
 func (svc record) lookup(ctx context.Context, namespaceID, moduleID uint64, lookup func(*types.Module, *recordActionProps) (*types.Record, error)) (r *types.Record, dd *types.RecordValueErrorSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, nil, err
+	}
+
 	var (
 		ns     *types.Namespace
 		m      *types.Module
@@ -531,10 +535,18 @@ func (svc record) bumpRecordCache(moduleID uint64) {
 // Report generates report for a given module using metrics, dimensions and filter
 // @note will eventually be removed in favor of the system report endpoints
 func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string) (any, error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.ReportWithOptions(ctx, namespaceID, moduleID, metrics, dimensions, f, 0, "")
 }
 
 func (svc record) ReportWithOptions(ctx context.Context, namespaceID, moduleID uint64, metrics, dimensions, f string, limit uint, sortBy string) (_ any, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	if limit > 1000 {
 		return nil, fmt.Errorf("report limit %d exceeds maximum 1000", limit)
 	}
@@ -831,6 +843,10 @@ func (svc record) connectorReportEntries(ctx context.Context, m *types.Module) (
 // DatasourcePreview runs the datasource steps from the given (unsaved) config
 // and returns the first `limit` rows as a frame
 func (svc record) DatasourcePreview(ctx context.Context, namespaceID, moduleID uint64, ds types.ModuleConfigDataSource, limit uint) (*datasources.Frame, error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	if limit == 0 {
 		limit = 20
 	}
@@ -939,6 +955,10 @@ func (svc record) Find(ctx context.Context, filter types.RecordFilter) (set type
 			return err
 		}
 
+		if err = checkLicenseNSBusiness(ctx, m.NamespaceID); err != nil {
+			return err
+		}
+
 		if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
 			return RecordErrNotAllowedToSearch()
 		}
@@ -988,6 +1008,10 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 
 	err = func() error {
 		if m, err = loadModule(ctx, svc.store, filter.NamespaceID, filter.ModuleID); err != nil {
+			return err
+		}
+
+		if err = checkLicenseNSBusiness(ctx, m.NamespaceID); err != nil {
 			return err
 		}
 
@@ -1151,6 +1175,10 @@ func (svc record) searchSensitive(ctx context.Context, userID uint64, namespace 
 
 // SearchRevisions returns iterator for revisions of a record
 func (svc record) SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		aProps = &recordActionProps{record: &types.Record{NamespaceID: namespaceID, ModuleID: moduleID, ID: recordID}}
 
@@ -1189,6 +1217,10 @@ func (svc record) SearchRevisions(ctx context.Context, namespaceID, moduleID, re
 // revision. The result is saved as a regular update, so it gets a new
 // revision, goes through permission checks and fires the update events.
 func (svc record) RestoreRevision(ctx context.Context, namespaceID, moduleID, recordID uint64, revision int) (rec *types.Record, dd *types.RecordValueErrorSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, nil, err
+	}
+
 	var (
 		aProps = &recordActionProps{record: &types.Record{NamespaceID: namespaceID, ModuleID: moduleID, ID: recordID}}
 
@@ -1272,6 +1304,11 @@ func (svc record) RecordImport(ctx context.Context, err error) error {
 
 // RecordExport records that the export has occurred
 func (svc record) RecordExport(ctx context.Context, f types.RecordFilter) (err error) {
+	if f.NamespaceID > 0 {
+		if err := checkLicenseNSBusiness(ctx, f.NamespaceID); err != nil {
+			return err
+		}
+	}
 	return svc.recordAction(ctx, &recordActionProps{filter: &f}, RecordActionExport, err)
 }
 
@@ -1282,7 +1319,7 @@ func (svc record) Bulk(ctx context.Context, skipFailed bool, oo ...*types.Record
 	rr = make([]types.RecordBulkOperationResult, len(oo))
 
 	err = func() error {
-		// pre-verify all
+		// pre-verify all (license: атомарный отказ до первого элемента)
 		for _, p := range oo {
 			switch p.Operation {
 			case types.OperationTypeCreate,
@@ -1292,6 +1329,12 @@ func (svc record) Bulk(ctx context.Context, skipFailed bool, oo ...*types.Record
 				// ok
 			default:
 				return RecordErrUnknownBulkOperation(&recordActionProps{bulkOperation: string(p.Operation)})
+			}
+
+			if p.Record != nil && p.Record.NamespaceID > 0 {
+				if err := checkLicenseNSBusiness(ctx, p.Record.NamespaceID); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -1499,6 +1542,12 @@ func parseRecordIDsFromQuery(q string) []uint64 {
 
 // BulkModifyByFilter performs bulk record operations based on the provided filter query.
 func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, values types.RecordValueSet, operation types.OperationType) (err error) {
+	if f.NamespaceID > 0 {
+		if err := checkLicenseNSBusiness(ctx, f.NamespaceID); err != nil {
+			return err
+		}
+	}
+
 	if ids := parseRecordIDsFromQuery(f.Query); len(ids) > 0 {
 		switch operation {
 		case types.OperationTypeDelete:
@@ -2100,6 +2149,10 @@ func (svc record) patch(ctx context.Context, upd *types.Record, values types.Rec
 }
 
 func (svc record) Create(ctx context.Context, new *types.Record) (rec *types.Record, dd *types.RecordValueErrorSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, new.NamespaceID); err != nil {
+		return nil, nil, err
+	}
+
 	var (
 		aProps = &recordActionProps{record: new}
 	)
@@ -2171,6 +2224,10 @@ func (svc record) procCreate(ctx context.Context, invokerID uint64, m *types.Mod
 }
 
 func (svc record) Update(ctx context.Context, upd *types.Record) (rec *types.Record, dd *types.RecordValueErrorSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, upd.NamespaceID); err != nil {
+		return nil, nil, err
+	}
+
 	var (
 		aProps = &recordActionProps{record: upd}
 	)
@@ -2417,6 +2474,10 @@ func (svc record) processUndelete(ctx context.Context, undel *types.Record, name
 // Before and after each record is deleted beforeDelete and afterDelete events are emitted
 // If beforeRecord aborts the action it does so for that specific record only
 func (svc record) DeleteByID(ctx context.Context, namespaceID, moduleID uint64, recordIDs ...uint64) (err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		aProps = &recordActionProps{
 			namespace: &types.Namespace{ID: namespaceID},
@@ -2481,6 +2542,10 @@ func (svc record) DeleteByID(ctx context.Context, namespaceID, moduleID uint64, 
 }
 
 func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64, recordIDs ...uint64) (err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		aProps = &recordActionProps{
 			namespace: &types.Namespace{ID: namespaceID},
@@ -2542,6 +2607,10 @@ func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64
 }
 
 func (svc record) Organize(ctx context.Context, namespaceID, moduleID, recordID uint64, posField, position, filter, grpField, group string) (err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		ns *types.Namespace
 		m  *types.Module
@@ -2728,6 +2797,10 @@ func (svc record) Organize(ctx context.Context, namespaceID, moduleID, recordID 
 }
 
 func (svc record) Validate(ctx context.Context, rec *types.Record) error {
+	if err := checkLicenseNSBusiness(ctx, rec.NamespaceID); err != nil {
+		return err
+	}
+
 	if m, err := loadModule(ctx, svc.store, rec.NamespaceID, rec.ModuleID); err != nil {
 		return err
 	} else {
@@ -2740,6 +2813,10 @@ func (svc record) Validate(ctx context.Context, rec *types.Record) error {
 //
 // For backward compatibility (of controllers), it returns module+record
 func (svc record) TriggerScript(ctx context.Context, namespaceID, moduleID, recordID uint64, rvs types.RecordValueSet, script string) (*types.Module, *types.Record, error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, nil, err
+	}
+
 	var (
 		ns, m, r, err = loadRecordCombo(ctx, svc.store, svc.dal, namespaceID, moduleID, recordID)
 	)
@@ -2810,6 +2887,9 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 
 	err = func() error {
 		ns, m, err = loadModuleCombo(ctx, svc.store, f.NamespaceID, f.ModuleID)
+		if err = checkLicenseNSBusiness(ctx, ns.ID); err != nil {
+			return err
+		}
 		if err != nil {
 			return err
 		}
@@ -2941,6 +3021,10 @@ func (svc record) Iterator(ctx context.Context, f types.RecordFilter, fn eventbu
 
 // DupDetection check for any duplicate records and returns error for strict duplication
 func (svc record) DupDetection(ctx context.Context, m *types.Module, rec *types.Record) (out *types.RecordValueErrorSet, err error) {
+	if err := checkLicenseNSBusiness(ctx, m.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	if m == nil || rec == nil {
 		return
 	}

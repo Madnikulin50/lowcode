@@ -20,6 +20,7 @@
 ** [Email Relay](modules/devops-guide/email-relay.md)
 ** [Sink Route](modules/devops-guide/sink-route.md)
 ** [Pdf Renderer](modules/devops-guide/pdf-renderer.md)
+** [AI Workers](modules/devops-guide/ai-workers.md)
 ** [Server Plugins](modules/devops-guide/server-plugins/index.md)
 ** [Installing Sass](modules/devops-guide/installing-sass/index.md)
 

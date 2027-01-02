@@ -53,6 +53,10 @@ func (svc *importSession) indexOf(userID, sessionID uint64) int {
 }
 
 func (svc *importSession) Create(ctx context.Context, f io.ReadSeeker, name, contentType string, namespaceID, moduleID uint64) (_ *RecordImportSession, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	svc.l.Lock()
 	defer svc.l.Unlock()
 

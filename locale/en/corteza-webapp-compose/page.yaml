@@ -179,6 +179,33 @@ public:
       title: '{{name}} - Viewing Record'
 
 aiChat:
+  myRuns:
+    show: My runs
+    hide: Hide runs
+    title: My runs
+    close: Close
+    empty: No runs yet
+    expand: Details
+    collapse: Collapse
+    cancel: Cancel
+    repeat: Repeat
+    all-namespaces: All my namespaces
+    status:
+      all: All statuses
+      done: Done
+      failed: Failed
+      running: Running
+      denied: Denied
+      cancelled: Cancelled
+  worker:
+    denied: 'Worker call denied: no permission, no license, or the worker is disabled.'
+  launcher:
+    mode:
+      assistant: Assistant
+      worker: Worker
+      pipeline: Pipeline
+    topic-placeholder: Topic or question
+    start: Start
   greeting: I'm LowCooode AI assistant
   startPrompt: prompt for start AI magic...
   sendMessage:

@@ -30,6 +30,7 @@ system:
     connections: Соединения
     code-snippets: Сниппеты кода
     ai: ИИ
+    license: Лицензия
     apidocs: Документация API
     sensitivityLevel: Уровни чувствительности
     permissions: Права доступа

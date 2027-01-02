@@ -5754,4 +5754,24 @@ export default class Compose {
             ...extra,
         }).then(result => stdResolve(result))
     }
+    // License availability (specs/010-namespace-agent-licensing, hand-written)
+    async licenseAvailability (extra: AxiosRequestConfig = {}): Promise<KV> {
+      const cfg: AxiosRequestConfig = {
+        ...extra,
+        method: 'get',
+        url: '/license/availability',
+      }
+      return this.api().request(cfg).then(result => stdResolve(result))
+    }
+
+    // ИИ-работники, доступные вызывающему в namespace чата
+    // (openspec/changes/add-ai-workers, hand-written)
+    async aiWorkerOptions (a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+      const cfg: AxiosRequestConfig = {
+        ...extra,
+        method: 'get',
+        url: '/namespace/' + encodeURIComponent(String(a.namespaceID)) + '/ai-workers',
+      }
+      return this.api().request(cfg).then(result => stdResolve(result))
+    }
 }

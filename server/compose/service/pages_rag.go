@@ -11,6 +11,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/compose/types"
 	"github.com/madnikulin50/lowcode/server/pkg/auth"
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/locale"
 	"github.com/madnikulin50/lowcode/server/pkg/rag"
 	"go.uber.org/zap"
@@ -33,7 +34,7 @@ type pagesFinder interface {
 
 type PagesRAGService struct {
 	store      *rag.Store
-	embedder   *rag.Embedder
+	embedder   rag.TextEmbedder
 	log        *zap.Logger
 	pages      pagesFinder
 	namespaces NamespaceService
@@ -43,7 +44,7 @@ type PagesRAGService struct {
 	progress   PagesRAGProgress
 }
 
-func NewPagesRAGService(store *rag.Store, embedder *rag.Embedder, log *zap.Logger, pages pagesFinder, namespaces NamespaceService, rec RecordService, locale ResourceTranslationsManagerService) *PagesRAGService {
+func NewPagesRAGService(store *rag.Store, embedder rag.TextEmbedder, log *zap.Logger, pages pagesFinder, namespaces NamespaceService, rec RecordService, locale ResourceTranslationsManagerService) *PagesRAGService {
 	return &PagesRAGService{store: store, embedder: embedder, log: log, pages: pages, namespaces: namespaces, record: rec, locale: locale}
 }
 
@@ -288,6 +289,17 @@ func (s *PagesRAGService) fetchBlockData(ctx context.Context, p *types.Page, blo
 			dataText = ""
 		}
 	}()
+
+	// Лицензионный пропуск блока нелицензированного пространства (FR-021):
+	// 0 обращений к записям/эмбеддингам, Debug-лог, per-block recover выше
+	// сохраняет обход остальных блоков страницы.
+	if err := checkLicenseNSBusiness(ctx, p.NamespaceID); err != nil {
+		s.log.Debug("pages RAG: block skipped by license",
+			zap.Uint64("pageID", p.ID),
+			zap.Uint64("blockID", block.BlockID),
+			zap.String("code", license.CodeOf(err)))
+		return ""
+	}
 
 	switch block.Kind {
 	case "Metric":

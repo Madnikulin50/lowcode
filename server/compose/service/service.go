@@ -12,13 +12,13 @@ import (
 	discoveryService "github.com/madnikulin50/lowcode/server/discovery/service"
 	"github.com/madnikulin50/lowcode/server/pkg/actionlog"
 	"github.com/madnikulin50/lowcode/server/pkg/aiagent"
-	"github.com/madnikulin50/lowcode/server/pkg/chat"
 	"github.com/madnikulin50/lowcode/server/pkg/corredor"
 	"github.com/madnikulin50/lowcode/server/pkg/dal"
 	"github.com/madnikulin50/lowcode/server/pkg/eventbus"
 	"github.com/madnikulin50/lowcode/server/pkg/filter"
 	"github.com/madnikulin50/lowcode/server/pkg/healthcheck"
 	"github.com/madnikulin50/lowcode/server/pkg/id"
+	"github.com/madnikulin50/lowcode/server/pkg/llmpool"
 	"github.com/madnikulin50/lowcode/server/pkg/locale"
 	"github.com/madnikulin50/lowcode/server/pkg/logger"
 	"github.com/madnikulin50/lowcode/server/pkg/objstore"
@@ -254,11 +254,15 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 	if err != nil {
 		panic(fmt.Errorf("rag store: %w", err))
 	}
-	ollamaHost := chat.EffectiveOllamaURL()
-	DefaultRAG = NewRAGService(ragStore, rag.NewEmbedder(ollamaHost, "nomic-embed-text"))
+	embedder := EffectiveRAGEmbedder(llmpool.Default)
+	DefaultRAG = NewRAGService(ragStore, embedder)
 
-	DefaultPagesRAG = NewPagesRAGService(ragStore, rag.NewEmbedder(ollamaHost, "nomic-embed-text"), log, DefaultPage, DefaultNamespace, DefaultRecord, DefaultResourceTranslation)
+	DefaultPagesRAG = NewPagesRAGService(ragStore, embedder, log, DefaultPage, DefaultNamespace, DefaultRecord, DefaultResourceTranslation)
 	DefaultPagesRAG.StartDailyCrawl(ctx)
+
+	// ИИ-работники: раннер, менеджер конвейеров и индексер библиотек
+	// документов — над тем же rag.Store и compose-инструментами
+	InitAiWorkerRuntime(ctx, log, ragStore)
 
 	RegisterIteratorProviders()
 

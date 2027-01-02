@@ -104,6 +104,12 @@ func (ctrl *Chat) Agents(ctx context.Context) (interface{}, error) {
 	return aiagent.CatalogPayload(), nil
 }
 
+// AiWorkerOptions — работники, доступные вызывающему в namespace чата
+// (право call + namespace + лицензия; spec ai-worker-definitions).
+func (ctrl *Chat) AiWorkerOptions(ctx context.Context, namespaceID uint64) (interface{}, error) {
+	return service.AiWorkerChatOptions(ctx, namespaceID)
+}
+
 func (ctrl *Chat) ProbeToolkits(ctx context.Context, rawURL, token string) (interface{}, error) {
 	base, err := aiagent.ValidConnectorURL(rawURL)
 	if err != nil {

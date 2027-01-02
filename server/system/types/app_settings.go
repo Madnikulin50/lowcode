@@ -434,6 +434,43 @@ type (
 
 		// External HTTP toolkits (GET {url}/meta). Empty = env seed (CMDB/BACKUP/INVEST_AGENT_URL).
 		Toolkits []AIToolkitEntry `kv:"toolkits,final" json:"toolkits"`
+
+		// EmbedModel — модель эмбеддингов для RAG (страницы и документы
+		// работников). Пусто — nomic-embed-text. Запросы идут через пул
+		// LLM-серверов, при отсутствии модели в пуле — напрямую в Ollama.
+		EmbedModel string `kv:"embed-model" json:"embedModel"`
+
+		// JournalRetentionDays — срок хранения записей журнала запусков
+		// работников и конвейеров, в днях. 0 — 90 дней.
+		JournalRetentionDays int `kv:"journal-retention-days" json:"journalRetentionDays"`
+
+		// MaxConcurrentPipelines — семафор одновременных запусков конвейеров.
+		// 0 — 2.
+		MaxConcurrentPipelines int `kv:"max-concurrent-pipelines" json:"maxConcurrentPipelines"`
+
+		// Web search for AI workers via a SearXNG-compatible service
+		// (RustXNG and alike). Disabled by default.
+		WebSearch WebSearchSettings `kv:"web-search" json:"web-search"`
+	}
+
+	// WebSearchSettings — интернет-поиск для ИИ-работников через
+	// SearXNG-совместимый сервис (основной целевой — RustXNG). Выключен по
+	// умолчанию: и глобальный выключатель, и адрес не заданы.
+	WebSearchSettings struct {
+		// Глобальный выключатель: полностью запрещает поиск для всех работников.
+		Enabled bool `kv:"enabled" json:"enabled"`
+
+		// Адрес сервиса, например http://rustxng:8080. Пусто — поиск не настроен.
+		URL string `kv:"url" json:"url"`
+
+		// Необязательный токен авторизации.
+		Token string `kv:"token" json:"token"`
+
+		// Таймаут запроса в секундах; 0 — значение по умолчанию (10 с).
+		Timeout int `kv:"timeout" json:"timeout"`
+
+		// Максимум результатов в одном вызове; 0 — значение по умолчанию (10).
+		MaxResults int `kv:"max-results" json:"maxResults"`
 	}
 
 	AIModelCatalogEntry struct {

@@ -2,7 +2,9 @@ package rulesgo
 
 import (
 	"context"
+
 	"fmt"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"strconv"
 	"strings"
 )
@@ -28,13 +30,18 @@ func (n *upsertExecutor) Execute(ctx context.Context, node ChainNode, ec *Execut
 	if err != nil {
 		return nil, err
 	}
-	if n.svc == nil {
-		return map[string]interface{}{"status": "crud_service_not_configured"}, nil
-	}
 
 	nsID := uint64(cfg.NamespaceID)
 	if v := uint64FromAny(ec.Get("namespaceID")); v > 0 {
+		// Лицензионная проверка целевого пространства upsert-узла (FR-020):
+		// до svc-check и до LookupModule.
+		if err := license.Default().CheckNamespaceBusiness(ctx, v); err != nil {
+			return nil, err
+		}
 		nsID = v
+	}
+	if n.svc == nil {
+		return map[string]interface{}{"status": "crud_service_not_configured"}, nil
 	}
 	modID := uint64(cfg.ModuleID)
 	if cfg.ModuleHandle != "" {

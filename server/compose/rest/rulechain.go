@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/madnikulin50/lowcode/server/compose/mcp/handlers"
 	"github.com/madnikulin50/lowcode/server/pkg/api"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"github.com/madnikulin50/lowcode/server/pkg/rulesgo"
 )
 
@@ -84,6 +85,12 @@ func (rc *RuleChain) Run(w http.ResponseWriter, r *http.Request) {
 
 	result, err := engine.RunWithLog(runCtx, chainID, input, triggerType)
 	if err != nil {
+		// Лицензионные отказы цепочки — реальный HTTP 403 с meta.code
+		// (не 200-конверт api.Send; specs/010 FR-019/FR-020).
+		if code := license.CodeOf(err); code != "" {
+			license.WriteHTTPError(w, http.StatusForbidden, err)
+			return
+		}
 		api.Send(w, r, err)
 		return
 	}

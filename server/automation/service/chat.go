@@ -45,6 +45,7 @@ func WorkflowChat() *workflowChat {
 		{
 			Name:        "create_workflow",
 			Description: "Create a new workflow with steps and paths",
+			Mutating:    true,
 			Params: []chat.ParamDef{
 				{Name: "name", Type: "string", Required: true, Description: "Workflow name (goes in meta.name, handle is auto-generated)"},
 				{Name: "handle", Type: "string", Required: false, Description: "URL-safe handle for the workflow"},

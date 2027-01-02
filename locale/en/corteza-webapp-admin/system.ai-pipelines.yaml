@@ -1,0 +1,29 @@
+title: Pipelines
+add: Create pipeline
+empty: No pipelines yet
+open: Open
+enabled-yes: Enabled
+enabled-no: Disabled
+new-title: New pipeline
+edit-title: Edit pipeline
+disable: Disable
+enable: Enable
+delete: Delete
+handle: Handle
+name: Name
+steps: Steps
+step-worker: Worker (handle)
+step-instruction: Step instruction (optional)
+step-add: Add step
+steps-invalid: At least two steps are required
+token-budget: Total token budget (0 — unlimited)
+step-prompt: Step prompt template
+synthesis-prompt: Synthesis prompt template
+substitutions-step: "Substitutions: {{topic}}, {{instruction}}, {{previous}}. Empty — built-in default. Mandatory answer sections are added by the system."
+substitutions-synthesis: "Substitutions: {{topic}}, {{steps}}. Empty — built-in default."
+reset-to-default: Reset to default
+save: Save
+col-name: Name
+col-handle: Handle
+col-steps: Steps
+col-enabled: Enabled

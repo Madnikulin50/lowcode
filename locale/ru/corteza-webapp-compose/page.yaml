@@ -176,6 +176,33 @@ public:
       title: '{{name}} - Просмотр записи'
 
 aiChat:
+  myRuns:
+    show: Мои запуски
+    hide: Скрыть запуски
+    title: Мои запуски
+    close: Закрыть
+    empty: Запусков пока нет
+    expand: Подробнее
+    collapse: Свернуть
+    cancel: Отменить
+    repeat: Повторить
+    all-namespaces: Все мои namespace
+    status:
+      all: Все статусы
+      done: Готов
+      failed: Ошибка
+      running: Выполняется
+      denied: Отклонён
+      cancelled: Отменён
+  worker:
+    denied: 'Вызов работника отклонён: нет права, лицензии или работник отключён.'
+  launcher:
+    mode:
+      assistant: Ассистент
+      worker: Работник
+      pipeline: Конвейер
+    topic-placeholder: Тема или вопрос
+    start: Запустить
   greeting: Я LowCooooode ИИ-ассистент
   startPrompt: Введите запрос к ИИ...
   sendMessage:

@@ -646,6 +646,71 @@ func (svc accessControl) List() (out []map[string]string) {
 			"any":  types.ComponentRbacResource(),
 			"op":   "llm-models.search",
 		},
+		{
+			"type": types.AiWorkerResourceType,
+			"any":  types.AiWorkerRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.AiWorkerResourceType,
+			"any":  types.AiWorkerRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.AiWorkerResourceType,
+			"any":  types.AiWorkerRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.AiWorkerResourceType,
+			"any":  types.AiWorkerRbacResource(0),
+			"op":   "call",
+		},
+		{
+			"type": types.AiWorkerPipelineResourceType,
+			"any":  types.AiWorkerPipelineRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.AiWorkerPipelineResourceType,
+			"any":  types.AiWorkerPipelineRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.AiWorkerPipelineResourceType,
+			"any":  types.AiWorkerPipelineRbacResource(0),
+			"op":   "delete",
+		},
+		{
+			"type": types.AiWorkerPipelineResourceType,
+			"any":  types.AiWorkerPipelineRbacResource(0),
+			"op":   "call",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ai-workers.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ai-worker.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ai-worker-pipelines.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ai-worker-pipeline.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "ai-worker-runs.read",
+		},
 	}
 
 	func(svc interface{}) {
@@ -1548,6 +1613,13 @@ func rbacResourceOperations(r string) map[string]bool {
 			"read":   true,
 			"update": true,
 		}
+	case types.AiWorkerResourceType, types.AiWorkerPipelineResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+			"call":   true,
+		}
 	case types.ComponentResourceType:
 		return map[string]bool{
 			"grant":                         true,
@@ -1587,6 +1659,11 @@ func rbacResourceOperations(r string) map[string]bool {
 			"llm-server.create":             true,
 			"llm-server.test":               true,
 			"llm-models.search":             true,
+			"ai-workers.search":             true,
+			"ai-worker.create":              true,
+			"ai-worker-pipelines.search":    true,
+			"ai-worker-pipeline.create":     true,
+			"ai-worker-runs.read":           true,
 		}
 	}
 

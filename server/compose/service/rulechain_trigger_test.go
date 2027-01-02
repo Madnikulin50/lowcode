@@ -13,7 +13,7 @@ func TestFileFieldKey(t *testing.T) {
 		{Name: "title", Value: "x"},
 	}}
 	got := fileFieldKey(rec, "file")
-	if got != "11,22" {
+	if got != "file=11,22" {
 		t.Fatalf("got %q", got)
 	}
 	if fileFieldKey(rec, "missing") != "" {

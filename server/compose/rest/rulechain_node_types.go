@@ -6,6 +6,7 @@ type nodeTypeDef struct {
 	Type         string          `json:"type"`
 	Label        string          `json:"label"`
 	Description  string          `json:"description"`
+	Service      string          `json:"service"`
 	ConfigFields []nodeTypeField `json:"configFields"`
 }
 

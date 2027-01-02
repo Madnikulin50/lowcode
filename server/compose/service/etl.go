@@ -79,6 +79,10 @@ func (svc *etl) FindByID(ctx context.Context, id uint64) (*types.ETLJob, error) 
 }
 
 func (svc *etl) Create(ctx context.Context, j *types.ETLJob) (*types.ETLJob, error) {
+	if err := checkLicenseNSBusiness(ctx, j.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	rs := rdbmsStore(svc.store)
 	if rs == nil {
 		return nil, errors.Internal("store type not supported")
@@ -95,6 +99,10 @@ func (svc *etl) Create(ctx context.Context, j *types.ETLJob) (*types.ETLJob, err
 }
 
 func (svc *etl) Update(ctx context.Context, j *types.ETLJob) (*types.ETLJob, error) {
+	if err := checkLicenseNSBusiness(ctx, j.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	rs := rdbmsStore(svc.store)
 	if rs == nil {
 		return nil, errors.Internal("store type not supported")
@@ -127,6 +135,18 @@ func (svc *etl) Delete(ctx context.Context, id uint64) error {
 }
 
 func (svc *etl) Run(ctx context.Context, id uint64) error {
+	{
+		j, err := svc.FindByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if j != nil {
+			if err := checkLicenseNSBusiness(ctx, j.NamespaceID); err != nil {
+				return err
+			}
+		}
+	}
+
 	rs := rdbmsStore(svc.store)
 	if rs == nil {
 		return errors.Internal("store type not supported")

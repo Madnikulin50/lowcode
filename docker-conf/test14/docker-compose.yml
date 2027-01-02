@@ -109,6 +109,38 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  backup-agent:
+    # Локальный образ pnp-backup:test14 (сборка: cd pnp-backup && docker build -t pnp-backup:test14 .)
+    image: pnp-backup:test14
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file: [ .env ]
+    environment:
+      MINIO_ENDPOINT: host.docker.internal:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: backups-test14
+      VAULT_BUCKET: vault-test14
+      VAULT_MODE: compliance
+      VAULT_RETENTION_DAYS: "14"
+      BACKUP_RANSOM_CHECK_INTERVAL: "30s"
+    command:
+      - --listen=:8087
+      - --public-url=http://127.0.0.1:18087/api
+      - --api=http://host.docker.internal:3333
+      - --namespace=0
+      - --minio-endpoint=host.docker.internal:9000
+      - --minio-access=minioadmin
+      - --minio-secret=${MINIO_ROOT_PASSWORD:-minioadmin}
+      - --minio-bucket=backups-test14
+      - --vault-bucket=vault-test14
+      - --vault-retention-days=14
+    ports:
+      - "127.0.0.1:18087:8087"
+    volumes:
+      - ./data/ransom-sandbox:/ransom-sandbox
+
 volumes:
   clickhouse-data:
   kafka-data:

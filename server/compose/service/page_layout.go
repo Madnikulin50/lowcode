@@ -68,6 +68,10 @@ func PageLayout() *pageLayout {
 }
 
 func (svc pageLayout) FindByID(ctx context.Context, namespaceID, pageLayoutID uint64) (p *types.PageLayout, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageLayoutActionProps) (*types.PageLayout, error) {
 		if pageLayoutID == 0 {
 			return nil, PageLayoutErrInvalidID()
@@ -79,6 +83,10 @@ func (svc pageLayout) FindByID(ctx context.Context, namespaceID, pageLayoutID ui
 }
 
 func (svc pageLayout) FindByHandle(ctx context.Context, namespaceID uint64, h string) (c *types.PageLayout, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageLayoutActionProps) (*types.PageLayout, error) {
 		if !handle.IsValid(h) {
 			return nil, PageLayoutErrInvalidHandle()
@@ -90,6 +98,10 @@ func (svc pageLayout) FindByHandle(ctx context.Context, namespaceID uint64, h st
 }
 
 func (svc pageLayout) FindByPageLayoutID(ctx context.Context, namespaceID, pageLayoutID uint64) (p *types.PageLayout, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *pageLayoutActionProps) (*types.PageLayout, error) {
 		if pageLayoutID == 0 {
 			return nil, PageLayoutErrInvalidID()
@@ -183,6 +195,10 @@ func (svc pageLayout) Find(ctx context.Context, filter types.PageLayoutFilter) (
 }
 
 func (svc pageLayout) Create(ctx context.Context, new *types.PageLayout) (*types.PageLayout, error) {
+	if err := checkLicenseNSBusiness(ctx, new.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		aProps = &pageLayoutActionProps{pageLayout: new}
 		ns     *types.Namespace
@@ -253,6 +269,10 @@ func (svc pageLayout) Create(ctx context.Context, new *types.PageLayout) (*types
 }
 
 func (svc pageLayout) Reorder(ctx context.Context, namespaceID, pageID uint64, pageLayoutIDs []uint64) (err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		aProps = &pageLayoutActionProps{pageLayout: &types.PageLayout{ID: pageID}}
 		p      *types.Page
@@ -281,6 +301,10 @@ func (svc pageLayout) Reorder(ctx context.Context, namespaceID, pageID uint64, p
 }
 
 func (svc pageLayout) Update(ctx context.Context, upd *types.PageLayout) (c *types.PageLayout, err error) {
+	if err := checkLicenseNSBusiness(ctx, upd.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, pg, res, err := loadPageLayoutCombo(ctx, s, upd.NamespaceID, upd.PageID, upd.ID)
 		if err != nil {
@@ -299,6 +323,10 @@ func (svc pageLayout) Update(ctx context.Context, upd *types.PageLayout) (c *typ
 }
 
 func (svc pageLayout) DeleteByID(ctx context.Context, namespaceID, pageID, pageLayoutID uint64) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	var (
 		ns  *types.Namespace
 		pg  *types.Page
@@ -318,6 +346,10 @@ func (svc pageLayout) DeleteByID(ctx context.Context, namespaceID, pageID, pageL
 }
 
 func (svc pageLayout) UndeleteByID(ctx context.Context, namespaceID, pageID, pageLayoutID uint64) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, pg, res, err := loadPageLayoutCombo(ctx, s, namespaceID, pageID, pageLayoutID)
 		if err != nil {

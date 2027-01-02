@@ -1310,5 +1310,147 @@ var System = Component{
 				},
 			},
 		}},
+
+		{Handle: "ai-worker", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_ai_workers",
+				Attributes:       AttributesFromStruct(systemtypes.AiWorker{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"unique_handle": {
+						Fields:    []IndexField{{Attribute: "handle", Modifiers: []string{"LOWERCASE"}}},
+						Predicate: "handle != '' AND deleted_at IS NULL",
+					},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"worker_id":    {GoType: "[]uint64", Ident: "workerID", StoreIdent: "id"},
+					"handle":       {},
+					"template_key": {},
+					"deleted":      {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				Query:      []string{"handle", "name"},
+				ByValue:    []string{"worker_id", "handle", "template_key"},
+				ByNilState: []string{"deleted"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":   {Description: "Read AI worker"},
+				"create": {Description: "Create AI worker"},
+				"update": {Description: "Update AI worker"},
+				"delete": {Description: "Delete AI worker"},
+				"call":   {Description: "Call AI worker"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an AI worker by ID"},
+					{Fields: []string{"handle"}, NullConstraint: []string{"deleted_at"}, Description: "searches for an AI worker by handle"},
+				},
+			},
+		}},
+
+		{Handle: "ai-worker-pipeline", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_ai_worker_pipelines",
+				Attributes:       AttributesFromStruct(systemtypes.AiWorkerPipeline{}),
+				Indexes: map[string]Index{
+					"primary": {Attribute: "id"},
+					"unique_handle": {
+						Fields:    []IndexField{{Attribute: "handle", Modifiers: []string{"LOWERCASE"}}},
+						Predicate: "handle != '' AND deleted_at IS NULL",
+					},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"pipeline_id": {GoType: "[]uint64", Ident: "pipelineID", StoreIdent: "id"},
+					"handle":      {},
+					"deleted":     {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				Query:      []string{"handle", "name"},
+				ByValue:    []string{"pipeline_id", "handle"},
+				ByNilState: []string{"deleted"},
+			},
+			Rbac: &Rbac{Operations: map[string]RbacOperation{
+				"read":   {Description: "Read AI worker pipeline"},
+				"create": {Description: "Create AI worker pipeline"},
+				"update": {Description: "Update AI worker pipeline"},
+				"delete": {Description: "Delete AI worker pipeline"},
+				"call":   {Description: "Call AI worker pipeline"},
+			}},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an AI worker pipeline by ID"},
+					{Fields: []string{"handle"}, NullConstraint: []string{"deleted_at"}, Description: "searches for an AI worker pipeline by handle"},
+				},
+			},
+		}},
+
+		{Handle: "ai-worker-document", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_ai_worker_documents",
+				Attributes:       AttributesFromStruct(systemtypes.AiWorkerDocument{}),
+				Indexes: map[string]Index{
+					"primary":   {Attribute: "id"},
+					"by_worker": {Attribute: "worker_id"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"document_id": {GoType: "[]uint64", Ident: "documentID", StoreIdent: "id"},
+					"worker_id":   {GoType: "uint64", Ident: "workerID", StoreIdent: "worker_id"},
+					"status":      {},
+					"deleted":     {GoType: "filter.State", StoreIdent: "deleted_at"},
+				},
+				ByValue:    []string{"document_id", "worker_id", "status"},
+				ByNilState: []string{"deleted"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an AI worker document by ID"},
+				},
+			},
+		}},
+
+		{Handle: "ai-worker-run", Resource: Resource{
+			Features: Features{Labels: boolPtr(false)},
+			Model: Model{
+				OmitGetterSetter: true,
+				Ident:            "system_ai_worker_runs",
+				Attributes:       AttributesFromStruct(systemtypes.AiWorkerRun{}),
+				Indexes: map[string]Index{
+					"primary":    {Attribute: "id"},
+					"by_parent":  {Attribute: "parent_id"},
+					"by_user":    {Attribute: "user_id"},
+					"by_created": {Attribute: "created_at"},
+				},
+			},
+			Filter: Filter{
+				Struct: map[string]Attribute{
+					"run_id":       {GoType: "[]uint64", Ident: "runID", StoreIdent: "id"},
+					"parent_id":    {GoType: "uint64", Ident: "parentID", StoreIdent: "parent_id"},
+					"user_id":      {GoType: "uint64", Ident: "userID", StoreIdent: "user_id"},
+					"namespace_id": {GoType: "uint64", Ident: "namespaceID", StoreIdent: "namespace_id"},
+					"subject_id":   {GoType: "uint64", Ident: "subjectID", StoreIdent: "subject_id"},
+					"kind":         {},
+					"status":       {},
+				},
+				ByValue: []string{"run_id", "parent_id", "user_id", "namespace_id", "subject_id", "kind", "status"},
+			},
+			Store: &StoreConfig{
+				Lookups: []StoreLookup{
+					{Fields: []string{"id"}, Description: "searches for an AI worker run by ID"},
+				},
+				Functions: []StoreFunction{
+					{ExpIdent: "DeleteAiWorkerRunsBefore", Args: []StoreFunctionArg{{Ident: "beforeUnix", GoType: "int64"}}},
+				},
+			},
+		}},
 	},
 }

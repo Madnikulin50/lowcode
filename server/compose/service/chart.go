@@ -118,12 +118,20 @@ func (svc chart) Find(ctx context.Context, filter types.ChartFilter) (set types.
 }
 
 func (svc chart) FindByID(ctx context.Context, namespaceID, chartID uint64) (c *types.Chart, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *chartActionProps) (*types.Chart, error) {
 		return loadChart(ctx, svc.store, namespaceID, chartID)
 	})
 }
 
 func (svc chart) FindByHandle(ctx context.Context, namespaceID uint64, h string) (c *types.Chart, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	return svc.lookup(ctx, namespaceID, func(aProps *chartActionProps) (*types.Chart, error) {
 		if !handle.IsValid(h) {
 			return nil, ChartErrInvalidHandle()
@@ -144,6 +152,10 @@ func (svc chart) proc(ctx context.Context, c *types.Chart) {
 }
 
 func (svc chart) Create(ctx context.Context, new *types.Chart) (*types.Chart, error) {
+	if err := checkLicenseNSBusiness(ctx, new.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		err    error
 		ns     *types.Namespace
@@ -202,6 +214,10 @@ func (svc chart) Create(ctx context.Context, new *types.Chart) (*types.Chart, er
 }
 
 func (svc chart) Update(ctx context.Context, upd *types.Chart) (c *types.Chart, err error) {
+	if err := checkLicenseNSBusiness(ctx, upd.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	if c, err = svc.updater(ctx, upd.NamespaceID, upd.ID, ChartActionUpdate, svc.handleUpdate(ctx, upd)); err == nil && c != nil {
 		recordResourceVersion(ctx, svc.store, types.ResourceVersionChart, c.NamespaceID, c.ID)
 	}
@@ -210,10 +226,18 @@ func (svc chart) Update(ctx context.Context, upd *types.Chart) (c *types.Chart, 
 }
 
 func (svc chart) DeleteByID(ctx context.Context, namespaceID, chartID uint64) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	return trim1st(svc.updater(ctx, namespaceID, chartID, ChartActionDelete, svc.handleDelete))
 }
 
 func (svc chart) UndeleteByID(ctx context.Context, namespaceID, chartID uint64) error {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return err
+	}
+
 	return trim1st(svc.updater(ctx, namespaceID, chartID, ChartActionUndelete, svc.handleUndelete))
 }
 

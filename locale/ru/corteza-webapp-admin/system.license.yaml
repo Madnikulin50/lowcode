@@ -1,0 +1,128 @@
+licensePage:
+  title: Лицензия
+  loading: Загрузка состояния лицензии…
+  refresh: Обновить
+  overview:
+    title: Обзор и привязка
+    state: Состояние
+    mode: Режим
+    configuredMode: Заданный режим
+    serial: Серийный номер
+    revision: Ревизия
+    customer: Заказчик
+    issuedAt: Выдана
+    notBefore: Действует с
+    expiresAt: Истекает
+    graceUntil: Льготный период до
+    expiringSoon: Истекает ≤ 30 дней
+    serverTime: Время сервера
+    binding:
+      title: Привязка
+      mode: Режим
+      source: Источник
+      fingerprint: Отпечаток
+      available: Доступен
+      matches: Совпадает
+      checkedAt: Проверено
+    limits:
+      title: Лимиты
+      maxNamespaces: Слотов пространств
+      usedSlots: Использовано
+      availableSlots: Доступно
+      namespaceSlugs: Разрешённые slug
+    warn:
+      title: Нарушения (режим warn)
+      namespaceViolations: Нарушения пространств
+      agentViolations: Нарушения агентов
+    agents:
+      title: Права агентов
+      handle: Агент
+      namespaceSlugs: Пространства
+      empty: Гранты агентов не заданы
+  activate:
+    title: Активация
+    tokenLabel: Лицензионный файл (LIC1…) или строка
+    tokenPlaceholder: Вставьте строку токена или выберите .lic-файл
+    fileButton: Выбрать файл
+    serialConfirmLabel: Серийный номер для сверки (необязательно)
+    serialConfirmPlaceholder: LIC-XXXX-XXXX-XXXX
+    editSlots: Распределить слоты при активации
+    precheck: Проверить
+    activate: Активировать
+    precheckOk: Токен валиден, конфликтов нет
+    conflicts: Конфликты слотов
+    warningAck: Код запроса содержит предупреждение по источнику — требуется подтверждение
+  slots:
+    title: Слоты пространств
+    queryPlaceholder: Фильтр по slug/названию
+    columns:
+      slug: Slug
+      name: Название
+      enabled: Включено
+      reserved: Слот
+      usable: Доступно
+      reasonCode: Причина
+    reserve: Назначить слот
+    release: Снять слот
+    releaseConfirm: Снять слот с пространства «{{slug}}»? Бизнес-доступ прекратится немедленно.
+    availableSlots: 'Свободно слотов: {{count}}'
+    unlimited: Без лимита
+  workers:
+    title: Гранты работников
+    empty: Грантов на работников нет
+    columns:
+      key: Ключ
+      namespaces: Namespace
+      count: Работников
+  history:
+    title: История активаций
+    columns:
+      serial: Серийный номер
+      revision: Ревизия
+      customer: Заказчик
+      activatedAt: Активирована
+      activatedBy: Кем
+      active: Активна
+    loadMore: Загрузить ещё
+licenseStates:
+  disabled: Отключено
+  unlicensed: Нет лицензии
+  valid: Действует
+  grace: Льготный период
+  expired: Истекла
+  invalid: Недействительна
+  not_yet_valid: Ещё не действует
+  binding_mismatch: Чужое оборудование
+  binding_unavailable: Источник привязки недоступен
+  revision_rollback: Откат ревизии
+  verifier_unconfigured: Ключ вендора не встроен
+licenseModes:
+  off: Выкл
+  warn: Предупреждения
+  enforce: Принудительно
+licenseErrors:
+  license_missing: Лицензия не активирована
+  license_expired: Срок действия лицензии истёк
+  license_grace_active: Льготный период — продлите лицензию
+  license_signature_invalid: Подпись лицензии недействительна
+  license_schema_invalid: Формат лицензии недействителен
+  license_key_unknown: Неизвестный ключ подписи вендора
+  license_verifier_unconfigured: Публичный ключ вендора не встроен в сборку
+  license_not_yet_valid: Лицензия ещё не действует
+  license_clock_invalid: Системное время недоступно
+  binding_mismatch: Лицензия привязана к другому оборудованию
+  binding_source_unavailable: Источник привязки недоступен
+  license_revision_rollback: Обнаружен откат ревизии лицензии
+  namespace_not_licensed: Пространство не зарезервировано лицензией
+  namespace_quota_exceeded: Превышен лимит слотов пространств
+  namespace_slug_not_licensed: Slug пространства не разрешён лицензией
+  license_slot_conflict: Текущие слоты конфликтуют с лицензией
+  agent_not_licensed: Агент не разрешён лицензией
+  agent_namespace_not_licensed: Агенту не разрешено это пространство
+  worker_not_licensed: Работник не разрешён лицензией
+  worker_namespace_not_licensed: Работнику не разрешено это пространство
+  agent_endpoint_not_licensed: Адрес агента не лицензирован
+  license_lease_required: Требуется разрешение вызова агента
+  license_lease_invalid: Разрешение вызова агента недействительно
+  license_interactive_user_required: Управление лицензией доступно только интерактивному пользователю
+  unknown: Ошибка лицензирования

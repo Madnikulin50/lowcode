@@ -34,6 +34,35 @@ var ransomUpdate = func(ctx context.Context, rec *types.Record) (*types.Record, 
 	return DefaultRecord.Update(ctx, rec)
 }
 
+// RansomLoadIncident — загрузка инцидента и поля status для REST-слоя
+// (var — точка подмены в тестах без полного compose-стека).
+var RansomLoadIncident = func(ctx context.Context, nsID, incidentID uint64) (*types.Record, *types.ModuleField, error) {
+	mod, ok, err := LookupRansomModule(ctx, nsID, "ransom_incidents")
+	if err != nil {
+		return nil, nil, err
+	}
+	if !ok {
+		return nil, nil, fmt.Errorf("ransom modules are not provisioned in namespace %d", nsID)
+	}
+	rec, _, err := ransomFindByID(ctx, nsID, mod.ID, incidentID)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, f := range mod.Fields {
+		if f.Name == "status" {
+			return rec, f, nil
+		}
+	}
+	return rec, nil, nil
+}
+
+// RansomSyslogScan — запуск syslog-сканера ransomware (specs/009).
+// Инъектируется из anomaly/service при инициализации (compose/service не
+// может импортировать anomaly/service — цикл); до инъекции честная ошибка.
+var RansomSyslogScan = func(ctx context.Context, nsID uint64, windowSec int) (map[string]interface{}, error) {
+	return nil, fmt.Errorf("anomaly scanner is not initialized")
+}
+
 // RansomIncidentAuthorizeStatusChange — точка проверки RBAC на смену статуса
 // инцидента. По умолчанию — права compose (update записи + update поля
 // status); переопределяется в тестах.
@@ -306,8 +335,9 @@ func UpsertRansomIncident(ctx context.Context, nsID uint64, in RansomIncidentInp
 
 // SetRansomIncidentStatus — операторская смена статуса (таблица переходов
 // data-model.md §1). RBAC проверяет вызывающий слой через
-// RansomIncidentAuthorizeStatusChange до вызова.
-func SetRansomIncidentStatus(ctx context.Context, nsID, incidentID uint64, status, comment, actor string) (*types.Record, error) {
+// RansomIncidentAuthorizeStatusChange до вызова. Var (не func) — точка
+// подмены в REST-тестах.
+var SetRansomIncidentStatus = func(ctx context.Context, nsID, incidentID uint64, status, comment, actor string) (*types.Record, error) {
 	mod, ok, err := LookupRansomModule(ctx, nsID, "ransom_incidents")
 	if err != nil {
 		return nil, err

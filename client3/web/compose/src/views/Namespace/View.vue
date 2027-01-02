@@ -9,6 +9,27 @@
     />
 
     <div
+      v-else-if="licenseBlocked"
+      class="flex-column align-items-center justify-content-center w-100 h-50 text-center"
+    >
+      <h1>{{ $t('blocked.title') }}</h1>
+      <p
+        v-if="licenseBlockedCode"
+        class="text-muted"
+      >
+        {{ $t('blocked.code') }}: <code>{{ licenseBlockedCode }}</code>
+      </p>
+      <p>{{ $t('blocked.hint') }}</p>
+      <button
+        type="button"
+        class="btn btn-primary"
+        @click="reload"
+      >
+        {{ $t('blocked.reload') }}
+      </button>
+    </div>
+
+    <div
       v-else
       class="loader flex-column align-items-center justify-content-center w-100 h-50"
     >
@@ -30,11 +51,12 @@
 </template>
 
 <script setup>
-defineOptions({ i18nOptions: { namespaces: 'general' } })
+defineOptions({ i18nOptions: { namespaces: ['general', 'license'] } })
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useNamespaceStore } from '../../store/namespace'
+import { isNamespaceLicenseError, licenseCodeFromError } from '../../lib/license-error'
 import { useModuleStore } from '../../store/module'
 import { useChartStore } from '../../store/chart'
 import { usePageStore } from '../../store/page'
@@ -63,6 +85,8 @@ const props = defineProps({
 const loaded = ref(false)
 const error = ref('')
 const namespace = ref(null)
+const licenseBlocked = ref(false)
+const licenseBlockedCode = ref('')
 
 const parts = computed(() => ({
   namespace: nsStore.pending,
@@ -74,6 +98,8 @@ const parts = computed(() => ({
 
 watch(() => props.slug, (slug) => {
   loaded.value = false
+  licenseBlocked.value = false
+  licenseBlockedCode.value = ''
 
   let ns = nsStore.getByUrlPart(slug)
 
@@ -82,7 +108,16 @@ watch(() => props.slug, (slug) => {
       ns = nsStore.getByUrlPart(slug)
       namespace.value = ns
       prepareNamespace()
-    }).catch(errHandler)
+    }).catch((e) => {
+      // Лицензионная недоступность пространства — понятный экран вместо
+      // вечного спиннера и uncaught reject (specs/010, FR-041).
+      if (isNamespaceLicenseError(e)) {
+        licenseBlocked.value = true
+        licenseBlockedCode.value = licenseCodeFromError(e)
+        return
+      }
+      errHandler(e)
+    })
   } else {
     namespace.value = ns
     prepareNamespace()
@@ -94,6 +129,10 @@ error.value = ''
 onBeforeUnmount(() => {
   setDefaultValues()
 })
+
+function reload () {
+  window.location.reload()
+}
 
 function prepareNamespace() {
   if (!namespace.value) {

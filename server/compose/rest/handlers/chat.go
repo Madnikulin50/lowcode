@@ -13,6 +13,7 @@ import (
 	"github.com/madnikulin50/lowcode/server/compose/service"
 	"github.com/madnikulin50/lowcode/server/pkg/api"
 	"github.com/madnikulin50/lowcode/server/pkg/chat"
+	"github.com/madnikulin50/lowcode/server/pkg/payload"
 )
 
 type (
@@ -22,17 +23,19 @@ type (
 		Models(context.Context) (interface{}, error)
 		DiscoverModels(context.Context) (interface{}, error)
 		Agents(context.Context) (interface{}, error)
+		AiWorkerOptions(context.Context, uint64) (interface{}, error)
 		ProbeToolkits(context.Context, string, string) (interface{}, error)
 		WarmUp(context.Context, *request.ChatAsk) error
 	}
 	Chat struct {
-		Ask            func(http.ResponseWriter, *http.Request)
-		AskStream      func(http.ResponseWriter, *http.Request)
-		Models         func(http.ResponseWriter, *http.Request)
-		DiscoverModels func(http.ResponseWriter, *http.Request)
-		Agents         func(http.ResponseWriter, *http.Request)
-		ProbeToolkits  func(http.ResponseWriter, *http.Request)
-		WarmUp         func(http.ResponseWriter, *http.Request)
+		Ask             func(http.ResponseWriter, *http.Request)
+		AskStream       func(http.ResponseWriter, *http.Request)
+		Models          func(http.ResponseWriter, *http.Request)
+		DiscoverModels  func(http.ResponseWriter, *http.Request)
+		Agents          func(http.ResponseWriter, *http.Request)
+		AiWorkerOptions func(http.ResponseWriter, *http.Request)
+		ProbeToolkits   func(http.ResponseWriter, *http.Request)
+		WarmUp          func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -76,6 +79,17 @@ func NewChat(h ChatAPI) *Chat {
 
 		Agents: func(w http.ResponseWriter, r *http.Request) {
 			payload, err := h.Agents(r.Context())
+			if err != nil {
+				api.Send(w, r, map[string]any{
+					"error": err.Error(),
+				})
+				return
+			}
+			api.Send(w, r, payload)
+		},
+
+		AiWorkerOptions: func(w http.ResponseWriter, r *http.Request) {
+			payload, err := h.AiWorkerOptions(r.Context(), payload.ParseUint64(chi.URLParam(r, "namespaceID")))
 			if err != nil {
 				api.Send(w, r, map[string]any{
 					"error": err.Error(),

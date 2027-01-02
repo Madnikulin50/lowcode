@@ -85,6 +85,10 @@ func (svc recordDraft) List(ctx context.Context, f types.RecordDraftFilter) (typ
 
 // Save creates the draft or replaces the user's draft with the same change ID
 func (svc recordDraft) Save(ctx context.Context, d *types.RecordDraft) (*types.RecordDraft, error) {
+	if err := checkLicenseNSBusiness(ctx, d.NamespaceID); err != nil {
+		return nil, err
+	}
+
 	userID, err := draftUser(ctx)
 	if err != nil {
 		return nil, err

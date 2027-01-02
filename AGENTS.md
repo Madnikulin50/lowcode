@@ -41,6 +41,7 @@ Generated at runtime by querying `DefaultModule.Find`:
 ### Confirmation
 Подтверждение управляется флагом `Mutating` в `chat.ToolDef` (`aiagent.NeedsConfirmFromToolDefs`), а не префиксом имени.
 Flow: LLM suggests action → stream asks for "да" → re‑entry with tool call.
+Явный флаг стоит у всех мутирующих инструментов — включая неочевидные: `send_mail` (тулкит `compose.mail`, отправка письма — внешний побочный эффект без префикса `create_`/`delete_`), а в `automation`-тулките — `create_workflow`, `create_ai_workflow`, `create_workflow_from_template` (подтверждение по флагу, а не по префиксу имени).
 
 ## MCP handlers (`server/compose/mcp/handlers/`)
 
@@ -526,3 +527,118 @@ single-node Kafka 4.0 (KRaft) + ClickHouse 25.8 + Rust-агент `pnp-syslog`
   - **Drill-down «События» в `AnomalyBase.vue` (2026-12-17)**: синтетический блок для `magnify-page-block` обязательно создавать через `new compose.PageBlockRecordList({...})` (как в `MetricBase.vue`), а не plain-объектом — иначе `RecordListBase.vue` падает на `options.fields.length` / `editFields.map` / `searchableFields.length` из-за отсутствия дефолтов. NB: `?magnifiedBlockID=anomaly-sources-<id>` в URL не восстанавливается после F5 (`Modal.vue` ищет блок только в `page.blocks`), нужно кликнуть кнопку из списка находок повторно.
   - **Переход «События» из Центра аномалий (`Admin/Anomaly/Index.vue`)**: маршрут страницы в Compose — `name: 'page'` с числовым `pageID` (маршрута `namespace.page` НЕТ — `RouterLink` на него роняет рендер `CResourceList` с `No match for ...`). Ссылка строится через `usePageStore` (страница `handle === 'events'` для `moduleID` находки, fallback — любая страница этого модуля) с `query: { filter: sourceFilter }`. `RecordListBase.vue` поддерживает `?filter=<DAL-выражение>` в URL: оборачивает в `(...)` и добавляет через `AND` к `queryToFilter`, показывает dismissible-бейдж (`recordList.urlFilter.*`) и перезапрашивает список при смене параметра.
   - **Проваливание (drill-down) на графиках и метриках (2026-12-17)**: включается `options.drillDown.enabled = true` (`blockID: ''` → модалка с `RecordList`, либо ID RecordList-блока на той же странице → фильтрация на месте). В `ChartBase.vue` `drillDown` значение измерения экранируется через `escapeQlString` (иначе `messageTemplate` с `\`/`'` ломает QL); для модификатора `MINUTE` фильтр `(DATE_FORMAT(timestamp, '%Y-%m-%d %H:%i:00') = '<bucket>')` работает в `record/list`. Если `recordListOptions.fields` пуст — подставляются `timestamp, hostname, process, severityLabel, message` (что есть в модуле), `presort: 'timestamp DESC'`, `perPage: 25`, скрыты Add/Import; то же в `MetricBase.vue`.
+
+## Лицензирование пространств и агентов (specs/010-namespace-agent-licensing)
+
+Офлайн-лицензирование по серийному номеру с привязкой к железу/контейнеру
+(Ed25519-подписанный токен `LIC1`, код запроса `LICREQ1`, вендорский CLI
+`server/cmd/license-tool`). Режимы `LICENSE_MODE=off|warn|enforce` (дефолт
+`off`); коммерческая поставка задаёт `enforce`. Реестр адресов агентов и
+проверки US2 (`CheckAgentOperation`/`CheckAgentBaseURL`/`CheckAgentCatalog`/
+`PrepareAgentHTTPCall` с выпуском permit `X-License-Lease` = `LICLEASE1`,
+HMAC из `LICENSE_LEASE_SECRET`/`AGENT_SHARED_SECRET`) — в `server/pkg/license`
+(agent_runtime.go/lease.go/urlmatch.go); провайдер адресов подключается из
+`system/service.Initialize` через `license.SetAgentEndpointProvider(aiagent.AgentEndpoints)`.
+Прокси ПТО несёт `permitRoundTripper` (выпуск permit после Director на
+защищённых путях). UI: Admin → System → Лицензия (5 вкладок), баннер и экран
+`license.blocked` в compose. Ловушки: `sqlite.ConnectInMemory` использует
+`file::memory:?cache=shared` (одна БД на процесс тестов — выделять уникальные
+имена `file:<name>?mode=memory&cache=shared`); chi `r.Use` выполняется до
+роутинга (RoutePattern пуст) — middleware пространств классифицирует по пути
+(`apiRelativeNamespacePath` режет полный путь `/api/compose/namespace/...` /
+`/api/namespace/...` по последнему вхождению `/namespace` — иначе прод-классификация
+молча пропускает всё); go через snap сломан — `/snap/go/current/bin/go`; docker —
+`/snap/docker/current/bin/docker`. Найдено живым E2E (T079, 2026-12-31): (1) ID-колонки
+license-таблиц — только `dal=id|ref:<ресурс>|userref` (`dal=number` рендерит int4,
+снежные ID падают с out-of-range; починено `fix_2026_12_31_widenLicenseTablesIdColumns`);
+(2) `api.Send` терял `meta.code` обёрнутых `*license.CodeError` — `writeHttpJSON`
+(pkg/errors) извлекает код ДО Safe/mask-пересборки и эмитит `{message, meta.code}`,
+иначе captureSmallJSON не переписывает 409; (3) compose `accessControl` дообретён
+ручным `CanReadLicense` (`access_control_license.go`, НЕ в *.gen.go) — без него
+type-assertion в F-фильтре namespace.Find всегда false и админ лицензии не видит
+нелицензированные пространства; (4) `SetNamespaceSlot` после коммита делает
+синхронный `ReloadSnapshot` (FR-042 — иначе снятие слота видно только после
+фонового тика); (5) API не принимает session-cookie (SPA ходит по JWT): для curl-тестов
+OAuth2 authorization_code через `GET /auth/oauth2/default-client?redirect_uri=...` →
+`POST /auth/oauth2/default-client` (Basic client_id:secret, `grant_type=authorization_code`,
+обязателен `redirect_uri`) → `Authorization: Bearer`; session-cookie сервер ставит
+с `Path=/auth` (логин POST на `/auth/login`); (6) `container-cgroup-id` в образе с
+cgroup v2 недоступен — `request-code` падает `binding_source_unavailable`, рабочий
+фолбэк `host/machine-id`, но license-tool требует `-allow-source-warning`
+(машин-id контейнера не host-mounted — все контейнеры одного образа делят отпечаток!);
+перепроверка привязки идёт фоновым тиком ≤60с с кэшем источника 5 мин — детект
+смены/восстановления machine-id занимает до ~5 мин (по спеке). Найдено браузерным
+проходом T112 (2027-01-02): (1) в webapp НЕТ `window.Corteza` — API-клиенты висят на
+`window.__SystemAPI/__ComposeAPI` (ставит main.js перед mount); обращения вида
+`window.Corteza.SystemAPI` молча ломали весь UI лицензирования (пункт меню «Лицензия»
+скрыт навсегда, страница пустая) — исправлено на `__SystemAPI` в 5 файлах; (2) scoped
+i18n: компоненты с `i18nOptions.namespaces` обязаны звать `$t('licensePage.title')`
+(плагет пробует `ns.key`), синтаксис `$t('ns:key')` НЕ поддерживается — сырые ключи в UI;
+(3) вкладка «Права агентов» была недостижима (ветка `activeTab==='agents'` без пункта
+в `tabs`) + ключи упрятаны в `licensePage.overview.agents.*` по вложенности yaml;
+(4) webapp в образе сервера отдаётся из `/pnp/webapp/<app>/` со СТАРЫМ общим
+`/pnp/webapp/webapp-assets/` — патч-образы обязаны копировать dist в оба места
+(`COPY webapp-admin /pnp/webapp/admin` + `COPY webapp-admin/webapp-assets/ /pnp/webapp/webapp-assets/`,
+иначе сервер молча отдаёт старый бандл), а `docker build -q` молча фейлится — собирать
+с выводом; (5) кэш метаданных permit агента (`leaseSupport`) обновляется только на
+старте сервера и при смене AI-настроек (PATCH `/api/system/settings/` values
+`[{name,value}]` триггерит RefreshRemotesNow).
+Проверка permit на агентах (`AGENT_LICENSE_REQUIRED=true`): реализовано в `pnp-agent-sdk/license_lease.go` (middleware + probe + fail-fast env + APIError для конверта ошибок платформы) и кастомных роутерах `pnp-cmdb`/`pnp-invest`/`pnp-pto`; SDK-only агенты закрыты штатным mountAPI SDK. Релизный пакет US3 опубликован (2027-01-01): SDK тег `v1.1.0` (GitHub Release) и образы `madnikulin50/pnp-{backup,cmdb,invest,pto,calc-evm,scan-cidr}:1.1.0` — фактические версии и правила совместимости в `docs/agents/compatibility.md`; включать `AGENT_LICENSE_REQUIRED=true` только на образах >= 1.1.0 с совпадающим `AGENT_SHARED_SECRET`.
+
+## ИИ-работники (openspec/changes/add-ai-workers, 2026-12-29…2027-01-02)
+
+Профильные ИИ-эксперты платформы (инженер, сметчик, юрист) + конвейеры + база
+знаний документов. Спека: `openspec/changes/add-ai-workers`
+(proposal/design/specs/tasks, все 58 задач выполнены, архивировать после
+приёмки). Документация администратора: `manual/ru/markdown/modules/devops-guide/pages/ai-workers.md`.
+
+- **Домен** (`server/pkg/aiworker`, не импортирует `system`/`compose`): `Definition`+
+  `Gate` (право `call` + список namespace + лицензия) + `Runner` (журнал, бюджет,
+  ReadOnly) — файлы `definition.go/access.go/run.go`; инструменты знаний
+  (`modules.go` — обёртка допуска по модулям поверх `search_records`,
+  `agents.go` — агенты платформы из каталога с двойной лицензионной проверкой
+  FR-030, `websearch.go` — SearXNG-провайдер, `datablock.go` — блоки «данные,
+  не инструкции», обязательные разделы добавляет система); база знаний
+  (`knowledge.go`/`indexer.go`/`documents.go` — разделы `aiworker:<workerID>`
+  в общем `data/rag.db`, статусы queued/indexing/ready/error/needs_reindex,
+  свип штампа модели, сверка после рестарта); конвейер
+  (`pipeline.go`/`pipeline_manager.go` — шаблоны с подстановками
+  `{{topic}}/{{instruction}}/{{previous}}/{{steps}}`, синтезатор без
+  инструментов, семафор `ai.max-concurrent-pipelines`, отмена, Recover помечает
+  прерванные).
+- **Лицензирование**: отдельная карта `claims.workers` (ключ = `template_key`
+  или `custom`, НЕ handle — `pkg/license`, `CheckWorker`/`AllowsWorkerInList`),
+  гранты видны на странице «Лицензия» (`details.workers` в статусе).
+- **Системный слой**: сервисы `system/service/ai_worker*.go`, REST
+  `system/rest/ai_worker*.go` (работники, конвейеры, журнал `ai-worker-runs`
+  неизменяем, `scope=mine|all`, `stats`, `cancel`; документы multipart, маршрута
+  скачивания намеренно нет); рантайм собирается в compose
+  (`compose/service/ai_worker_runtime.go` — ToolBuilder замыкается на
+  compose-инструменты, поэтому wiring живёт там, глобалы — в system/service).
+- **Эмбеддинги через пул**: `RouteRequest.NeedsEmbedding` (selector отделяет
+  embedding-модели от чатовых), `llmpool.Embedder` (Ollama `/api/embeddings` и
+  OpenAI `/v1/embeddings`, failover), настройка `ai.embed-model` (default
+  `nomic-embed-text`); при пустом пуле — прежний путь `rag.NewEmbedder(
+  chat.EffectiveOllamaURL())` (RAG страниц и документов работников).
+- **UI**: админка «ИИ → Работники/Конвейеры/Журнал» (`views/System/AI/*`,
+  компоненты `components/AiWorkers/*`, новые namespace `system.ai-workers|
+  ai-pipelines|ai-runs` в `admin/src/i18n.js`); compose-чат: переключатель
+  «Ассистент/Работник/Конвейер» + «Мои запуски» (опрос 2 с до финального
+  статуса) в `Public/Page/AiChat/{WorkerLauncher,MyRuns}.vue`, endpoint
+  `GET /compose/namespace/{id}/ai-workers` (только доступные вызывающему).
+- **Тесты**: `go test ./pkg/aiworker ./pkg/llmpool` (e2e работника с
+  документом и конвейера — `e2e_test.go`, `pipeline_e2e_test.go` с поддельной
+  моделью), REST-тесты `system/rest/ai_worker*_test.go`, compose
+  `chat_ai_workers_test.go`, MCP `handlers/ai_worker_test.go`; клиент
+  `client3/lib/js` (mocha, 224 теста); webapp на **vitest** (`web/admin` и
+  `web/compose`, `tests/unit/components/**`; jest-харнесс админки был сломан —
+    нет runner'а, заменён на vitest, `@vue/test-utils` v2, стабы b-* требуют
+  `renderStubDefaultSlot: true`).
+- **Локали**: ключи ru/en на верхнем уровне namespace; серверная копия
+  `server/pkg/locale/src/{ru,en}` обновлена руками для изменённых файлов
+  (make-таргета синка нет). NB: значения с `: ` кавычковать — иначе yaml ломается.
+- **Ловушки**: токены с `workers` старые серверы отвергнут (DisallowUnknownFields)
+  — выпускать только обновлённым; загрузка документа требует доступной модели
+  эмбеддингов (enqueue отклоняет, иначе status=error с причиной); enforce-режим
+  скрывает нелицензированных работников из списков, админ видит с пометкой;
+  go через snap сломан — `/snap/go/current/bin/go`.

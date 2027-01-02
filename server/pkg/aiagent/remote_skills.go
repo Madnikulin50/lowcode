@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/madnikulin50/lowcode/server/pkg/license"
 	"io"
 	"net/http"
 	"net/url"
@@ -53,7 +54,12 @@ func (remoteSkillSource) ListSkills(context.Context) ([]Skill, error) {
 	defer remoteSkillsMu.RUnlock()
 
 	var out []Skill
-	for _, e := range remoteSkills {
+	for serviceHandle, e := range remoteSkills {
+		// Лицензионный фильтр владельца навыка (specs/010 US2): без HTTP —
+		// только снимок и реестр адресов в памяти.
+		if !license.Default().CheckAgentCatalog(serviceHandle, e.base) {
+			continue
+		}
 		for _, i := range e.infos {
 			if !SkillHandlePattern.MatchString(i.Handle) || strings.TrimSpace(i.Description) == "" {
 				continue // a malformed entry must not break the catalog
@@ -71,17 +77,26 @@ func (remoteSkillSource) ListSkills(context.Context) ([]Skill, error) {
 func (remoteSkillSource) GetSkill(ctx context.Context, handle string, _ int) (*Skill, error) {
 	remoteSkillsMu.RLock()
 	var entry *remoteSkillEntry
-	for _, e := range remoteSkills {
+	var ownerHandle, ownerBase string
+	for serviceHandle, e := range remoteSkills {
 		for _, i := range e.infos {
 			if i.Handle == handle {
 				e := e
 				entry = &e
+				ownerHandle = serviceHandle
+				ownerBase = e.base
 			}
 		}
 	}
 	remoteSkillsMu.RUnlock()
 	if entry == nil {
 		return nil, fmt.Errorf("skill %q does not exist", handle)
+	}
+
+	// Повторная проверка владельца на каждый вызов: лицензия могла отозвать
+	// сервис между циклами discovery (specs/010 US2).
+	if !license.Default().CheckAgentCatalog(ownerHandle, ownerBase) {
+		return nil, fmt.Errorf("skill %q is not licensed (service %q)", handle, ownerHandle)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, entry.base+"/skills/"+url.PathEscape(handle), nil)

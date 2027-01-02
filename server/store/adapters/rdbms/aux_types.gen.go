@@ -39,6 +39,93 @@ type (
 		Meta          actionlogType.Meta     `db:"meta"`
 	}
 
+	// auxAiWorker is an auxiliary structure used for transporting to/from RDBMS store
+	auxAiWorker struct {
+		ID             uint64     `db:"id"`
+		Handle         string     `db:"handle"`
+		Name           string     `db:"name"`
+		Role           string     `db:"role"`
+		SystemPrompt   string     `db:"system_prompt"`
+		Model          string     `db:"model"`
+		Enabled        bool       `db:"enabled"`
+		TemplateKey    string     `db:"template_key"`
+		ToolsJSON      string     `db:"tools"`
+		NamespacesJSON string     `db:"namespaces"`
+		MaxSteps       int        `db:"max_steps"`
+		MaxTokens      int        `db:"max_tokens"`
+		CreatedAt      time.Time  `db:"created_at"`
+		UpdatedAt      *time.Time `db:"updated_at"`
+		DeletedAt      *time.Time `db:"deleted_at"`
+		CreatedBy      uint64     `db:"created_by"`
+		UpdatedBy      uint64     `db:"updated_by"`
+	}
+
+	// auxAiWorkerDocument is an auxiliary structure used for transporting to/from RDBMS store
+	auxAiWorkerDocument struct {
+		ID         uint64     `db:"id"`
+		WorkerID   uint64     `db:"worker_id"`
+		Name       string     `db:"name"`
+		MimeType   string     `db:"mime_type"`
+		Size       int64      `db:"size"`
+		Status     string     `db:"status"`
+		Error      string     `db:"error"`
+		EmbedModel string     `db:"embed_model"`
+		EmbedDim   int        `db:"embed_dim"`
+		Chunks     int        `db:"chunks"`
+		CreatedAt  time.Time  `db:"created_at"`
+		UpdatedAt  *time.Time `db:"updated_at"`
+		DeletedAt  *time.Time `db:"deleted_at"`
+		CreatedBy  uint64     `db:"created_by"`
+	}
+
+	// auxAiWorkerPipeline is an auxiliary structure used for transporting to/from RDBMS store
+	auxAiWorkerPipeline struct {
+		ID              uint64     `db:"id"`
+		Handle          string     `db:"handle"`
+		Name            string     `db:"name"`
+		Description     string     `db:"description"`
+		StepsJSON       string     `db:"steps"`
+		StepPrompt      string     `db:"step_prompt"`
+		SynthesisPrompt string     `db:"synthesis_prompt"`
+		SynthesisModel  string     `db:"synthesis_model"`
+		TokenBudget     int        `db:"token_budget"`
+		Enabled         bool       `db:"enabled"`
+		CreatedAt       time.Time  `db:"created_at"`
+		UpdatedAt       *time.Time `db:"updated_at"`
+		DeletedAt       *time.Time `db:"deleted_at"`
+		CreatedBy       uint64     `db:"created_by"`
+		UpdatedBy       uint64     `db:"updated_by"`
+	}
+
+	// auxAiWorkerRun is an auxiliary structure used for transporting to/from RDBMS store
+	auxAiWorkerRun struct {
+		ID            uint64     `db:"id"`
+		ParentID      uint64     `db:"parent_id"`
+		Kind          string     `db:"kind"`
+		StepNo        int        `db:"step_no"`
+		UserID        uint64     `db:"user_id"`
+		NamespaceID   uint64     `db:"namespace_id"`
+		SubjectID     uint64     `db:"subject_id"`
+		SubjectHandle string     `db:"subject_handle"`
+		SubjectName   string     `db:"subject_name"`
+		Status        string     `db:"status"`
+		DenyCode      string     `db:"deny_code"`
+		Request       string     `db:"request"`
+		Result        string     `db:"result"`
+		Error         string     `db:"error"`
+		Model         string     `db:"model"`
+		Fallback      bool       `db:"fallback"`
+		LLMCalls      int        `db:"llm_calls"`
+		TokensIn      int        `db:"tokens_in"`
+		TokensOut     int        `db:"tokens_out"`
+		ToolsJSON     string     `db:"tools"`
+		SourceJSON    string     `db:"sources"`
+		DurationMs    int64      `db:"duration_ms"`
+		CreatedAt     time.Time  `db:"created_at"`
+		StartedAt     *time.Time `db:"started_at"`
+		FinishedAt    *time.Time `db:"finished_at"`
+	}
+
 	// auxAnomalyBaseline is an auxiliary structure used for transporting to/from RDBMS store
 	auxAnomalyBaseline struct {
 		ID          uint64                    `db:"id"`
@@ -968,6 +1055,311 @@ func (aux *auxActionlog) scan(row scanner) error {
 		&aux.Severity,
 		&aux.Description,
 		&aux.Meta,
+	)
+}
+
+// encodes AiWorker to auxAiWorker
+//
+// This function is auto-generated
+func (aux *auxAiWorker) encode(res *systemType.AiWorker) (_ error) {
+	aux.ID = res.ID
+	aux.Handle = res.Handle
+	aux.Name = res.Name
+	aux.Role = res.Role
+	aux.SystemPrompt = res.SystemPrompt
+	aux.Model = res.Model
+	aux.Enabled = res.Enabled
+	aux.TemplateKey = res.TemplateKey
+	aux.ToolsJSON = res.ToolsJSON
+	aux.NamespacesJSON = res.NamespacesJSON
+	aux.MaxSteps = res.MaxSteps
+	aux.MaxTokens = res.MaxTokens
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	return
+}
+
+// decodes AiWorker from auxAiWorker
+//
+// This function is auto-generated
+func (aux auxAiWorker) decode() (res *systemType.AiWorker, _ error) {
+	res = new(systemType.AiWorker)
+	res.ID = aux.ID
+	res.Handle = aux.Handle
+	res.Name = aux.Name
+	res.Role = aux.Role
+	res.SystemPrompt = aux.SystemPrompt
+	res.Model = aux.Model
+	res.Enabled = aux.Enabled
+	res.TemplateKey = aux.TemplateKey
+	res.ToolsJSON = aux.ToolsJSON
+	res.NamespacesJSON = aux.NamespacesJSON
+	res.MaxSteps = aux.MaxSteps
+	res.MaxTokens = aux.MaxTokens
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	return
+}
+
+// scans row and fills auxAiWorker fields
+//
+// This function is auto-generated
+func (aux *auxAiWorker) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.Handle,
+		&aux.Name,
+		&aux.Role,
+		&aux.SystemPrompt,
+		&aux.Model,
+		&aux.Enabled,
+		&aux.TemplateKey,
+		&aux.ToolsJSON,
+		&aux.NamespacesJSON,
+		&aux.MaxSteps,
+		&aux.MaxTokens,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+	)
+}
+
+// encodes AiWorkerDocument to auxAiWorkerDocument
+//
+// This function is auto-generated
+func (aux *auxAiWorkerDocument) encode(res *systemType.AiWorkerDocument) (_ error) {
+	aux.ID = res.ID
+	aux.WorkerID = res.WorkerID
+	aux.Name = res.Name
+	aux.MimeType = res.MimeType
+	aux.Size = res.Size
+	aux.Status = res.Status
+	aux.Error = res.Error
+	aux.EmbedModel = res.EmbedModel
+	aux.EmbedDim = res.EmbedDim
+	aux.Chunks = res.Chunks
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	return
+}
+
+// decodes AiWorkerDocument from auxAiWorkerDocument
+//
+// This function is auto-generated
+func (aux auxAiWorkerDocument) decode() (res *systemType.AiWorkerDocument, _ error) {
+	res = new(systemType.AiWorkerDocument)
+	res.ID = aux.ID
+	res.WorkerID = aux.WorkerID
+	res.Name = aux.Name
+	res.MimeType = aux.MimeType
+	res.Size = aux.Size
+	res.Status = aux.Status
+	res.Error = aux.Error
+	res.EmbedModel = aux.EmbedModel
+	res.EmbedDim = aux.EmbedDim
+	res.Chunks = aux.Chunks
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	return
+}
+
+// scans row and fills auxAiWorkerDocument fields
+//
+// This function is auto-generated
+func (aux *auxAiWorkerDocument) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.WorkerID,
+		&aux.Name,
+		&aux.MimeType,
+		&aux.Size,
+		&aux.Status,
+		&aux.Error,
+		&aux.EmbedModel,
+		&aux.EmbedDim,
+		&aux.Chunks,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+	)
+}
+
+// encodes AiWorkerPipeline to auxAiWorkerPipeline
+//
+// This function is auto-generated
+func (aux *auxAiWorkerPipeline) encode(res *systemType.AiWorkerPipeline) (_ error) {
+	aux.ID = res.ID
+	aux.Handle = res.Handle
+	aux.Name = res.Name
+	aux.Description = res.Description
+	aux.StepsJSON = res.StepsJSON
+	aux.StepPrompt = res.StepPrompt
+	aux.SynthesisPrompt = res.SynthesisPrompt
+	aux.SynthesisModel = res.SynthesisModel
+	aux.TokenBudget = res.TokenBudget
+	aux.Enabled = res.Enabled
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	return
+}
+
+// decodes AiWorkerPipeline from auxAiWorkerPipeline
+//
+// This function is auto-generated
+func (aux auxAiWorkerPipeline) decode() (res *systemType.AiWorkerPipeline, _ error) {
+	res = new(systemType.AiWorkerPipeline)
+	res.ID = aux.ID
+	res.Handle = aux.Handle
+	res.Name = aux.Name
+	res.Description = aux.Description
+	res.StepsJSON = aux.StepsJSON
+	res.StepPrompt = aux.StepPrompt
+	res.SynthesisPrompt = aux.SynthesisPrompt
+	res.SynthesisModel = aux.SynthesisModel
+	res.TokenBudget = aux.TokenBudget
+	res.Enabled = aux.Enabled
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	return
+}
+
+// scans row and fills auxAiWorkerPipeline fields
+//
+// This function is auto-generated
+func (aux *auxAiWorkerPipeline) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.Handle,
+		&aux.Name,
+		&aux.Description,
+		&aux.StepsJSON,
+		&aux.StepPrompt,
+		&aux.SynthesisPrompt,
+		&aux.SynthesisModel,
+		&aux.TokenBudget,
+		&aux.Enabled,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+	)
+}
+
+// encodes AiWorkerRun to auxAiWorkerRun
+//
+// This function is auto-generated
+func (aux *auxAiWorkerRun) encode(res *systemType.AiWorkerRun) (_ error) {
+	aux.ID = res.ID
+	aux.ParentID = res.ParentID
+	aux.Kind = res.Kind
+	aux.StepNo = res.StepNo
+	aux.UserID = res.UserID
+	aux.NamespaceID = res.NamespaceID
+	aux.SubjectID = res.SubjectID
+	aux.SubjectHandle = res.SubjectHandle
+	aux.SubjectName = res.SubjectName
+	aux.Status = res.Status
+	aux.DenyCode = res.DenyCode
+	aux.Request = res.Request
+	aux.Result = res.Result
+	aux.Error = res.Error
+	aux.Model = res.Model
+	aux.Fallback = res.Fallback
+	aux.LLMCalls = res.LLMCalls
+	aux.TokensIn = res.TokensIn
+	aux.TokensOut = res.TokensOut
+	aux.ToolsJSON = res.ToolsJSON
+	aux.SourceJSON = res.SourceJSON
+	aux.DurationMs = res.DurationMs
+	aux.CreatedAt = res.CreatedAt
+	aux.StartedAt = res.StartedAt
+	aux.FinishedAt = res.FinishedAt
+	return
+}
+
+// decodes AiWorkerRun from auxAiWorkerRun
+//
+// This function is auto-generated
+func (aux auxAiWorkerRun) decode() (res *systemType.AiWorkerRun, _ error) {
+	res = new(systemType.AiWorkerRun)
+	res.ID = aux.ID
+	res.ParentID = aux.ParentID
+	res.Kind = aux.Kind
+	res.StepNo = aux.StepNo
+	res.UserID = aux.UserID
+	res.NamespaceID = aux.NamespaceID
+	res.SubjectID = aux.SubjectID
+	res.SubjectHandle = aux.SubjectHandle
+	res.SubjectName = aux.SubjectName
+	res.Status = aux.Status
+	res.DenyCode = aux.DenyCode
+	res.Request = aux.Request
+	res.Result = aux.Result
+	res.Error = aux.Error
+	res.Model = aux.Model
+	res.Fallback = aux.Fallback
+	res.LLMCalls = aux.LLMCalls
+	res.TokensIn = aux.TokensIn
+	res.TokensOut = aux.TokensOut
+	res.ToolsJSON = aux.ToolsJSON
+	res.SourceJSON = aux.SourceJSON
+	res.DurationMs = aux.DurationMs
+	res.CreatedAt = aux.CreatedAt
+	res.StartedAt = aux.StartedAt
+	res.FinishedAt = aux.FinishedAt
+	return
+}
+
+// scans row and fills auxAiWorkerRun fields
+//
+// This function is auto-generated
+func (aux *auxAiWorkerRun) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ParentID,
+		&aux.Kind,
+		&aux.StepNo,
+		&aux.UserID,
+		&aux.NamespaceID,
+		&aux.SubjectID,
+		&aux.SubjectHandle,
+		&aux.SubjectName,
+		&aux.Status,
+		&aux.DenyCode,
+		&aux.Request,
+		&aux.Result,
+		&aux.Error,
+		&aux.Model,
+		&aux.Fallback,
+		&aux.LLMCalls,
+		&aux.TokensIn,
+		&aux.TokensOut,
+		&aux.ToolsJSON,
+		&aux.SourceJSON,
+		&aux.DurationMs,
+		&aux.CreatedAt,
+		&aux.StartedAt,
+		&aux.FinishedAt,
 	)
 }
 

@@ -181,6 +181,13 @@ func (svc attachment) Find(ctx context.Context, filter types.AttachmentFilter) (
 }
 
 func (svc attachment) FindByID(ctx context.Context, namespaceID, attachmentID uint64) (att *types.Attachment, err error) {
+	// namespaceID == 0 — глобальные иконки, не лицензируются слотом.
+	if namespaceID > 0 {
+		if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+			return nil, err
+		}
+	}
+
 	var (
 		aProps = &attachmentActionProps{}
 	)
@@ -202,6 +209,12 @@ func (svc attachment) FindByID(ctx context.Context, namespaceID, attachmentID ui
 }
 
 func (svc attachment) DeleteByID(ctx context.Context, namespaceID, attachmentID uint64) (err error) {
+	if namespaceID > 0 {
+		if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+			return err
+		}
+	}
+
 	var (
 		att    *types.Attachment
 		aProps = &attachmentActionProps{attachment: &types.Attachment{ID: attachmentID}}
@@ -294,6 +307,12 @@ func (svc attachment) DeleteByID(ctx context.Context, namespaceID, attachmentID 
 // }
 
 func (svc attachment) OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error) {
+	if att != nil && att.NamespaceID > 0 {
+		if err := checkLicenseNSBusiness(context.Background(), att.NamespaceID); err != nil {
+			return nil, err
+		}
+	}
+
 	if len(att.Url) == 0 {
 		return nil, nil
 	}
@@ -307,6 +326,12 @@ func (svc attachment) OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, er
 }
 
 func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error) {
+	if att != nil && att.NamespaceID > 0 {
+		if err := checkLicenseNSBusiness(context.Background(), att.NamespaceID); err != nil {
+			return nil, err
+		}
+	}
+
 	if len(att.PreviewUrl) == 0 {
 		return nil, nil
 	}
@@ -320,6 +345,10 @@ func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, err
 }
 
 func (svc attachment) CreatePageAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, pageID uint64) (att *types.Attachment, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		ns *types.Namespace
 		p  *types.Page
@@ -446,6 +475,10 @@ func (svc attachment) CreateRecordAttachmentVersion(ctx context.Context, namespa
 }
 
 func (svc attachment) createRecordAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, moduleID, recordID uint64, fieldName string, versionOf uint64) (att *types.Attachment, err error) {
+	if err := checkLicenseNSBusiness(ctx, namespaceID); err != nil {
+		return nil, err
+	}
+
 	var (
 		ns *types.Namespace
 		m  *types.Module

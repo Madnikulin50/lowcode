@@ -35,6 +35,7 @@ func TestAuthoringTools_ConfirmationRules(t *testing.T) {
 	for _, d := range defs {
 		want, known := names[d.Name]
 		require.True(t, known, d.Name)
+		require.Equal(t, want, d.Mutating, "%s: Mutating flag", d.Name)
 		got := aiagent.DefaultNeedsConfirm([]aiagent.Call{{Name: d.Name}})
 		require.Equal(t, want, got, "%s: the assistant must %sask before running it", d.Name, map[bool]string{true: "", false: "not "}[want])
 	}

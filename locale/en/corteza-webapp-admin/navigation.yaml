@@ -30,6 +30,7 @@ system:
     connections: Connections
     code-snippets: Code Snippets
     ai: AI
+    license: License
     apidocs: API docs
     sensitivityLevel: Sensitivity Levels
     permissions: Permissions

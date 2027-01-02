@@ -38,6 +38,7 @@ func TestRansomTrigger_EmitsCreateAndEscalated(t *testing.T) {
 	h := func(_ context.Context, ev eventbus.Event) error { got <- ev; return nil }
 	reg := eventbus.Service().Register(h,
 		eventbus.For(wfevent.ResourceRansomIncident),
+		eventbus.On(wfevent.OnCreate, wfevent.OnEscalated),
 	)
 	defer eventbus.Service().Unregister(reg)
 

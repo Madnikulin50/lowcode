@@ -9,6 +9,12 @@ import (
 	"time"
 )
 
+type TextEmbedder interface {
+	Embed(text string) ([]float32, error)
+}
+
+var _ TextEmbedder = (*Embedder)(nil)
+
 type Embedder struct {
 	baseURL    string
 	model      string

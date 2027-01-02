@@ -22,9 +22,11 @@ func Init(ctx context.Context, s *server.MCPServer) {
 		initAIScripts(ctx, s)
 	}
 	initAgents(ctx, s)
+	initAiWorkers(ctx, s)
 	initWorkflows(ctx, s)
 	initPrompts(ctx, s)
 	initSkills(ctx, s)
 	initVault(ctx, s)
+	initRansom(ctx, s)
 	initGonec(ctx, s)
 }
